@@ -16,6 +16,7 @@ struct PersonEditor: View {
     @State private var referenceDate: Date
     @State private var estimatedAge: Int?
     @State private var pickingContact = false
+    @State private var exportingContact = false
     @State private var savedImport = false
     @State private var didSave = false
     @State private var pendingContact: ContactSnapshot?
@@ -63,7 +64,15 @@ struct PersonEditor: View {
             Group {
                 Section {
                     Button("Import from Contacts") { pendingContact = nil; pickingContact = true }
-                } footer: { Text("Choose a contact to copy their name and birthday. Kin only imports their photo when we can be sure they’re at least 18.") }
+                    if original != nil {
+                        Button("Export to Contacts") { exportingContact = true }
+                    }
+                } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Choose a contact to copy their name and birthday. Kin only imports their photo when we can be sure they’re at least 18.")
+                        if original != nil { Text("Export uses this person’s saved details. Save any edits first if you want to export them.") }
+                    }
+                }
                 ChildParentsReview(relationship: relationship, people: store.people)
                 nameSection
                 ageSection
@@ -129,6 +138,11 @@ struct PersonEditor: View {
                     #endif
                 }
             }.interactiveDismissDisabled()
+        }
+        .sheet(isPresented: $exportingContact) {
+            if let original {
+                NavigationStack { ContactExportView(store: store, personID: original.id) }
+            }
         }
         .onChange(of: pickedPhoto) { _, item in loadPhoto(item) }
         .onChange(of: photoAllowed) { _, allowed in

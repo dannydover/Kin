@@ -52,9 +52,9 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
   photo choices retain the same established-adult rules.
 - Record optional allergies for a child. Saved text is visible in the child's
   profile and on the parent's Children section, and stays in Kin.
-- Export selected people to Apple Contacts only after reviewing the fields and
-  account. An eligible photo is opt-in; the destination account may sync exported
-  data. See [supported fields and account rules](Development/ContactsExport.md).
+- Export a saved person to Apple Contacts from their editor after reviewing the
+  fields and account. An eligible photo is opt-in; the destination account may
+  sync the card. See [supported fields and account rules](Development/ContactsExport.md).
 - Delete all people from the navigation menu, with a scope explanation and separate
   destructive confirmation. Includes unlisted people and their relationships, notes,
   pet records, and managed photos; keeps settings, Contacts and external copies/backups. Cancel
@@ -250,7 +250,9 @@ are verified. See [release instructions](scripts/RELEASING.md).
 The app keeps its notebook on the device. It has no account
 system, app backend, analytics, or third-party package dependencies. Optional
 Contacts and photo imports are one-time snapshots; ordinary operating-system
-backup behavior still applies. Kin has no in-app sync or export feature.
+backup behavior still applies. Kin does not sync its notebook. You can choose to
+copy selected details to Apple Contacts after reviewing and confirming the export.
+The destination account may sync the resulting card according to its settings.
 
 Read the [privacy policy](https://www.intriguingideas.com/kin-privacy-policy)
 for the app's data practices, including support correspondence. Do not put real

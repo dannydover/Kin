@@ -26,22 +26,22 @@ final class ContactExportUITests: XCTestCase {
         app.launchArguments = ["--kin-test-notebook", UUID().uuidString]
         app.launch()
         try tap(app.buttons["Add person"], in: app)
+        XCTAssertTrue(app.buttons["Import from Contacts"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Export to Contacts"].exists)
         let field = app.textFields["First name (optional)"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
         field.typeText(name)
         try tap(app.buttons["Save"], in: app)
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 10))
-        try tap(app.navigationBars.buttons["People"], in: app)
-
-        func selectPerson() throws {
-            try tap(app.buttons["people-menu"], in: app)
+        func openExport() throws {
+            try tap(app.navigationBars.buttons["Edit"], in: app)
+            XCTAssertTrue(app.buttons["Import from Contacts"].exists)
             try tap(app.buttons["Export to Contacts"], in: app)
-            try tap(app.buttons[name], in: app)
-            try tap(app.buttons["Review selected people"], in: app)
+            try tap(app.buttons["Review contact"], in: app)
         }
 
-        try selectPerson()
+        try openExport()
         try tap(app.buttons["Review a new contact"], in: app)
         XCTAssertTrue(try matching().isEmpty, "Preview must not create a contact")
         try tap(app.buttons["Back to fields"], in: app)
@@ -52,7 +52,12 @@ final class ContactExportUITests: XCTestCase {
         let created = try XCTUnwrap(matching().only)
         app.terminate()
         app.launch()
-        try selectPerson()
+        try tap(app.buttons["people-menu"], in: app)
+        XCTAssertTrue(app.buttons["All people"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Export to Contacts"].exists)
+        try tap(app.buttons["All people"], in: app)
+        try tap(app.staticTexts[name], in: app)
+        try openExport()
         XCTAssertFalse(app.buttons["Review a new contact"].exists)
         try tap(app.buttons["Review the linked contact"], in: app)
         try tap(app.buttons["Confirm and update contact"], in: app)

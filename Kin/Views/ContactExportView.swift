@@ -2,144 +2,82 @@ import SwiftUI
 
 struct ContactExportView: View {
     let store: KinStore
+    let personID: UUID
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
-    @State private var selected = Set<UUID>()
-    @State private var pending: [UUID] = []
-    @State private var results: [ResultRow] = []
-    @State private var reviewing = false
     @State private var requesting = false
+    @State private var started = false
     @State private var access = false
-    @State private var wasDenied = false
+    @State private var result: String?
     private let contacts = ContactExportStore()
 
-    private var orderedPeople: [Person] {
-        store.people.sorted {
-            let order = $0.displayName.localizedStandardCompare($1.displayName)
-            return order == .orderedSame ? $0.reference < $1.reference : order == .orderedAscending
-        }
-    }
-    private func label(for person: Person) -> String {
-        ExistingPersonChoices.needsReference(for: person, in: store.people)
-            ? "\(person.displayName) · Notebook entry \(person.reference)" : person.displayName
-    }
-
-    struct ResultRow: Identifiable {
-        let id: UUID
-        let name: String
-        let result: String
-    }
+    private var person: Person? { store.people.first { $0.id == personID } }
 
     var body: some View {
         Form {
-            if !reviewing { selection }
-            else if let id = pending.first, let person = store.people.first(where: { $0.id == id }) {
-                if access {
-                    ContactExportPersonReview(person: person, personLabel: label(for: person), store: store, contacts: contacts) { result in
-                        finish(person: person, result: result)
-                    }.id(id)
-                } else {
-                    Section {
-                        Text("Kin needs Contacts access to identify the destination account and save only the changes you approve.")
-                        Button("Open Settings") {
-                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                        }
-                        Button("Skip this person") { finish(person: person, result: "Skipped") }
-                    } header: { KinSectionHeading(text: "Contacts access unavailable") }
-                }
-            } else if let id = pending.first {
+            if let result {
                 Section {
-                    Text("This person is no longer in your notebook.")
-                    Button("Continue") {
-                        pending.removeFirst()
-                        results.append(.init(id: id, name: "Removed person", result: "Skipped"))
-                    }
+                    Text(verbatim: result)
+                } header: { KinSectionHeading(text: "Export result") }
+            } else if let person {
+                if started && access {
+                    ContactExportPersonReview(person: person, personLabel: person.displayName,
+                                              store: store, contacts: contacts, result: $result)
+                } else {
+                    introduction(for: person)
                 }
             } else {
-                Section {
-                    ForEach(results) { row in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(verbatim: row.name)
-                            Text(verbatim: row.result).foregroundStyle(KinTheme.secondary)
-                        }.accessibilityElement(children: .combine)
-                    }
-                } header: { KinSectionHeading(text: "Export results") }
+                Text("This person is no longer in your notebook.")
             }
         }
         .kinForm()
         .navigationTitle("Export to Contacts").navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if reviewing && pending.isEmpty {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            } else { SheetEditActions(cancel: { dismiss() }) }
+            if result != nil { SheetEditActions(confirmTitle: "Done", confirm: { dismiss() }) }
+            else { SheetEditActions(cancel: { dismiss() }) }
         }
         .notebookAvailability(store)
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { access = contacts.hasAccess }
+            if phase == .active && started { access = contacts.hasAccess }
         }
     }
 
-    private var selection: some View {
+    private func introduction(for person: Person) -> some View {
         Group {
             Section {
-                Text("Choose the people you want to send to Apple Contacts. You’ll review the fields and account for each person before anything is saved.")
+                Text("Review the saved fields and destination account before anything is written to Apple Contacts.")
                 Text("Contacts may sync to the destination account’s service and other devices. Kin doesn’t export notes, allergies, pets, relationships, or estimated ages.")
                     .foregroundStyle(KinTheme.secondary)
-            }
-            Section {
-                ForEach(orderedPeople) { person in
-                    let checked = selected.contains(person.id)
-                    Button {
-                        if checked { selected.remove(person.id) } else { selected.insert(person.id) }
-                    } label: {
-                        Label {
-                            Text(verbatim: label(for: person)).foregroundStyle(KinTheme.text)
-                                .fixedSize(horizontal: false, vertical: true)
-                        } icon: {
-                            Image(systemName: checked ? "checkmark.circle.fill" : "circle")
-                                .accessibilityHidden(true)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .accessibilityAddTraits(checked ? .isSelected : [])
-                }
-            } header: { KinSectionHeading(text: "People to export") }
-            Section {
-                if wasDenied && !access {
+            } header: { KinSectionHeading(text: person.displayName) }
+            if started && !access {
+                Section {
                     Text("Allow Kin to access Contacts in Settings, then try again.")
                     Button("Open Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
                 }
+            }
+            Section {
                 Button {
                     requesting = true
                     Task { @MainActor in
                         defer { requesting = false }
                         do { access = try await contacts.requestAccess() }
                         catch { access = contacts.hasAccess }
-                        guard access else { wasDenied = true; return }
-                        pending = orderedPeople.map(\.id).filter { selected.contains($0) }
-                        reviewing = !pending.isEmpty
+                        started = true
                     }
                 } label: {
-                    ConfirmationLabel(title: "Review selected people", fillsWidth: true)
+                    ConfirmationLabel(title: "Review contact", fillsWidth: true)
                         .multilineTextAlignment(.center)
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .opacity(requesting || selected.isEmpty ? 0.45 : 1)
-                .disabled(requesting || selected.isEmpty)
+                .opacity(requesting ? 0.45 : 1)
+                .disabled(requesting)
                 .listRowBackground(Color.clear)
             }
         }
-    }
-
-    private func finish(person: Person, result: String) {
-        guard pending.first == person.id else { return }
-        pending.removeFirst()
-        results.append(.init(id: person.id, name: label(for: person), result: result))
     }
 }
 
@@ -148,7 +86,7 @@ private struct ContactExportPersonReview: View {
     let personLabel: String
     let store: KinStore
     let contacts: ContactExportStore
-    let onFinish: (String) -> Void
+    @Binding var result: String?
     @State private var fields: Set<ContactExportField> = [.firstName, .lastName]
     @State private var nameQuery = ""
     @State private var matches: [ContactExportDestination] = []
@@ -156,7 +94,6 @@ private struct ContactExportPersonReview: View {
     @State private var plan: ContactExportPlan?
     @State private var error: String?
     @State private var busy = false
-    @State private var result: String?
     private var values: ContactExportValues {
         var available = ContactExportValues(person: person, today: Date())
         if let photo = available.photo, UIImage(data: photo) == nil { available.photo = nil }
@@ -165,12 +102,7 @@ private struct ContactExportPersonReview: View {
     private var selected: Set<ContactExportField> { fields.intersection(values.available) }
 
     var body: some View {
-        if let result {
-            Section {
-                Text(verbatim: result)
-                Button("Continue") { onFinish(result) }
-            } header: { KinSectionHeading(text: personLabel) }
-        } else if let plan {
+        if let plan {
             preview(plan)
         } else {
             selection
@@ -238,7 +170,6 @@ private struct ContactExportPersonReview: View {
                     }.disabled(ambiguous || selected.isEmpty)
                 }
             } header: { KinSectionHeading(text: "Update an existing contact") }
-            Section { Button("Skip this person") { onFinish("Skipped") } }
         }.kinError($error)
     }
 
@@ -263,7 +194,6 @@ private struct ContactExportPersonReview: View {
                 Button(plan.isNew ? "Confirm and create contact" : "Confirm and update contact") { save(plan) }
                     .disabled(busy)
                 Button("Back to fields") { self.plan = nil }.disabled(busy)
-                Button("Skip this person") { onFinish("Skipped") }.disabled(busy)
             }
         }.kinError($error)
     }

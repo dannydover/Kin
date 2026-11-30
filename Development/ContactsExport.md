@@ -1,6 +1,6 @@
 # Export to Apple Contacts
 
-Open **Navigation menu → Export to Contacts**. Select people from the whole notebook, including people not on the main list. For each person, select fields, choose to create a contact or select the exact existing contact, then review the destination account and confirm. Skip any person. The final screen reports each person's outcome; closing the sheet does not undo contacts already confirmed.
+Open a saved person, tap **Edit → Export to Contacts**, then tap **Review contact**. Select fields, choose to create a contact or select an exact existing contact, then review the destination account and confirm. Export uses saved Kin details, not unsaved editor changes. The button isn’t shown when adding a person. Canceling before confirmation does not write a contact; closing the sheet after confirming does not undo the write.
 
 ## Field and account rules
 
