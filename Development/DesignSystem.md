@@ -25,8 +25,9 @@ action users should see without mistaking it for the primary next step.
   the secondary button so the primary action remains obvious.
 - Put short helper text under a specific action or the small group of actions
   it describes. Say whether it changes the draft or commits immediately.
-  Clear allergies and Remove photo only take effect when the person is saved;
-  don’t introduce a confirmation dialog for a draft-only change.
+  Clear allergies and Remove photo only take effect when the person is saved.
+  Remove photo asks for native confirmation before clearing the draft photo;
+  ordinary draft resets such as Clear allergies don’t need a confirmation.
 - Use the destructive button for removing or deleting an item. Keep native
   confirmation and Cancel for immediate irreversible actions. Put the scope
   and warning *before* a bulk-delete button, then confirm separately.

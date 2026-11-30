@@ -826,6 +826,16 @@ final class KinUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(remove.frame.height, 44)
         capture(app, "Standalone remove photo")
         remove.tap()
+        let alert = app.alerts["Remove photo?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.staticTexts["The saved photo stays in Kin until you tap Save."].exists)
+        alert.buttons["Cancel"].tap()
+        requireDismissal(alert, destination: remove)
+        XCTAssertTrue(app.buttons["Change photo"].exists, "Cancel in the alert keeps the draft photo")
+        remove.tap()
+        let confirm = alert.buttons.matching(identifier: "confirm-remove-person-photo").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
         XCTAssertTrue(app.buttons["Add photo"].exists)
         let editor = app.navigationBars["Edit person"]
         editor.buttons["Cancel"].tap()
@@ -853,6 +863,36 @@ final class KinUITests: XCTestCase {
         app.navigationBars.buttons["Edit"].tap()
         reveal(app.buttons["Add photo"], in: app, requireHittable: true)
         XCTAssertFalse(remove.exists, "Saving the photo-free import removes the previous photo")
+    }
+
+    @MainActor func testConfirmAndSaveRemovesPhotoAtLargestText() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "estimated-contact-photo",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        defer { app.terminate() }
+        let person = "Synthetic Existing Draft"
+        openEstimatedAdultFixture(app, name: person)
+        let edit = app.navigationBars[person].buttons["Edit"]
+        edit.tap()
+        let remove = app.buttons["Remove photo"]
+        reveal(remove, in: app, requireHittable: true)
+        XCTAssertTrue(remove.isHittable)
+        remove.tap()
+        let alert = app.alerts["Remove photo?"]
+        let confirm = alert.buttons.matching(identifier: "confirm-remove-person-photo").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        let editor = app.navigationBars["Edit person"]
+        requireDismissal(alert, destination: editor.buttons["Save"])
+        editor.buttons["Save"].tap()
+        requireDismissal(editor, destination: edit)
+        edit.tap()
+        let addPhoto = app.buttons["Add photo"]
+        reveal(addPhoto, in: app, requireHittable: true)
+        XCTAssertTrue(addPhoto.isHittable)
+        XCTAssertFalse(remove.exists)
     }
 
     private enum MissingBirthdayScenario {

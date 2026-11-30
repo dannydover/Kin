@@ -23,6 +23,7 @@ struct PersonEditor: View {
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var photoGeneration = UUID()
     @State private var photoLoading = false
+    @State private var confirmDraftPhotoRemoval = false
     @State private var removalWarning = false
     @State private var error: String?
     init(store: KinStore, person: Person? = nil, relationship: NewRelationship? = nil, onSaved: (() -> Void)? = nil, onPersonSaved: ((UUID) -> Void)? = nil) {
@@ -71,10 +72,7 @@ struct PersonEditor: View {
             if photoAllowed && draft.photo != nil {
                 Section {
                     KinFormAction(title: "Remove photo", role: .destructive) {
-                        photoGeneration = UUID()
-                        pickedPhoto = nil
-                        photoLoading = false
-                        draft.photo = nil
+                        confirmDraftPhotoRemoval = true
                     }
                 } footer: {
                     Text("The photo is removed when you save.")
@@ -97,6 +95,15 @@ struct PersonEditor: View {
         .toolbar {
             SheetEditActions(cancel: { dismiss() }, confirm: { save() },
                              confirmDisabled: photoLoading || didSave || !ageInputValid)
+        }
+        .alert("Remove photo?", isPresented: $confirmDraftPhotoRemoval) {
+            Button("Remove photo", role: .destructive, action: stagePhotoRemoval)
+                .accessibilityIdentifier("confirm-remove-person-photo")
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text(original?.photo == nil
+                 ? "The selected photo won’t be added to this person."
+                 : "The saved photo stays in Kin until you tap Save.")
         }
         .alert("Remove the existing photo?", isPresented: $removalWarning) {
             Button("Remove photo and save", role: .destructive) { save(confirmed: true) }.kinDestructiveText()
@@ -245,6 +252,13 @@ struct PersonEditor: View {
             }
         } header: { KinSectionHeading(text: "Photo") }
     }
+    private func stagePhotoRemoval() {
+        photoGeneration = UUID()
+        pickedPhoto = nil
+        photoLoading = false
+        draft.photo = nil
+    }
+
     private func loadPhoto(_ item: PhotosPickerItem?) {
         let generation = UUID(); photoGeneration = generation
         guard let item, photoAllowed else { photoLoading = false; return }
