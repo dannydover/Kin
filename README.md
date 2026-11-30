@@ -69,7 +69,7 @@ Naming later preserves identity and all links. Labels stay stable across profile
 Top-level additions save without a connection label and open the saved profile.
 Linked additions start unlisted. Show on main list manages index inclusion on
 linked drafts and saved profiles; changing categories never changes inclusion.
-The toggle explains: “Show this person on your main People screen.”
+The toggle explains: “Show this person on the main list.”
 Legacy payloads without the optional inclusion field retain their previous
 category-based visibility. Opening them does not rewrite records or reset data.
 Profiles with a recorded current age under 16 hide Partners and Children, including

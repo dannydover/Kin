@@ -150,7 +150,7 @@ final class NativeContactsTests: XCTestCase {
             app.navigationBars.buttons["Edit"].tap(); app.swipeUp()
             XCTAssertEqual(app.buttons["Change photo"].exists,isAdult)
             if !isAdult { XCTAssertFalse(app.buttons["Add photo"].exists) }
-            app.navigationBars["Edit person"].buttons["Cancel"].tap(); app.navigationBars.buttons["People"].tap()
+            app.navigationBars["Edit person"].buttons["Cancel"].tap(); app.navigationBars.buttons["Main list"].tap()
         }
         #else
         throw XCTSkip("Synthetic Contacts fixture creation is restricted to isolated simulators.")

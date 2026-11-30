@@ -55,7 +55,7 @@ final class PetProfileUITests: XCTestCase {
         XCTAssertTrue(cloud.label.contains("Cat"))
         XCTAssertTrue(cloud.label.contains("Birthday"))
 
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         XCTAssertTrue(card.label.contains("Pets"))
         XCTAssertTrue(card.label.contains("Biscuit, Dog, Estimated age: Puppy"))
@@ -97,7 +97,7 @@ final class PetProfileUITests: XCTestCase {
         reveal(biscuit, in: app)
         XCTAssertFalse(cloud.exists)
 
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         XCTAssertTrue(card.label.contains("Biscuit, Dog, Estimated age: Elderly"))
         XCTAssertFalse(card.label.contains("Cloud"))

@@ -98,7 +98,7 @@ final class RelationshipActionTests: XCTestCase {
             app.navigationBars[addTitle].buttons["Cancel"].tap()
             XCTAssertTrue(app.navigationBars["Synthetic Source"].waitForExistence(timeout: 5))
         }
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
         app.buttons["people-menu"].tap(); app.buttons["Delete all people"].tap()
         XCTAssertTrue(app.navigationBars["Delete all people"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["5 people saved in this notebook."].exists,
@@ -113,6 +113,6 @@ final class RelationshipActionTests: XCTestCase {
         }
         #endif
         app.navigationBars["Delete all people"].buttons["Cancel"].tap()
-        XCTAssertTrue(app.navigationBars["People"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Main list"].waitForExistence(timeout: 5))
     }
 }

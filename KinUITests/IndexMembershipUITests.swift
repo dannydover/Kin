@@ -27,18 +27,18 @@ final class IndexMembershipUITests: XCTestCase {
         editorToggle("Friend", in: app).tap(); app.buttons["Save"].tap()
         app.navigationBars.buttons["Edit"].tap(); editorToggle("Friend", in: app).tap()
         XCTAssertEqual(inclusion(app).value as? String,"1")
-        app.buttons["Save"].tap(); app.navigationBars.buttons["People"].tap()
+        app.buttons["Save"].tap(); app.navigationBars.buttons["Main list"].tap()
         XCTAssertEqual(app.cells.count,1); app.terminate(); app.launch()
         XCTAssertEqual(app.cells.count,1); app.staticTexts[name].tap()
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons[editID].waitForExistence(timeout: 5))
         app.navigationBars.buttons["Edit"].tap(); inclusion(app).tap(); app.buttons["Cancel"].tap()
-        app.navigationBars.buttons["People"].tap(); XCTAssertTrue(app.staticTexts[name].exists)
+        app.navigationBars.buttons["Main list"].tap(); XCTAssertTrue(app.staticTexts[name].exists)
         app.staticTexts[name].tap(); app.navigationBars.buttons["Edit"].tap(); inclusion(app).tap(); app.buttons["Save"].tap()
-        app.navigationBars.buttons["People"].tap(); XCTAssertTrue(app.staticTexts["Your main list is empty"].exists)
+        app.navigationBars.buttons["Main list"].tap(); XCTAssertTrue(app.staticTexts["Your main list is empty"].exists)
         app.buttons["people-menu"].tap(); app.buttons["All people"].tap(); XCTAssertEqual(app.cells.count,1)
         app.staticTexts[name].tap(); app.navigationBars.buttons["Edit"].tap(); inclusion(app).tap(); app.buttons["Save"].tap()
-        app.navigationBars.buttons["All people"].tap(); app.buttons["people-menu"].tap(); app.buttons["People"].tap()
+        app.navigationBars.buttons["All people"].tap(); app.buttons["people-menu"].tap(); app.buttons["Main list"].tap()
         XCTAssertEqual(app.cells.count,1); app.terminate()
     }
     @MainActor func testDirectFailedSaveAndCancelDoNotCreatePeopleAndLinkedCreationStaysUnlisted() {
@@ -63,14 +63,14 @@ final class IndexMembershipUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Not on main list · available on the All people screen"].exists)
         XCTAssertFalse(app.staticTexts["On main list"].exists)
         app.navigationBars.buttons["Synthetic Source"].tap()
-        app.navigationBars.buttons["People"].tap(); XCTAssertEqual(app.cells.count,1)
+        app.navigationBars.buttons["Main list"].tap(); XCTAssertEqual(app.cells.count,1)
         app.buttons["people-menu"].tap(); app.buttons["All people"].tap(); XCTAssertEqual(app.cells.count,2)
         app.terminate(); app.launch(); XCTAssertEqual(app.cells.count,1)
         app.terminate()
     }
     @MainActor func testCategoryFilterCombinesSearchKeepsUncategorizedAndPreservesSelectionAfterCancel() {
         let app = XCUIApplication(); launch(app)
-        XCTAssertTrue(app.navigationBars["People"].exists)
+        XCTAssertTrue(app.navigationBars["Main list"].exists)
         let filter = app.buttons["category-filter"]
         XCTAssertFalse(filter.exists)
         for (name, category) in [("Synthetic Unlabeled", ""), ("Synthetic Friend", "Friend"), ("Synthetic Family", "Family")] {
@@ -80,7 +80,7 @@ final class IndexMembershipUITests: XCTestCase {
             if !category.isEmpty { editorToggle(category, in: app).tap() }
             app.buttons["Save"].tap()
             XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
-            app.navigationBars.buttons["People"].tap()
+            app.navigationBars.buttons["Main list"].tap()
             XCTAssertEqual(filter.exists, !category.isEmpty)
         }
         XCTAssertEqual(app.cells.count, 3)
@@ -95,7 +95,7 @@ final class IndexMembershipUITests: XCTestCase {
         app.staticTexts["Synthetic Friend"].tap(); app.navigationBars.buttons["Edit"].tap()
         XCTAssertTrue(editorSwitchWrapper("index-inclusion", in: app).exists)
         XCTAssertEqual(editorSwitchWrapper("index-inclusion", in: app).label, "Show on main list")
-        app.buttons["Cancel"].tap(); app.navigationBars.buttons["People"].tap()
+        app.buttons["Cancel"].tap(); app.navigationBars.buttons["Main list"].tap()
         XCTAssertEqual(app.buttons["category-filter"].value as? String, "Friend")
         let search = app.searchFields.firstMatch
         search.tap(); search.typeText("Unlabeled")
@@ -132,7 +132,7 @@ final class IndexMembershipUITests: XCTestCase {
         // all five remote properties in one waiter exhausted that bound even
         // when the retained failure snapshot showed every condition restored.
         XCTAssertTrue(clear.waitForNonExistence(timeout: 5), "Clear action must leave the no-results screen")
-        XCTAssertTrue(app.navigationBars["People"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Main list"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["category-filter"].value as? String,"All")
         XCTAssertEqual(app.cells.count,3)
         XCTAssertTrue(app.staticTexts["Alex Morgan"].exists,"Uncategorized listed person must remain visible")
@@ -155,7 +155,7 @@ final class IndexMembershipUITests: XCTestCase {
         let search = app.searchFields.firstMatch
         search.tap(); search.typeText("NoSuchFictionalPerson")
         XCTAssertTrue(app.staticTexts["No matches"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Try another name, such as Alex Morgan. Tap Clear search and filters to return to the People screen."].exists)
+        XCTAssertTrue(app.staticTexts["Try another name, such as Alex Morgan. Tap Clear search and filters to return to the Main list screen."].exists)
         XCTAssertTrue(clear.isHittable); clear.tap(); assertClearSearchRestored(app)
         assertClearSearchPreservedCategory(app)
     }
@@ -260,7 +260,7 @@ final class IndexMembershipUITests: XCTestCase {
         image.name = "No matches clear action largest text - synthetic"; image.lifetime = .keepAlways; add(image)
         try app.performAccessibilityAudit(for: [.contrast,.hitRegion,.textClipped,.trait]) { _ in false }
         clear.tap()
-        XCTAssertTrue(app.navigationBars["People"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Main list"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Keep your people close."].exists)
         XCTAssertEqual(app.cells.count,0)
         XCTAssertFalse(clear.exists)

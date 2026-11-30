@@ -91,7 +91,7 @@ final class NextVersionUITests: XCTestCase {
             return false
         }
         gender.tap(); app.buttons["Unspecified"].tap()
-        app.buttons["Cancel"].tap(); XCTAssertTrue(app.navigationBars["People"].exists)
+        app.buttons["Cancel"].tap(); XCTAssertTrue(app.navigationBars["Main list"].exists)
     }
     @MainActor func testEditConnectionFollowsPhotoAtStandardText() { verifyEditorOrder(large: false) }
     @MainActor func testEditConnectionFollowsPhotoAtLargestText() { verifyEditorOrder(large: true) }

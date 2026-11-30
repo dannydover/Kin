@@ -170,7 +170,7 @@ struct PersonEditor: View {
     private var connectionSection: some View {
         Section {
             if !isNew || relationship != nil {
-                Toggle("Show on main list", isOn: $draft.isListed).accessibilityIdentifier("index-inclusion").accessibilityHint("Show this person on the People screen.")
+                Toggle("Show on main list", isOn: $draft.isListed).accessibilityIdentifier("index-inclusion").accessibilityHint("Show this person on the main list.")
             }
             ForEach(Connection.allCases) { connection in
                 Toggle(connection.rawValue.capitalized, isOn: Binding(get: { draft.connections.contains(connection) }, set: { selected in
@@ -530,7 +530,7 @@ private struct ContactBirthInformationView: View {
                 if isNew {
                     Section {
                         if relationship != nil {
-                            Toggle("Show on main list", isOn: $reviewedIndexInclusion).accessibilityIdentifier("contact-index-inclusion").accessibilityHint("Show this person on the People screen.")
+                            Toggle("Show on main list", isOn: $reviewedIndexInclusion).accessibilityIdentifier("contact-index-inclusion").accessibilityHint("Show this person on the main list.")
                         }
                         ForEach(Connection.allCases) { connection in
                             Toggle(connection.rawValue.capitalized, isOn: Binding(get: { reviewedConnections.contains(connection) }, set: { selected in

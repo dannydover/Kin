@@ -49,7 +49,7 @@ final class KinUITests: XCTestCase {
         guard requireTestState(app, "Direct save opens saved profile", {
             app.navigationBars[name].exists && !editor.exists
         }) else { return }
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
         guard requireTestState(app, "Saved person returned to exact index row", {
             !editor.exists && app.staticTexts[name].exists
                 && app.cells.containing(.staticText, identifier: name).count == 1
@@ -118,7 +118,7 @@ final class KinUITests: XCTestCase {
             XCTAssertEqual(app.textFields["First name (optional)"].value as? String,"First name")
             app.navigationBars["Add person"].buttons["Cancel"].tap()
             if route != "Add person" {
-                app.navigationBars[route].buttons["Cancel"].tap(); app.navigationBars.buttons["People"].tap()
+                app.navigationBars[route].buttons["Cancel"].tap(); app.navigationBars.buttons["Main list"].tap()
             }
         }
         openAllPeople(app); XCTAssertEqual(app.cells.count,1)
@@ -316,7 +316,7 @@ final class KinUITests: XCTestCase {
         XCTAssertEqual(youngRow.count, 1); youngRow.element.tap()
         XCTAssertTrue(stepParent.waitForExistence(timeout: 5))
         XCTAssertFalse(oldParent.exists)
-        app.navigationBars.buttons["People"].tap(); openAllPeople(app)
+        app.navigationBars.buttons["Main list"].tap(); openAllPeople(app)
         XCTAssertTrue(app.staticTexts["Synthetic Existing Parent"].exists); XCTAssertTrue(app.staticTexts["Parent 3"].exists)
     }
     @MainActor func testSyntheticAddParentUsesSharedContactsReviewAndKeepsNewParentUnlisted() throws {
@@ -355,7 +355,7 @@ final class KinUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["John Appleseed"].exists)
         app.staticTexts["Synthetic Named"].tap(); reveal(app.staticTexts["John Appleseed"],in: app)
         XCTAssertTrue(app.staticTexts["John Appleseed"].exists)
-        app.navigationBars.buttons["People"].tap(); openAllPeople(app)
+        app.navigationBars.buttons["Main list"].tap(); openAllPeople(app)
         XCTAssertEqual(app.staticTexts.matching(identifier: "John Appleseed").count,1)
     }
     @MainActor func testSharedEditorUnlistedRecoveryCancelAndRelaunch() {
@@ -506,7 +506,7 @@ final class KinUITests: XCTestCase {
         app.staticTexts["Synthetic A"].tap()
         app.buttons["Add child"].tap(); app.buttons["Create new person"].tap(); app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Child 3"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
         app.staticTexts["Synthetic B"].tap(); app.buttons["Add child"].tap()
         chooseExistingPerson(app,name: "Child 3")
         app.buttons["Save"].tap()
@@ -520,9 +520,9 @@ final class KinUITests: XCTestCase {
         app.buttons["Save"].tap()
         app.navigationBars.buttons["Synthetic B"].tap()
         XCTAssertTrue(app.staticTexts["Synthetic Shared Child"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons["People"].tap(); app.staticTexts["Synthetic A"].tap()
+        app.navigationBars.buttons["Main list"].tap(); app.staticTexts["Synthetic A"].tap()
         XCTAssertTrue(app.staticTexts["Synthetic Shared Child"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
         let previews = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "child-preview-"))
         XCTAssertEqual(previews.count, 2)
         XCTAssertEqual(Set(previews.allElementsBoundByIndex.map(\.identifier)).count, 1)
@@ -538,7 +538,7 @@ final class KinUITests: XCTestCase {
         app.staticTexts["Synthetic Named"].tap(); app.buttons["Add child"].tap()
         app.buttons["Create new person"].tap()
         app.textFields["First name (optional)"].tap(); app.textFields["First name (optional)"].typeText("Synthetic Unlisted")
-        app.buttons["Save"].tap(); app.navigationBars.buttons["People"].tap()
+        app.buttons["Save"].tap(); app.navigationBars.buttons["Main list"].tap()
         openAllPeople(app)
         for name in ["Synthetic Unlisted", "Synthetic Named", "Synthetic Unlisted"] {
             app.staticTexts[name].tap()
@@ -654,7 +654,7 @@ final class KinUITests: XCTestCase {
         app.staticTexts["Synthetic Visible"].tap(); app.navigationBars.buttons["Edit"].tap()
         editorToggle("Friend", in: app).tap()
         editorToggle("index-inclusion", in: app).tap(); app.buttons["Save"].tap()
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
         XCTAssertTrue(app.staticTexts["Your main list is empty"].waitForExistence(timeout: 5))
         capture(app, "Unlisted people remain recoverable")
         openAllPeople(app); XCTAssertTrue(app.staticTexts["Synthetic Visible"].waitForExistence(timeout: 5))
@@ -678,14 +678,14 @@ final class KinUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Synthetic Named"].waitForExistence(timeout: 10))
         app.staticTexts["Synthetic Named"].tap(); app.navigationBars.buttons["Edit"].tap()
         editorToggle("index-inclusion", in: app).tap(); app.buttons["Save"].tap()
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
         XCTAssertTrue(app.staticTexts["Your main list is empty"].waitForExistence(timeout: 5))
         openAllPeople(app)
         XCTAssertTrue(app.staticTexts["Synthetic Named"].waitForExistence(timeout: 5))
-        app.buttons["people-menu"].tap(); app.buttons["People"].tap()
+        app.buttons["people-menu"].tap(); app.buttons["Main list"].tap()
         XCTAssertTrue(app.staticTexts["Your main list is empty"].waitForExistence(timeout: 5))
         app.terminate(); app.launch()
-        XCTAssertTrue(app.navigationBars["People"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Main list"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Your main list is empty"].exists)
     }
     @MainActor func testBlankNameEditsCancelAndLaterNamingPreserveEntry() {
@@ -1051,7 +1051,7 @@ final class KinUITests: XCTestCase {
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Child 2"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Unspecified parentage"].exists)
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
         let unknown = app.staticTexts["Age unknown"].firstMatch
         XCTAssertTrue(unknown.exists)
         XCTAssertLessThan(unknown.frame.height,30)
@@ -1146,7 +1146,7 @@ final class KinUITests: XCTestCase {
         XCTAssertEqual(first.value as? String,"Synthetic Retry", "Verify replacement before retrying Save")
         app.buttons["contact-import"].doubleTap()
         XCTAssertTrue(app.navigationBars["Synthetic Retry Appleseed"].waitForExistence(timeout: 10))
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
         XCTAssertEqual(app.cells.count,1)
         app.terminate()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName","UICTContentSizeCategoryAccessibilityXXXL","-UIAccessibilityBoldTextEnabled","YES"]
@@ -1198,7 +1198,7 @@ final class KinUITests: XCTestCase {
         app.staticTexts[parent].tap(); reveal(app.buttons["Add child"],in: app); app.buttons["Add child"].tap()
         app.buttons["Create new person"].tap()
         let first = app.textFields["First name (optional)"]; first.tap(); first.typeText(child)
-        app.buttons["Save"].tap(); app.navigationBars.buttons["People"].tap()
+        app.buttons["Save"].tap(); app.navigationBars.buttons["Main list"].tap()
         let status = app.staticTexts["Age unknown"].firstMatch
         XCTAssertTrue(status.exists)
         XCTAssertLessThan(status.frame.height,30)
@@ -1525,7 +1525,7 @@ final class KinUITests: XCTestCase {
         guard requireTestState(app, "Direct save opens saved profile", {
             app.navigationBars[name].exists && !editor.exists
         }) else { return }
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
         // Use the original five-second outcome bound for both dismissal and row.
         guard requireTestState(app, "Saved person returned to exact index row", {
             !editor.exists && app.staticTexts[name].exists

@@ -47,7 +47,7 @@ final class DesignFlowTests: XCTestCase {
         name.tap(); name.typeText("Al")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.navigationBars["Al"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
 
         for large in [false, true] {
             if large {

@@ -40,7 +40,7 @@ struct ContentView: View {
                     }.listStyle(.plain)
                 }
             }
-            .kinForm().navigationTitle(filter.scope == .yours ? "People" : "All people").navigationBarTitleDisplayMode(.inline)
+            .kinForm().navigationTitle(filter.scope == .yours ? "Main list" : "All people").navigationBarTitleDisplayMode(.inline)
             .searchable(text: $filter.query, isPresented: $filter.searching, placement: .navigationBarDrawer(displayMode: .always), prompt: filter.scope == .yours ? "Find people" : "Find all people")
             .safeAreaInset(edge: .top, spacing: 0) {
                 if showsCategoryFilter { categoryFilter }
@@ -55,13 +55,13 @@ struct ContentView: View {
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Button("People", systemImage: filter.scope == .yours ? "checkmark" : "person.2") { switchScope(.yours) }
+                        Button("Main list", systemImage: filter.scope == .yours ? "checkmark" : "person.2") { switchScope(.yours) }
                         Button("All people", systemImage: filter.scope == .all ? "checkmark" : "person.3") { switchScope(.all) }
                         Button("About", systemImage: "info.circle") { showingAbout = true }
                         Button("Delete all people", systemImage: "trash", role: .destructive) { deletingAll = true }
                     } label: { Image(systemName: "line.3.horizontal") }
                     .accessibilityLabel("Navigation menu")
-                    .accessibilityHint(filter.scope == .yours ? "Showing People" : "Showing All people")
+                    .accessibilityHint(filter.scope == .yours ? "Showing Main list" : "Showing All people")
                     .accessibilityIdentifier("people-menu")
                 }
                 ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityLabel("Add person") }
@@ -128,7 +128,7 @@ struct ContentView: View {
     }
     private var emptyCategory: some View {
         filteredEmptyState(title: Text("No people in this category"), image: "person.2",
-            explanation: Text("No one matches the selected category. Tap \(FeatureReference.clearSearchAndFilters) to return to the \(FeatureReference.people) screen."))
+            explanation: Text("No one matches the selected category. Tap \(FeatureReference.clearSearchAndFilters) to return to the \(FeatureReference.mainList) screen."))
     }
     private var emptyState: some View {
         ScrollView {
@@ -161,7 +161,7 @@ struct ContentView: View {
     }
     private var noMatches: some View {
         filteredEmptyState(title: Text("No matches"), image: "magnifyingglass",
-            explanation: Text("Try another name, such as Alex Morgan. Tap \(FeatureReference.clearSearchAndFilters) to return to the \(FeatureReference.people) screen."),
+            explanation: Text("Try another name, such as Alex Morgan. Tap \(FeatureReference.clearSearchAndFilters) to return to the \(FeatureReference.mainList) screen."),
             offersAllPeople: filter.scope == .yours)
     }
     private func filteredEmptyState(title: Text, image: String, explanation: Text,
@@ -197,7 +197,7 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("clear-search-and-filters")
-        .accessibilityHint("Clears the search and category filter and returns to the People screen.")
+        .accessibilityHint("Clears the search and category filter and returns to the Main list.")
     }
 }
 /// Index previews follow explicit parent links only; partner links imply no children.
