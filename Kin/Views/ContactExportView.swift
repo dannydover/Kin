@@ -104,9 +104,15 @@ private struct ContactExportAction: View {
     let title: String
     var primary = true
     var isDisabled = false
+    var inFormGroup = false
     let action: () -> Void
 
     var body: some View {
+        if inFormGroup { control }
+        else { control.listRowBackground(Color.clear) }
+    }
+
+    private var control: some View {
         Button(action: action) {
             ConfirmationLabel(title: title, primary: primary, fillsWidth: true)
                 .multilineTextAlignment(.center)
@@ -115,7 +121,6 @@ private struct ContactExportAction: View {
         .buttonStyle(.plain)
         .opacity(isDisabled ? 0.45 : 1)
         .disabled(isDisabled)
-        .listRowBackground(Color.clear)
     }
 }
 
@@ -128,6 +133,7 @@ private struct ContactExportPersonReview: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var fields: Set<ContactExportField> = [.firstName, .lastName]
     @State private var nameQuery = ""
+    @FocusState private var searchingContactName: Bool
     @State private var matches: [ContactExportDestination] = []
     @State private var searched = false
     @State private var plan: ContactExportPlan?
@@ -139,6 +145,9 @@ private struct ContactExportPersonReview: View {
         return available
     }
     private var selected: Set<ContactExportField> { fields.intersection(values.available) }
+    private var canSearch: Bool {
+        !selected.isEmpty && !nameQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     var body: some View {
         Group {
@@ -197,11 +206,13 @@ private struct ContactExportPersonReview: View {
                     ContactSettingsNotice(limited: true)
                 }
                 TextField("Contact name", text: $nameQuery)
+                    .focused($searchingContactName)
                     .onChange(of: nameQuery) { matches = []; searched = false }
                     .submitLabel(.search)
-                    .onSubmit { search() }
-                Button("Find existing contacts") { search() }
-                    .disabled(selected.isEmpty || nameQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .onSubmit(findContacts)
+                ContactExportAction(title: "Find existing contacts", primary: false, isDisabled: !canSearch,
+                                    inFormGroup: true, action: findContacts)
+                    .listRowSeparator(.hidden)
                 if searched && matches.isEmpty { Text("No accessible contacts match that search.") }
                 ForEach(matches) { match in
                     let ambiguous = matches.filter { $0.distinguishingLabel == match.distinguishingLabel }.count > 1
@@ -327,8 +338,14 @@ private struct ContactExportPersonReview: View {
               fields: selected, values: values.selected(selected))
     }
 
+    private func findContacts() {
+        guard canSearch else { return }
+        searchingContactName = false
+        search()
+    }
+
     private func search() {
-        guard !selected.isEmpty else { return }
+        guard canSearch else { return }
         do { matches = try contacts.find(nameQuery); searched = true }
         catch { self.error = error.localizedDescription }
     }

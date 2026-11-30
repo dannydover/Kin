@@ -68,6 +68,38 @@ final class ContactExportUITests: XCTestCase {
         #endif
     }
 
+    @MainActor func testFindExistingContactsActionIsDistinctAndSearches() throws {
+        #if targetEnvironment(simulator)
+        try XCTSkipUnless(CNContactStore.authorizationStatus(for: .contacts) == .authorized,
+                          "Use an isolated simulator with Contacts authorized for the runner and Kin.")
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "named-friend"]
+        app.launch()
+        defer { app.terminate() }
+        try tap(app.staticTexts["Synthetic Named"], in: app)
+        try tap(app.navigationBars.buttons["Edit"], in: app)
+        try tap(app.buttons["Export to Contacts"], in: app)
+        try tap(app.buttons["Review contact"], in: app)
+        let name = app.textFields["Contact name"]
+        let find = app.buttons["Find existing contacts"]
+        try tap(name, in: app)
+        XCTAssertFalse(find.isEnabled)
+        name.typeText("Kin Fixture No Match " + UUID().uuidString.prefix(8))
+        XCTAssertTrue(find.isEnabled)
+        try tap(find, in: app)
+        let empty = app.staticTexts["No accessible contacts match that search."]
+        for _ in 0..<3 where !empty.isHittable { app.swipeUp() }
+        XCTAssertTrue(empty.isHittable)
+        XCTAssertEqual(app.keyboards.count, 0)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Existing contact search action and results"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        #else
+        throw XCTSkip("Contacts search requires an isolated synthetic simulator.")
+        #endif
+    }
+
     @MainActor func testDeniedOrLimitedAccessLinksToKinSettings() throws {
         #if targetEnvironment(simulator)
         guard let access = ProcessInfo.processInfo.environment["KIN_TEST_CONTACT_SETTINGS"],
