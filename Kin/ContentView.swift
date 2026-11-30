@@ -40,7 +40,7 @@ struct ContentView: View {
                     }.listStyle(.plain)
                 }
             }
-            .kinForm().navigationTitle(filter.scope == .yours ? "People" : "All people").navigationBarTitleDisplayMode(.inline)
+            .kinForm().navigationTitle(filter.scope == .yours ? "Main list" : "All people").navigationBarTitleDisplayMode(.inline)
             .searchable(text: $filter.query, isPresented: $filter.searching, placement: .navigationBarDrawer(displayMode: .always), prompt: filter.scope == .yours ? "Find people" : "Find all people")
             .safeAreaInset(edge: .top, spacing: 0) {
                 if showsCategoryFilter { categoryFilter }
@@ -55,13 +55,13 @@ struct ContentView: View {
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Button("People", systemImage: filter.scope == .yours ? "checkmark" : "person.2") { switchScope(.yours) }
+                        Button("Main list", systemImage: filter.scope == .yours ? "checkmark" : "person.2") { switchScope(.yours) }
                         Button("All people", systemImage: filter.scope == .all ? "checkmark" : "person.3") { switchScope(.all) }
                         Button("About", systemImage: "info.circle") { showingAbout = true }
                         Button("Delete all people", systemImage: "trash", role: .destructive) { deletingAll = true }
                     } label: { Image(systemName: "line.3.horizontal") }
                     .accessibilityLabel("Navigation menu")
-                    .accessibilityHint(filter.scope == .yours ? "Showing People" : "Showing All people")
+                    .accessibilityHint(filter.scope == .yours ? "Showing Main list" : "Showing All people")
                     .accessibilityIdentifier("people-menu")
                 }
                 ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityLabel("Add person") }
@@ -128,7 +128,7 @@ struct ContentView: View {
     }
     private var emptyCategory: some View {
         filteredEmptyState(title: Text("No people in this category"), image: "person.2",
-            explanation: Text("No one matches the selected category. Tap \(FeatureReference.clearSearchAndFilters) to return to the \(FeatureReference.people) screen."))
+            explanation: Text("No one matches the selected category. Tap \(FeatureReference.clearSearchAndFilters) to return to the \(FeatureReference.mainList) screen."))
     }
     private var emptyState: some View {
         ScrollView {
@@ -143,7 +143,7 @@ struct ContentView: View {
                         if store.people.isEmpty {
                             Text("Names, ages, and the little things you want to remember. A small, private notebook for the people in your life.")
                         } else {
-                            Text("Open a profile, tap \(FeatureReference.edit), then turn on the \(FeatureReference.showOnMainList) setting. Everyone you’ve saved is on the \(FeatureReference.allPeople) screen in the navigation menu.")
+                            Text("To put someone on the \(FeatureReference.mainList), open their profile from \(FeatureReference.allPeople), tap \(FeatureReference.edit), then turn on \(FeatureReference.showOnMainList).")
                         }
                     }.font(.body).foregroundStyle(KinTheme.secondary).multilineTextAlignment(.center)
                 }.fixedSize(horizontal: false, vertical: true)
@@ -161,7 +161,7 @@ struct ContentView: View {
     }
     private var noMatches: some View {
         filteredEmptyState(title: Text("No matches"), image: "magnifyingglass",
-            explanation: Text("Try another name, such as Alex Morgan. Tap \(FeatureReference.clearSearchAndFilters) to return to the \(FeatureReference.people) screen."),
+            explanation: Text("Try another name, such as Alex Morgan. Tap \(FeatureReference.clearSearchAndFilters) to return to the \(FeatureReference.mainList) screen."),
             offersAllPeople: filter.scope == .yours)
     }
     private func filteredEmptyState(title: Text, image: String, explanation: Text,
@@ -197,7 +197,7 @@ struct ContentView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("clear-search-and-filters")
-        .accessibilityHint("Clears the search and category filter and returns to the People screen.")
+        .accessibilityHint("Clears the search and category filter and returns to the Main list.")
     }
 }
 /// Index previews follow explicit parent links only; partner links imply no children.
@@ -207,10 +207,21 @@ struct FamilyIndexRow: View {
     let today: Date
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var adultSize = 40.0
-    @ScaledMetric(relativeTo: .body) private var childSize = 34.0
+    @ScaledMetric(relativeTo: .body) private var childSize = KinTheme.childDiscDiameter
     private let avatarTextSpacing: CGFloat = 12
     private var rules: AgeRules { AgeRules(calendar: .current) }
     private let childPreviewLimit = 4
+    private let petPreviewLimit = 4
+    private var pets: [Pet] { store.pets(on: person.id) }
+    private var previewRowLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: avatarTextSpacing))
+    }
+    private var previewColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading),
+              count: typeSize.isAccessibilitySize ? 1 : 2)
+    }
     private var children: [Person] {
         let ids = Set(store.parentLinks.filter { $0.parentID == person.id }.map(\.childID))
         return store.people.filter { ids.contains($0.id) }.sorted { $0.reference < $1.reference }
@@ -228,7 +239,6 @@ struct FamilyIndexRow: View {
         var details = [person.displayName]
         if let partnerSummary { details.append(partnerSummary) }
         let children = children
-        if children.isEmpty, partnerSummary == nil { details.append("No children added yet") }
         for child in children.prefix(childPreviewLimit) {
             var preview = [child.displayName, spokenAgeOrGrade(rules.displayAge(for: child.birthday, on: today))]
             if let grade = rules.grade(for: child.birthday, on: today) {
@@ -240,7 +250,35 @@ struct FamilyIndexRow: View {
             let remaining = children.count - childPreviewLimit
             details.append(remaining == 1 ? "1 more child" : "\(remaining) more children")
         }
+        if !pets.isEmpty {
+            details.append("Pets")
+            for pet in pets.prefix(petPreviewLimit) {
+                var preview = [pet.name, pet.species.title]
+                if let age = petAge(pet) {
+                    if case .estimated = pet.age { preview.append("Estimated age: \(age)") }
+                    else { preview.append(spokenAgeOrGrade(age)) }
+                }
+                details.append(preview.joined(separator: ", "))
+            }
+            if pets.count > petPreviewLimit { details.append(morePets) }
+        }
         return details.joined(separator: ". ")
+    }
+
+    private var morePets: String {
+        let remaining = pets.count - petPreviewLimit
+        return remaining == 1 ? "1 more pet" : "\(remaining) more pets"
+    }
+
+    private func petAge(_ pet: Pet) -> String? {
+        switch pet.age {
+        case .unknown: return nil
+        case .exact(let birthday):
+            let exact = Birthday.exact(birthday)
+            guard rules.age(for: exact, on: today) != nil else { return nil }
+            return rules.displayAge(for: exact, on: today)
+        case .estimated(let stage): return stage.title
+        }
     }
 
     var body: some View {
@@ -251,25 +289,23 @@ struct FamilyIndexRow: View {
                     KinTitle(text: person.displayName)
                         .foregroundStyle(KinTheme.text)
                         .background(KinTheme.surface)
-                    if !partners.isEmpty {
-                        Text((partners.count == 1 ? "Partner · " : "Partners · ") + partners.map(\.displayName).joined(separator: ", "))
+                    if let partnerSummary {
+                        Text(verbatim: partnerSummary)
                             .font(.subheadline).foregroundStyle(KinTheme.secondary)
-                    } else if children.isEmpty {
-                        Text("No children added yet").font(.subheadline).foregroundStyle(KinTheme.secondary)
                     }
                 }.fixedSize(horizontal: false, vertical: true)
             }
             if !children.isEmpty {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading),
-                                         count: typeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: 12) {
+                LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 12) {
                     ForEach(children.prefix(childPreviewLimit)) { child in
-                        (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) :
-                            AnyLayout(HStackLayout(alignment: .top, spacing: avatarTextSpacing))) {
+                        previewRowLayout {
                             PersonAvatar(person: child, today: today, size: childSize, childCircle: true)
                                 .frame(width: adultSize)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(child.displayName).font(.subheadline).foregroundStyle(KinTheme.secondary)
-                                KinTitle(text: rules.displayAge(for: child.birthday, on: today), size: 14)
+                                Text(verbatim: child.displayName).font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(KinTheme.text)
+                                Text(verbatim: rules.displayAge(for: child.birthday, on: today))
+                                    .font(.caption).foregroundStyle(KinTheme.secondary)
                                 if let grade = rules.grade(for: child.birthday, on: today) {
                                     SchoolGradeLabel(grade: grade).font(.caption).foregroundStyle(KinTheme.secondary)
                                 }
@@ -280,10 +316,34 @@ struct FamilyIndexRow: View {
                     if children.count > childPreviewLimit { Text("+\(children.count - childPreviewLimit) more").font(.caption).foregroundStyle(KinTheme.secondary) }
                 }
             }
+            if !pets.isEmpty { petPreviews }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(13)
         .kinPanel()
+    }
+
+    private var petPreviews: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Rectangle().fill(KinTheme.divider).frame(height: 1)
+            LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 10) {
+                ForEach(pets.prefix(petPreviewLimit)) { pet in
+                    previewRowLayout {
+                        PetBadge(preset: pet.species.preset)
+                            .frame(width: adultSize)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: pet.name).font(.subheadline.weight(.semibold))
+                                .foregroundStyle(KinTheme.text)
+                            Text(verbatim: [pet.species.title, petAge(pet)].compactMap { $0 }.joined(separator: " · "))
+                                .font(.caption).foregroundStyle(KinTheme.secondary)
+                        }.fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            if pets.count > petPreviewLimit {
+                Text(verbatim: morePets).font(.caption).foregroundStyle(KinTheme.secondary)
+            }
+        }
     }
 }
 struct PersonAvatar: View {
@@ -318,61 +378,74 @@ private struct AboutKinView: View {
     private let appVersion = AppVersion()
     var body: some View {
         NavigationStack {
-            GeometryReader { geometry in
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(spacing: 24) {
-                            VStack(spacing: 12) {
-                                Image("KinLogo").resizable().scaledToFit()
-                                    .frame(width: 64, height: 64)
-                                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                                    .accessibilityHidden(true)
-                                Text(appVersion.displayText)
-                                    .font(.footnote)
-                                    .foregroundStyle(KinTheme.secondary)
-                                    .multilineTextAlignment(.center)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .accessibilityLabel(appVersion.accessibilityLabel)
-                            }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-                            VStack(spacing: 8) {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        VStack(spacing: 14) {
+                            Image("KinLogo").resizable().scaledToFit()
+                                .frame(width: 74, height: 74)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                                .accessibilityHidden(true)
+                            Text(appVersion.displayText)
+                                .font(.subheadline)
+                                .foregroundStyle(KinTheme.secondary)
+                                .accessibilityLabel(appVersion.accessibilityLabel)
+                            HStack(spacing: 8) {
                                 Image(systemName: "heart.fill")
-                                    .font(.subheadline)
                                     .foregroundStyle(KinTheme.ink(.female))
                                     .accessibilityHidden(true)
-                                Text("Made by an indie developer")
-                                    .font(.subheadline.weight(.semibold))
+                                Text("Made by an indie developer, coded by AIs")
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .foregroundStyle(KinTheme.secondary)
-                                    .multilineTextAlignment(.center)
-                                    .fixedSize(horizontal: false, vertical: true)
                             }
-                            .frame(maxWidth: .infinity)
-                            .id("indie-message")
-                            Text("Optional name-based gender suggestions use an offline lookup derived from U.S. Social Security Administration data (CC0). Recorded application sex associations do not establish anyone’s identity. SSA does not endorse Kin.")
-                                .font(.footnote).foregroundStyle(KinTheme.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.top, 6)
+                        }
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+
+                        Divider()
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Privacy & data")
+                                .font(.headline)
+                                .accessibilityAddTraits(.isHeader)
                             Link(destination: URL(string: "https://www.intriguingideas.com/kin-privacy-policy")!) {
-                                Label("Privacy Policy", systemImage: "arrow.up.right.square")
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                    .padding(16)
-                                    .background(KinTheme.field, in: RoundedRectangle(cornerRadius: 22))
+                                HStack {
+                                    Text("Privacy Policy")
+                                    Spacer()
+                                    Image(systemName: "arrow.up.right")
+                                        .accessibilityHidden(true)
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 10)
+                                .frame(minHeight: 44)
+                                .background(KinTheme.field, in: RoundedRectangle(cornerRadius: 16))
                             }
                             .accessibilityHint("Opens the Kin Privacy Policy in your browser")
                             .accessibilityIdentifier("about-privacy-policy")
                             .id("privacy-policy")
                         }
-                        .frame(minHeight: max(0, geometry.size.height - 48))
-                        .padding(24)
-                    }
-                    .task {
-                        #if DEBUG
-                        let arguments = ProcessInfo.processInfo.arguments
-                        if arguments.contains("--kin-preview") && arguments.contains("--about-bottom") {
-                            proxy.scrollTo("privacy-policy", anchor: .bottom)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Name-based gender suggestions")
+                                .font(.headline)
+                                .accessibilityAddTraits(.isHeader)
+                            Text("Optional name-based gender suggestions use an offline lookup derived from U.S. Social Security Administration data (CC0). Recorded application sex associations do not establish anyone’s identity. SSA does not endorse Kin.")
+                                .font(.footnote)
+                                .foregroundStyle(KinTheme.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        #endif
                     }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 28)
+                    .padding(.bottom, 24)
+                }
+                .task {
+                    #if DEBUG
+                    let arguments = ProcessInfo.processInfo.arguments
+                    if arguments.contains("--kin-preview") && arguments.contains("--about-bottom") {
+                        proxy.scrollTo("privacy-policy", anchor: .bottom)
+                    }
+                    #endif
                 }
             }
             .kinForm()

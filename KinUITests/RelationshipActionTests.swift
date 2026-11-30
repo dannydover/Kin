@@ -3,6 +3,90 @@ import XCTest
 /// In-memory synthetic profiles only; never opens saved phone data or Contacts.
 final class RelationshipActionTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
+    @MainActor func testRemoveRelationshipIsASeparateActionAndKeepsConfirmation() {
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for large in [false, true] {
+            app.launchArguments = ["--kin-preview", "relationship-actions", "-UIPreferredContentSizeCategoryName",
+                                   large ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL"]
+            app.launch()
+            let source = app.staticTexts["Synthetic Source"]
+            XCTAssertTrue(source.waitForExistence(timeout: 10))
+            source.tap()
+            let pencil = app.buttons["Edit relationship with Synthetic Casey Example"]
+            reveal(pencil, in: app)
+            pencil.tap()
+            let editor = app.navigationBars["Edit relationship"]
+            XCTAssertTrue(editor.waitForExistence(timeout: 5))
+            let action = app.buttons["Remove relationship"]
+            reveal(action, in: app)
+            XCTAssertGreaterThanOrEqual(action.frame.height, 44)
+            let explanation = app.staticTexts["Removes only this relationship. Both people and their details stay."]
+            reveal(explanation, in: app)
+            XCTAssertGreaterThanOrEqual(explanation.frame.minY, action.frame.maxY)
+            XCTAssertTrue(action.isHittable)
+            capture(large ? "Remove relationship - largest text" : "Remove relationship - standard text", in: app)
+            action.tap()
+            let alert = app.alerts["Remove relationship?"]
+            XCTAssertTrue(alert.waitForExistence(timeout: 5))
+            alert.buttons["Cancel"].tap()
+            XCTAssertTrue(editor.waitForExistence(timeout: 5))
+            editor.buttons["Cancel"].tap()
+            XCTAssertTrue(pencil.waitForExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
+    @MainActor func testStandaloneDestructiveActionsAtLargestText() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-preview", "index-pets", "-UIPreferredContentSizeCategoryName",
+                               "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        defer { app.terminate() }
+        let parent = app.staticTexts["Synthetic Index Parent"]
+        XCTAssertTrue(parent.waitForExistence(timeout: 10))
+        parent.tap()
+
+        // Visit the pet editor first so the same profile starts near its top.
+        let petRow = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "pet-profile-row-", "Biscuit"
+        )).firstMatch
+        reveal(petRow, in: app)
+        petRow.tap()
+        let editor = app.navigationBars["Edit pet"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        let petAction = app.buttons["remove-pet"]
+        reveal(petAction, in: app)
+        XCTAssertGreaterThanOrEqual(petAction.frame.height, 44)
+        petAction.tap()
+        let petAlert = app.alerts["Remove Biscuit?"]
+        XCTAssertTrue(petAlert.waitForExistence(timeout: 5))
+        petAlert.buttons["Cancel"].tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.buttons["Cancel"].tap()
+
+        let personAction = app.buttons["Delete person"]
+        reveal(personAction, in: app)
+        XCTAssertGreaterThanOrEqual(personAction.frame.height, 44)
+        personAction.tap()
+        let personAlert = app.alerts["Delete Synthetic Index Parent?"]
+        XCTAssertTrue(personAlert.waitForExistence(timeout: 5))
+        personAlert.buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["Synthetic Index Parent"].exists)
+    }
+
+    @MainActor private func reveal(_ control: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<14 where !control.isHittable { app.swipeUp() }
+        XCTAssertTrue(control.isHittable)
+    }
+
+    @MainActor private func capture(_ name: String, in app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     @MainActor func testRelationshipActionsAtStandardSize() throws { try verify(large: false) }
     @MainActor func testRelationshipActionsAtLargestSize() throws { try verify(large: true) }
 
@@ -98,12 +182,12 @@ final class RelationshipActionTests: XCTestCase {
             app.navigationBars[addTitle].buttons["Cancel"].tap()
             XCTAssertTrue(app.navigationBars["Synthetic Source"].waitForExistence(timeout: 5))
         }
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
         app.buttons["people-menu"].tap(); app.buttons["Delete all people"].tap()
         XCTAssertTrue(app.navigationBars["Delete all people"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["5 people saved in this notebook."].exists,
                       "Opening and canceling relationship edits changes no people, including unlisted records")
-        let scope = app.staticTexts.matching(NSPredicate(format: "label == %@","Delete every person saved in this Kin notebook, including people not shown in your list, and all their relationships, notes and photos.")).firstMatch
+        let scope = app.staticTexts.matching(NSPredicate(format: "label == %@","Delete every person saved in this Kin notebook, including people not on the Main list, and all their relationships, notes, photos, and pet records.")).firstMatch
         XCTAssertTrue(scope.exists)
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@","outside your main list")).firstMatch.exists)
         #if targetEnvironment(simulator)
@@ -113,6 +197,6 @@ final class RelationshipActionTests: XCTestCase {
         }
         #endif
         app.navigationBars["Delete all people"].buttons["Cancel"].tap()
-        XCTAssertTrue(app.navigationBars["People"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Main list"].waitForExistence(timeout: 5))
     }
 }

@@ -47,7 +47,7 @@ final class DesignFlowTests: XCTestCase {
         name.tap(); name.typeText("Al")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.navigationBars["Al"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
 
         for large in [false, true] {
             if large {
@@ -89,7 +89,7 @@ final class DesignFlowTests: XCTestCase {
             app.launch()
             let parent = app.staticTexts["Synthetic Index Parent"]
             XCTAssertTrue(parent.waitForExistence(timeout: 10))
-            XCTAssertTrue(app.staticTexts["Partner · Synthetic Partner"].exists)
+            XCTAssertTrue(app.staticTexts["Partner: Synthetic Partner"].exists)
             let familySummary = "Synthetic Index Parent. Partner: Synthetic Partner. Synthetic Avery, Approximately 5 years, Approximately Kindergarten. Synthetic Riley, Age unknown. Synthetic Sam, 6 years, 1st Grade"
             let familyCard = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label == %@", familySummary)).firstMatch
@@ -125,6 +125,180 @@ final class DesignFlowTests: XCTestCase {
                 XCTAssertTrue(app.staticTexts["1st Grade"].waitForExistence(timeout: 5))
                 capture("Profile exact-birthday school grade")
             }
+            app.terminate()
+        }
+    }
+
+    @MainActor func testMainListCardWithoutChildrenOmitsPlaceholder() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "long-friend"]
+        app.launch()
+        defer { app.terminate() }
+
+        let name = "Synthetic Parent With A Long Compound Family Name"
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["No children added yet"].exists)
+        let card = app.buttons[name]
+        XCTAssertTrue(card.exists, "The accessible card label should contain only the person's name.")
+        card.tap()
+        XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
+    }
+
+    @MainActor func testFamilyIndexOmitsUnknownPetAgeAndKeepsKnownAge() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-preview", "index-pets"]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.staticTexts["Synthetic Index Parent"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Biscuit"].exists)
+        XCTAssertTrue(app.staticTexts["Dog · Puppy"].exists)
+        XCTAssertTrue(app.staticTexts["Skeeter"].exists)
+        XCTAssertTrue(app.staticTexts["Turtle"].exists)
+        XCTAssertFalse(app.staticTexts["Turtle · Age unknown"].exists)
+        let summary = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label ENDSWITH %@", "Pets. Biscuit, Dog, Estimated age: Puppy. Skeeter, Turtle"
+        )).firstMatch
+        XCTAssertTrue(summary.exists)
+        capture("Kin Main list: child name emphasis and unknown pet age hidden")
+    }
+
+    @MainActor func testPetBadgesOnMainListAndProfileAtBothTextSizes() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for large in [false, true] {
+            app.launchArguments = ["--kin-preview", "index-pets"]
+            if large {
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+            }
+            app.launch()
+            let name = "Synthetic Index Parent"
+            let parent = app.staticTexts[name]
+            XCTAssertTrue(parent.waitForExistence(timeout: 10))
+            let preview = app.staticTexts["Biscuit"]
+            for _ in 0..<10 where !preview.isHittable { app.swipeUp() }
+            XCTAssertTrue(preview.isHittable)
+            capture(large ? "Main list pet badge - largest" : "Main list pet badge - standard")
+            let familyCard = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ".")).firstMatch
+            XCTAssertTrue(familyCard.isHittable)
+            familyCard.tap()
+
+            let profile = app.navigationBars[name]
+            XCTAssertTrue(profile.waitForExistence(timeout: 5))
+            let petRow = app.buttons.matching(NSPredicate(
+                format: "identifier BEGINSWITH %@ AND label CONTAINS %@","pet-profile-row-","Biscuit"
+            )).firstMatch
+            for _ in 0..<14 where !petRow.isHittable { app.swipeUp() }
+            XCTAssertTrue(petRow.isHittable)
+            XCTAssertTrue(petRow.label.contains("Dog"))
+            XCTAssertTrue(petRow.label.contains("Puppy"))
+            capture(large ? "Profile pet badge - largest" : "Profile pet badge - standard")
+            XCTAssertGreaterThanOrEqual(petRow.frame.height, 44)
+            petRow.tap()
+            let editor = app.navigationBars["Edit pet"]
+            XCTAssertTrue(editor.waitForExistence(timeout: 5))
+            XCTAssertFalse(app.navigationBars["Biscuit"].exists, "No intermediate pet details screen")
+            XCTAssertEqual(app.textFields["pet-name"].value as? String, "Biscuit")
+            editor.buttons["Cancel"].tap()
+            requireDismissal(editor, destination: profile.buttons["Edit"])
+            app.terminate()
+        }
+    }
+
+    @MainActor func testSheetActionPaddingKeepsSaveAndImportReachable() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for large in [false, true] {
+            app.launchArguments = ["--kin-preview", "empty", "--kin-ui-synthetic-contact"]
+            if large {
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+            }
+            app.launch()
+            let add = app.buttons["Add person"]
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let bar = app.navigationBars["Add person"]
+            XCTAssertTrue(bar.waitForExistence(timeout: 5))
+            let cancel = bar.buttons["Cancel"], save = bar.buttons["Save"]
+            XCTAssertTrue(cancel.isHittable && save.isHittable)
+            XCTAssertFalse(cancel.frame.intersects(save.frame))
+            XCTAssertGreaterThanOrEqual(save.frame.width, 65)
+            capture(large ? "Add person toolbar - largest" : "Add person toolbar - standard")
+
+            app.buttons["Import from Contacts"].tap()
+            app.buttons["synthetic-contact-selection"].tap()
+            XCTAssertTrue(app.navigationBars["Contact birth information"].waitForExistence(timeout: 5))
+            let importButton = app.buttons["contact-import"], importCancel = app.buttons["contact-cancel"]
+            XCTAssertEqual(importButton.label, "Import and Save")
+            XCTAssertTrue(importButton.isHittable && importCancel.isHittable)
+            XCTAssertFalse(importButton.frame.intersects(importCancel.frame))
+            XCTAssertLessThanOrEqual(importButton.frame.maxX, app.frame.maxX)
+            capture(large ? "Contacts toolbar - largest" : "Contacts toolbar - standard")
+            importCancel.tap()
+            XCTAssertTrue(bar.waitForExistence(timeout: 5))
+            cancel.tap()
+            XCTAssertTrue(add.waitForExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
+    @MainActor func testNewContactCanSaveWithStandaloneNoPhotoButtonAtLargestText() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-preview", "empty", "--kin-ui-synthetic-contact-with-photo",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        defer { app.terminate() }
+        let add = app.buttons["Add person"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        let importAction = app.buttons["Import from Contacts"]
+        XCTAssertTrue(importAction.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Export to Contacts"].exists)
+        XCTAssertGreaterThanOrEqual(importAction.frame.height, 44)
+        importAction.tap()
+        let fixture = app.buttons["synthetic-contact-with-photo-selection"]
+        XCTAssertTrue(fixture.waitForExistence(timeout: 5))
+        fixture.tap()
+        let action = app.buttons["Import and Save without photo"]
+        for _ in 0..<14 where !action.isHittable { app.swipeUp() }
+        XCTAssertTrue(action.isHittable)
+        XCTAssertGreaterThanOrEqual(action.frame.height, 44)
+        capture("Save without photo - largest text")
+        action.tap()
+        XCTAssertTrue(app.navigationBars["Synthetic No Birthday"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor func testEditorSectionSpacingWithFootersAtBothTextSizes() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for large in [false, true] {
+            app.launchArguments = ["--kin-preview", "index-alignment", "-UIPreferredContentSizeCategoryName",
+                                   large ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL"]
+            app.launch()
+            let parent = app.staticTexts["Synthetic Index Parent"]
+            XCTAssertTrue(parent.waitForExistence(timeout: 10))
+            parent.tap()
+            let child = app.staticTexts["Synthetic Avery"]
+            for _ in 0..<10 where !child.isHittable { app.swipeUp() }
+            XCTAssertTrue(child.isHittable)
+            child.tap()
+            let detail = app.navigationBars["Synthetic Avery"]
+            XCTAssertTrue(detail.waitForExistence(timeout: 5))
+            detail.buttons["Edit"].tap()
+            let editor = app.navigationBars["Edit person"]
+            XCTAssertTrue(editor.waitForExistence(timeout: 5))
+            let photo = app.staticTexts["Photo"]
+            let allergies = app.staticTexts["Allergies"]
+            for _ in 0..<18 where !allergies.isHittable { app.swipeUp() }
+            XCTAssertTrue(allergies.isHittable)
+            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "person-allergies-input").firstMatch.isHittable)
+            if photo.isHittable { XCTAssertLessThan(photo.frame.minY, allergies.frame.minY) }
+            capture(large ? "Editor spacing - largest" : "Editor spacing - standard")
+            editor.buttons["Cancel"].tap()
+            XCTAssertTrue(detail.waitForExistence(timeout: 5))
             app.terminate()
         }
     }

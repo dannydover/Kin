@@ -43,7 +43,7 @@ final class DeleteAllPeopleUITests: XCTestCase {
         app.buttons["Add child"].tap(); app.buttons["Create new person"].tap()
         app.textFields["First name (optional)"].tap(); app.textFields["First name (optional)"].typeText("Synthetic Hidden Child")
         app.buttons["Save"].tap(); XCTAssertTrue(app.buttons["Edit relationship with Synthetic Hidden Child"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons["People"].tap(); XCTAssertEqual(app.cells.count,1)
+        app.navigationBars.buttons["Main list"].tap(); XCTAssertEqual(app.cells.count,1)
     }
     @MainActor func testCandidateDeletionCancelDismissAndInterruptedConfirmation() {
         let app = XCUIApplication(); addTeardownBlock { app.terminate() }; launchDeletionFixture(app)
@@ -87,7 +87,7 @@ final class DeleteAllPeopleUITests: XCTestCase {
         app.buttons["Add child"].tap(); app.buttons["Create new person"].tap()
         app.textFields["First name (optional)"].tap(); app.textFields["First name (optional)"].typeText("Synthetic Hidden Child")
         app.buttons["Save"].tap(); XCTAssertTrue(app.buttons["Edit relationship with Synthetic Hidden Child"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons["People"].tap(); XCTAssertEqual(app.cells.count,1)
+        app.navigationBars.buttons["Main list"].tap(); XCTAssertEqual(app.cells.count,1)
         open(app); XCTAssertTrue(app.staticTexts["2 people saved in this notebook."].exists)
         #if targetEnvironment(simulator)
         XCTAssertTrue(app.launchArguments.contains("--kin-test-notebook"))

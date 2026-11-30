@@ -29,10 +29,22 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
   under 16 and profiles with no parents yet. Reuse a person or create/import one
   through the shared editor; the selected person is the parent of the open profile.
   Multiple explicit parents are allowed. Removing a relationship keeps both people.
+- Record multiple pets in a person's profile. Choose a species, then optionally
+  record an exact birthday or a life-stage estimate for a dog (Puppy, Middle-aged,
+  Elderly) or cat (Kitten, Middle-aged, Elderly). Other species support an exact or
+  unknown birthday. Kin can suggest an editable gender for a new pet based on its
+  name. Use **Belongs to** to keep a pet on one profile or share one record with
+  selected people. Dogs, cats and turtles default to family sharing when there’s
+  one clear family or no one is linked yet; other pets start on one profile.
+  Review the names before saving. Editing a shared pet updates every selected
+  profile. Linking a new parent or current
+  partner adds them to existing family pets, but never to pets kept for one
+  person. Unlinking a relationship doesn’t remove an existing pet share.
+  Older one-person pets stay on their current profile unless you change sharing.
 - Filter the selected people list by All, Friend, Family or Colleague alongside
   name search. All includes visible people without a category; filters do not
   change records or list inclusion.
-- The People index previews explicitly linked children with age and approximate
+- The Main list previews explicitly linked children with age and approximate
   school-grade cues; the indexed person’s own age stays on their profile.
 - Exact birthdays show completed calendar months before the first birthday, with
   “Less than 1 month” for newborns, then years. Estimates retain their precision.
@@ -45,10 +57,15 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
 - Shared Add/Edit workflows, one-time Contacts imports, and explicit Save/Cancel.
   Review eligible Contacts photos before importing; reviewed age and explicit
   photo choices retain the same established-adult rules.
+- Record optional allergies for a child. Saved text is visible in the child's
+  profile and on the parent's Children section, and stays in Kin.
+- Export a saved person to Apple Contacts from their editor after reviewing the
+  fields and account. An eligible photo is opt-in; the destination account may
+  sync the card. See [supported fields and account rules](Development/ContactsExport.md).
 - Delete all people from the navigation menu, with a scope explanation and separate
-  destructive confirmation. Includes unlisted people and their relationships, notes
-  and managed photos; keeps settings, Contacts and external copies/backups. Cancel
-  or dismiss before confirmation changes nothing. No export or in-app undo is included.
+  destructive confirmation. Includes unlisted people and their relationships, notes,
+  pet records, and managed photos; keeps settings, Contacts and external copies/backups. Cancel
+  or dismiss before confirmation changes nothing. This action does not export anything and cannot be undone in Kin.
 - Local Core Data SQLite storage with Complete Protection and failure recovery.
 - Adaptive system controls and accessibility labels, including larger text.
 
@@ -57,9 +74,9 @@ as unknown. There is no separate unknown-name control. These entries use a perma
 context label such as “Child 3.” Numbers are notebook references, never birth order.
 Naming later preserves identity and all links. Labels stay stable across profiles.
 Top-level additions save without a connection label and open the saved profile.
-Linked additions start unlisted. Show on main list manages index inclusion on
-linked drafts and saved profiles; changing categories never changes inclusion.
-The toggle explains: “Show this person on your main People screen.”
+Linked additions start unlisted. Use Show on main list in a linked draft or saved
+profile to include that person on the Main list. Changing categories never changes inclusion.
+The toggle explains: “Show this person on the main list.”
 Legacy payloads without the optional inclusion field retain their previous
 category-based visibility. Opening them does not rewrite records or reset data.
 Profiles with a recorded current age under 16 hide Partners and Children, including
@@ -107,7 +124,8 @@ minor ages. Imported edits still require Save, and stored adult-photo removal re
 its explicit age-correction confirmation.
 
 Removing a relationship preserves both people. Deleting a person removes their
-incident links and photo, never another person. Duplicate/self links and parentage
+incident links, photo, and personal pets, never another person. Shared pets stay
+on their remaining profiles. Duplicate/self links and parentage
 cycles are rejected. Kin does not infer kinship, siblings, cousins, or other fields.
 
 Future features and proposals are tracked in [GitHub issues](https://github.com/dannydover/Kin/issues).
@@ -240,7 +258,9 @@ are verified. See [release instructions](scripts/RELEASING.md).
 The app keeps its notebook on the device. It has no account
 system, app backend, analytics, or third-party package dependencies. Optional
 Contacts and photo imports are one-time snapshots; ordinary operating-system
-backup behavior still applies. Kin has no in-app sync or export feature.
+backup behavior still applies. Kin does not sync its notebook. You can choose to
+copy selected details to Apple Contacts after reviewing and confirming the export.
+The destination account may sync the resulting card according to its settings.
 
 Read the [privacy policy](https://www.intriguingideas.com/kin-privacy-policy)
 for the app's data practices, including support correspondence. Do not put real

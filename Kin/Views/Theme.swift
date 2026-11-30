@@ -16,9 +16,12 @@ enum KinTheme {
     }
     static let helperText = Color(uiColor: helperInk)
     static let accent = Color("KinAccent")
+    static let destructive = Color(uiColor: .systemRed)
     static let sage = Color("KinSage")
     static let border = Color("KinBorder")
     static let editableFormRow = surface
+    static let editorSectionSpacing: CGFloat = 24
+    static let formHelpParagraphSpacing: CGFloat = 12
     static let divider = Color(red: 0.36, green: 0.21, blue: 0.12)
     static let panel = LinearGradient(colors: [surface, field], startPoint: .topLeading, endPoint: .bottomTrailing)
     static let backdrop = LinearGradient(
@@ -49,6 +52,12 @@ enum KinTheme {
         case .unknown, .other: cream
         }
     }
+    static let childDiscDiameter = 34.0
+    static let petDisc = LinearGradient(
+        colors: [Color(red: 0.37, green: 0.25, blue: 0.16),
+                 Color(red: 0.205, green: 0.12, blue: 0.064)],
+        startPoint: .top, endPoint: .bottom
+    )
     static let discRim = LinearGradient(stops: [
         .init(color: .white.opacity(0.55), location: 0), .init(color: .clear, location: 0.35),
         .init(color: .clear, location: 0.7), .init(color: .white.opacity(0.25), location: 1)
@@ -142,7 +151,7 @@ struct InitialAvatar: View {
             }
             .overlay(Circle().strokeBorder(KinTheme.discRim, lineWidth: size * (isChild ? 0.025 : 0.014)))
             .frame(width: size, height: size)
-            .shadow(color: .black.opacity(0.45), radius: size * 0.043, x: 0, y: size * 0.038)
+            .kinAvatarShadow(size: size)
             .accessibilityHidden(true)
     }
     private var initials: String {
@@ -161,7 +170,10 @@ struct ErrorMessage: ViewModifier {
 extension View {
     func kinError(_ message: Binding<String?>) -> some View { modifier(ErrorMessage(message: message)) }
     func kinDestructiveText() -> some View {
-        foregroundStyle(Color(uiColor: .systemRed)).tint(Color(uiColor: .systemRed))
+        foregroundStyle(KinTheme.destructive).tint(KinTheme.destructive)
+    }
+    func kinAvatarShadow(size: CGFloat) -> some View {
+        shadow(color: .black.opacity(0.45), radius: size * 0.043, x: 0, y: size * 0.038)
     }
     func kinPanel(radius: CGFloat = 18) -> some View {
         background(KinTheme.panel, in: RoundedRectangle(cornerRadius: radius))
@@ -194,10 +206,14 @@ struct ConfirmationLabel: View {
     let title: String
     var primary = true
     var fillsWidth = false
+    var destructive = false
     @Environment(\.colorSchemeContrast) private var contrast
     var body: some View {
-        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(primary ? KinTheme.clayInk : KinTheme.text)
-            .padding(.horizontal, 10).padding(.vertical, fillsWidth ? 8 : 0)
+        Text(title).font((fillsWidth ? Font.subheadline : .body).weight(.semibold))
+            .foregroundStyle(destructive ? KinTheme.destructive : primary ? KinTheme.clayInk : KinTheme.text)
+            // Match the native toolbar Cancel's 16-point inset and body-sized label.
+            // Full-width form actions keep their existing spacing.
+            .padding(.horizontal, fillsWidth ? 10 : 16).padding(.vertical, fillsWidth ? 8 : 0)
             .frame(minWidth: 44, maxWidth: fillsWidth ? .infinity : nil, minHeight: 44)
             .background {
                 Capsule().fill(primary ? AnyShapeStyle(KinTheme.clay) : AnyShapeStyle(KinTheme.panel))
@@ -213,6 +229,33 @@ struct ConfirmationLabel: View {
     }
 }
 
+/// Primary and secondary actions inside a Kin form.
+struct KinFormAction: View {
+    let title: String
+    var primary = true
+    var isDisabled = false
+    var inFormGroup = false
+    var role: ButtonRole?
+    let action: () -> Void
+
+    var body: some View {
+        if inFormGroup { control }
+        else { control.listRowBackground(Color.clear) }
+    }
+
+    private var control: some View {
+        Button(role: role, action: action) {
+            ConfirmationLabel(title: title, primary: primary && role != .destructive,
+                              fillsWidth: true, destructive: role == .destructive)
+                .multilineTextAlignment(.center)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .opacity(isDisabled ? 0.45 : 1)
+        .disabled(isDisabled)
+    }
+}
+
 struct SheetEditActions: ToolbarContent {
     var cancel: (() -> Void)? = nil
     var confirmTitle = "Save"
@@ -224,10 +267,11 @@ struct SheetEditActions: ToolbarContent {
     var body: some ToolbarContent {
         if let cancel {
             ToolbarItem(placement: .cancellationAction) {
-                Button(action: cancel) { ConfirmationLabel(title: "Cancel", primary: false) }
-                    .buttonStyle(.plain)
+                // Keep the native navigation-bar glass, like the system Back control.
+                Button("Cancel", action: cancel)
+                    .tint(KinTheme.text)
                     .accessibilityIdentifier(cancelIdentifier ?? "Cancel")
-            }.sharedBackgroundVisibility(.hidden)
+            }.sharedBackgroundVisibility(.visible)
         }
         if let confirm {
             ToolbarItem(placement: .confirmationAction) {

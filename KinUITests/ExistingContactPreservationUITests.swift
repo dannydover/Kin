@@ -136,7 +136,7 @@ final class ExistingContactPreservationUITests: XCTestCase {
             app.navigationBars["Edit person"].buttons["Save"].tap()
             XCTAssertTrue(app.navigationBars[fixtures[index]].waitForExistence(timeout: 5))
             XCTAssertTrue(app.buttons[identities[index]].exists)
-            app.navigationBars.buttons["People"].tap()
+            app.navigationBars.buttons["Main list"].tap()
         }
         app.staticTexts[fixtures[0]].tap(); app.navigationBars.buttons["Edit"].tap()
         try select(fixtures[3])
@@ -147,7 +147,7 @@ final class ExistingContactPreservationUITests: XCTestCase {
         XCTAssertTrue(app.buttons[identities[0]].exists)
         XCTAssertTrue(app.staticTexts["Birthday"].exists)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "1995")).firstMatch.exists)
-        app.navigationBars.buttons["People"].tap(); XCTAssertEqual(app.cells.count,3)
+        app.navigationBars.buttons["Main list"].tap(); XCTAssertEqual(app.cells.count,3)
     }
 
     @MainActor func testNewContactReviewShowsAndSavesProposedDetails() {
@@ -188,7 +188,7 @@ final class ExistingContactPreservationUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Kin Synthetic Keep 1"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Age unknown"].exists)
         XCTAssertFalse(app.staticTexts["Birthday"].exists)
-        app.navigationBars.buttons["People"].tap()
+        app.navigationBars.buttons["Main list"].tap()
 
         select(3)
         XCTAssertTrue(birth.label.contains("Exact birthday"))

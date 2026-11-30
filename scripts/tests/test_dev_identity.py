@@ -37,8 +37,8 @@ class DevIdentityTests(unittest.TestCase):
                 expected['buildSettings']['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'Kin'
                 # Deliberate next-release metadata; all other production settings stay frozen.
                 expected['buildSettings']['INFOPLIST_FILE'] = 'Development/Kin-Info.plist'
-                expected['buildSettings']['MARKETING_VERSION'] = '2.1.0'
-                expected['buildSettings']['CURRENT_PROJECT_VERSION'] = '12'
+                expected['buildSettings']['MARKETING_VERSION'] = '2.2.0'
+                expected['buildSettings']['CURRENT_PROJECT_VERSION'] = '13'
                 self.assertEqual(current[key], expected, key)
             else:
                 self.assertEqual(current[key], value, key)
@@ -58,9 +58,10 @@ class DevIdentityTests(unittest.TestCase):
             return source.split('private static let model:', 1)[1].split('/// A supplied SQLite URL', 1)[0]
         self.assertEqual(schema(current_store), schema(original_store))
 
-    def test_production_plist_only_adds_the_approved_export_declaration(self):
+    def test_production_plist_limits_new_metadata_to_export_declaration_and_contacts_purpose(self):
         info = plistlib.loads((ROOT / 'Development/Kin-Info.plist').read_bytes())
-        self.assertEqual(set(info), {'ITSAppUsesNonExemptEncryption'})
+        self.assertEqual(set(info), {'ITSAppUsesNonExemptEncryption', 'NSContactsUsageDescription'})
+        self.assertIn('export', info['NSContactsUsageDescription'])
         self.assertIs(info['ITSAppUsesNonExemptEncryption'], False)
 
     def test_dev_configuration(self):

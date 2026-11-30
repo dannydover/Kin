@@ -11,6 +11,7 @@ struct PersonDetail: View {
     @State private var sheet: DetailSheet?
     @State private var parentEdit: ParentLink?
     @State private var partnerEdit: PartnerLink?
+    @State private var petSheet: PetEditorRoute?
     @State private var deleting = false
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
@@ -40,6 +41,9 @@ struct PersonDetail: View {
         }
         .sheet(item: $parentEdit) { link in NavigationStack { RelationshipEditor(store: store, parent: link) } }
         .sheet(item: $partnerEdit) { link in NavigationStack { RelationshipEditor(store: store, partner: link) } }
+        .sheet(item: $petSheet) { route in
+            NavigationStack { PetEditor(store: store, personID: personID, original: route.pet) }
+        }
         .kinError($error).notebookAvailability(store)
     }
     private func profile(_ person: Person) -> some View {
@@ -47,6 +51,11 @@ struct PersonDetail: View {
             Group {
                 Section {
                     profileSummary(person)
+                }
+                if let allergies = person.recordedAllergies {
+                    Section {
+                        allergyHighlight(allergies)
+                    } header: { KinSectionHeading(text: "Allergies") }
                 }
                 if AgeRules(calendar: .current).showsPartnerAndChildSections(for: person.birthday, on: today) {
                     Section {
@@ -68,20 +77,24 @@ struct PersonDetail: View {
                     }
                     RelationshipProfileAction(title: "Add parent", systemImage: "plus") { sheet = .parent }
                 } header: { KinSectionHeading(text: "Parents") }
+                PetProfileSection(store: store, personID: person.id) { petSheet = $0 }
                 if !person.notes.isEmpty {
                     Section { Text(person.notes) } header: { KinSectionHeading(text: "Notes") }
                 }
-                Section {
-                    Button("Delete person", role: .destructive) { deleting = true }.kinDestructiveText()
-                }
             }.listRowBackground(KinTheme.editableFormRow)
+            Section {
+                KinFormAction(title: "Delete person", role: .destructive) { deleting = true }
+            } footer: {
+                Text("Deletes this person and their relationships. Shared pets stay on other profiles.")
+                    .foregroundStyle(KinTheme.helperText)
+            }
         }.listStyle(.insetGrouped).kinForm().navigationTitle(person.displayName).navigationBarTitleDisplayMode(.inline)
             .alert("Delete \(person.displayName)?", isPresented: $deleting) {
                 Button("Delete person", role: .destructive) {
                     do { try store.deletePerson(personID); dismiss() } catch { self.error = UserFacingError.message(error) }
                 }.kinDestructiveText().accessibilityIdentifier("confirm-delete-person")
                 Button("Cancel", role: .cancel) { }
-            } message: { Text("Deletes this person’s details, photo, and relationships. Other people won’t be deleted. Find them on the \(FeatureReference.allPeople) screen.") }
+            } message: { Text("Deletes this person’s details, photo, and relationships. Shared pets stay on their other profiles. Other people are still in \(FeatureReference.allPeople).") }
     }
     private func profileSummary(_ person: Person) -> some View {
         let rules = AgeRules(calendar: .current)
@@ -119,8 +132,8 @@ struct PersonDetail: View {
         profileFact("Gender", value: Text(verbatim: person.gender.title))
     }
     private func profileVisibility(_ person: Person) -> some View {
-        profileFact("Index visibility", value: person.isListed ? Text("On main list") :
-                    Text("Not on main list · available on the \(FeatureReference.allPeople) screen"))
+        profileFact("List visibility", value: person.isListed ? Text("On the \(FeatureReference.mainList)") :
+                    Text("Not on the \(FeatureReference.mainList). Listed in \(FeatureReference.allPeople)."))
     }
     private func profileFact(_ label: String, value: some View) -> some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -128,6 +141,15 @@ struct PersonDetail: View {
             value.font(.subheadline)
         }.accessibilityElement(children: .contain)
     }
+    private func allergyHighlight(_ value: String, labelInline: Bool = false) -> some View {
+        Group {
+            if labelInline { Text("Allergies: ").bold() + Text(verbatim: value) }
+            else { Text(verbatim: value) }
+        }
+        .font(.subheadline).foregroundStyle(KinTheme.text)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
     @ViewBuilder private func relationshipRow(_ id: UUID, subtitle: String, child: Bool = false, edit: @escaping () -> Void) -> some View {
         if let person = store.people.first(where: { $0.id == id }) {
             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) :
@@ -143,6 +165,9 @@ struct PersonDetail: View {
                                 .font(child ? .subheadline.weight(.semibold) : .caption)
                                 .foregroundStyle(child ? KinTheme.text : KinTheme.secondary)
                             Text(subtitle).font(.caption).foregroundStyle(KinTheme.secondary)
+                            if child, let allergies = person.recordedAllergies {
+                                allergyHighlight(allergies, labelInline: true)
+                            }
                         }
                     }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                         .contentShape(Rectangle())
@@ -170,22 +195,44 @@ struct RelationshipProfileAction: View {
 struct RelationshipEditAction: View {
     let personName: String
     let action: () -> Void
+
+    var body: some View {
+        ProfileRowEditAction(title: "Edit relationship",
+                             label: Text("Edit relationship with \(personName)"),
+                             hint: Text("Opens relationship details."), action: action)
+    }
+}
+
+/// The same pencil marks both separate edit targets and rows that edit directly.
+struct ProfileRowEditGlyph: View {
+    var body: some View {
+        Image(systemName: "pencil").font(.body.weight(.medium))
+            .frame(minWidth: 44, minHeight: 44)
+            .foregroundStyle(KinTheme.accent)
+    }
+}
+
+/// A separate edit target alongside a profile row’s navigation link.
+struct ProfileRowEditAction: View {
+    let title: String
+    let label: Text
+    let hint: Text
+    let action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         Group {
             if typeSize.isAccessibilitySize {
-                RelationshipProfileAction(title: "Edit relationship", systemImage: "pencil", action: action)
+                RelationshipProfileAction(title: title, systemImage: "pencil", action: action)
             } else {
                 Button(action: action) {
-                    Image(systemName: "pencil").font(.body.weight(.medium))
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                    ProfileRowEditGlyph().contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
-                .foregroundStyle(KinTheme.accent)
             }
         }
-        .accessibilityLabel("Edit relationship with \(personName)")
-        .accessibilityHint("Opens relationship details.")
+        .accessibilityLabel(label)
+        .accessibilityHint(hint)
     }
 }
 enum AddRelationshipKind {
@@ -382,11 +429,17 @@ struct RelationshipEditor: View {
                 relationshipPickers(child: parent != nil, parentage: $parentage, status: $status)
                 if isNew {
                     Text("Tap \(FeatureReference.save) to add this relationship.").font(.footnote)
-                } else {
-                    Button("Remove relationship", role: .destructive) { removing = true }.kinDestructiveText()
-                    Text("Removes only this relationship. Both people and their details stay.").font(.footnote)
                 }
             }.listRowBackground(KinTheme.editableFormRow)
+            if !isNew {
+                Section {
+                    KinFormAction(title: "Remove relationship", role: .destructive) { removing = true }
+                } footer: {
+                    Text("Removes only this relationship. Both people and their details stay.")
+                        .foregroundStyle(KinTheme.helperText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }.kinForm().navigationTitle(isNew ? "Add relationship" : "Edit relationship")
             .toolbar {
                 SheetEditActions(cancel: { dismiss() }, confirm: { save() }, confirmDisabled: saved)
@@ -400,7 +453,7 @@ struct RelationshipEditor: View {
                     } catch { self.error = UserFacingError.message(error) }
                 }.kinDestructiveText().accessibilityIdentifier("confirm-unlink")
                 Button("Cancel", role: .cancel) { }
-            } message: { Text("Both people remain available on the \(FeatureReference.allPeople) screen.") }
+            } message: { Text("Both people are still in \(FeatureReference.allPeople).") }
             .kinError($error).notebookAvailability(store)
     }
     @ViewBuilder private func personRoleRow(_ id: UUID, role: String, identifier: String) -> some View {

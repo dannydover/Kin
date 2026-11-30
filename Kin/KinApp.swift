@@ -6,7 +6,17 @@ import Combine
 struct KinApp: App {
     @UIApplicationDelegateAdaptor(NotebookLifecycle.self) private var lifecycle
     var body: some Scene {
-        WindowGroup { NotebookRoot(lifecycle: lifecycle) }
+        WindowGroup {
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--kin-design-gallery") {
+                KinDesignGallery()
+            } else {
+                NotebookRoot(lifecycle: lifecycle)
+            }
+            #else
+            NotebookRoot(lifecycle: lifecycle)
+            #endif
+        }
     }
 }
 
@@ -70,6 +80,8 @@ private struct NotebookRoot: View {
                     switch arguments[index + 1] {
                     case "babies": store = try DevelopmentPreview.babyNotebook()
                     case "index-alignment": store = try DevelopmentPreview.indexAlignmentNotebook()
+                    case "index-pets": store = try DevelopmentPreview.indexAlignmentNotebook(includePets: true)
+                    case "index-shared-pet": store = try DevelopmentPreview.indexAlignmentNotebook(includePets: true, shareDog: true)
                     case "relationships": store = try DevelopmentPreview.relationshipNotebook()
                     case "import-preservation": store = try DevelopmentPreview.importPreservationNotebook()
                     case "filter-fixture": store = try DevelopmentPreview.filterNotebook()

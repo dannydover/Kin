@@ -91,7 +91,7 @@ final class NextVersionUITests: XCTestCase {
             return false
         }
         gender.tap(); app.buttons["Unspecified"].tap()
-        app.buttons["Cancel"].tap(); XCTAssertTrue(app.navigationBars["People"].exists)
+        app.buttons["Cancel"].tap(); XCTAssertTrue(app.navigationBars["Main list"].exists)
     }
     @MainActor func testEditConnectionFollowsPhotoAtStandardText() { verifyEditorOrder(large: false) }
     @MainActor func testEditConnectionFollowsPhotoAtLargestText() { verifyEditorOrder(large: true) }
@@ -177,7 +177,7 @@ final class NextVersionUITests: XCTestCase {
         guard let recognizedWord = words.first else { return }
         // Vision's line box can overshoot the actual glyphs on iOS 26. Keep
         // recognition as the semantic guard, then measure the visible light ink
-        // on Cancel's opaque dark background, including outside its hit frame.
+        // over Cancel's native dark glass, including outside its hit frame.
         let width = image.width, height = image.height, screen = app.frame
         let scaleX = CGFloat(width) / screen.width, scaleY = CGFloat(height) / screen.height
         var pixels = [UInt8](repeating: 0,count: width * height * 4)
@@ -235,7 +235,7 @@ final class NextVersionUITests: XCTestCase {
         addChild.tap()
         let guidance = app.staticTexts["linked-person-guidance"]
         XCTAssertTrue(guidance.waitForExistence(timeout: 5))
-        let expected = "After saving, find this person in linked profiles or on the All people screen. To also show them on your main list, turn on the Show on main list setting."
+        let expected = "After saving, find them in All people or in linked profiles. Turn on Show on main list to also include them on the Main list."
         XCTAssertEqual(guidance.label,expected,"Styled references must keep one plain accessibility reading order")
         XCTAssertFalse(guidance.label.contains("**")); XCTAssertFalse(guidance.label.contains("<b>"))
         for _ in 0..<12 {

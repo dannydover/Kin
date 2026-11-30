@@ -16,12 +16,14 @@ struct PersonEditor: View {
     @State private var referenceDate: Date
     @State private var estimatedAge: Int?
     @State private var pickingContact = false
+    @State private var exportingContact = false
     @State private var savedImport = false
     @State private var didSave = false
     @State private var pendingContact: ContactSnapshot?
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var photoGeneration = UUID()
     @State private var photoLoading = false
+    @State private var confirmPhotoRemoval = false
     @State private var removalWarning = false
     @State private var error: String?
     init(store: KinStore, person: Person? = nil, relationship: NewRelationship? = nil, onSaved: (() -> Void)? = nil, onPersonSaved: ((UUID) -> Void)? = nil) {
@@ -49,22 +51,52 @@ struct PersonEditor: View {
         default: .unknown
         }
     }
+    private var showsAllergyEditor: Bool {
+        // Keep a previously available field accessible while the age is being corrected.
+        let isChild = isChildEntry(relationship) || store.parentLinks.contains { $0.childID == draft.id }
+        let today = Date()
+        return draft.showsAllergyEditor(isChildInNotebook: isChild, birthday: birthday, on: today)
+            || original.map { $0.showsAllergyEditor(isChildInNotebook: isChild, birthday: $0.birthday, on: today) } == true
+    }
+    private var hasSavedAllergies: Bool {
+        !isNew && store.people.first(where: { $0.id == draft.id })?.recordedAllergies != nil
+    }
     private var photoAllowed: Bool { AgeRules(calendar: .current).allowsPhoto(birthday, on: Date()) }
-    private var needsRemoval: Bool { ageInputValid && original?.photo != nil && original?.birthday != birthday && !photoAllowed }
+    private var hasSavedPhoto: Bool {
+        !isNew && store.people.first(where: { $0.id == draft.id })?.photo != nil
+    }
+    private var needsRemoval: Bool { ageInputValid && hasSavedPhoto && original?.birthday != birthday && !photoAllowed }
     var body: some View {
         Form {
+            if isNew { contactsSection }
             Group {
-                Section {
-                    Button("Import from Contacts") { pendingContact = nil; pickingContact = true }
-                } footer: { Text("Choose a contact to copy their name and birthday. Kin only imports their photo when we can be sure they’re at least 18.") }
                 ChildParentsReview(relationship: relationship, people: store.people)
                 nameSection
                 ageSection
+                if !isNew { notesSection }
                 photoSection
+            }.listRowBackground(KinTheme.editableFormRow)
+            if hasSavedPhoto || (photoAllowed && draft.photo != nil) {
+                Section {
+                    KinFormAction(title: "Remove photo", role: .destructive) {
+                        confirmPhotoRemoval = true
+                    }
+                } footer: {
+                    Text(hasSavedPhoto ? "Removes the saved photo without saving other edits."
+                                       : "Clears the selected photo from this edit.")
+                }
+            }
+            if showsAllergyEditor {
+                ChildAllergyField(allergies: $draft.allergies, hasSavedAllergies: hasSavedAllergies,
+                                  onClear: clearAllergies)
+            }
+            if !isNew { contactsSection }
+            Group {
+                if isNew { notesSection }
                 connectionSection
-                Section { TextField("The little things to remember", text: $draft.notes, axis: .vertical).lineLimit(4...10) } header: { KinSectionHeading(text: "Notes") }
             }.listRowBackground(KinTheme.editableFormRow)
         }
+        .listSectionSpacing(.custom(KinTheme.editorSectionSpacing))
         .environment(\.calendar, CivilDate.pickerCalendar).environment(\.timeZone, CivilDate.pickerCalendar.timeZone)
         .kinForm().navigationTitle(isNew ? "Add person" : "Edit person").navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(KinTheme.background, for: .navigationBar)
@@ -72,6 +104,15 @@ struct PersonEditor: View {
         .toolbar {
             SheetEditActions(cancel: { dismiss() }, confirm: { save() },
                              confirmDisabled: photoLoading || didSave || !ageInputValid)
+        }
+        .alert("Remove photo?", isPresented: $confirmPhotoRemoval) {
+            Button("Remove photo", role: .destructive, action: removePhoto)
+                .accessibilityIdentifier("confirm-remove-person-photo")
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text(hasSavedPhoto
+                 ? "This removes the saved photo now. It won’t save your other edits."
+                 : "The selected photo won’t be added to this person.")
         }
         .alert("Remove the existing photo?", isPresented: $removalWarning) {
             Button("Remove photo and save", role: .destructive) { save(confirmed: true) }.kinDestructiveText()
@@ -120,12 +161,34 @@ struct PersonEditor: View {
                 }
             }.interactiveDismissDisabled()
         }
+        .sheet(isPresented: $exportingContact) {
+            if let original {
+                NavigationStack { ContactExportView(store: store, personID: original.id) }
+            }
+        }
         .onChange(of: pickedPhoto) { _, item in loadPhoto(item) }
         .onChange(of: photoAllowed) { _, allowed in
             if !allowed { photoGeneration = UUID(); pickedPhoto = nil; photoLoading = false }
         }
         .onDisappear { photoGeneration = UUID(); photoLoading = false }
         .kinError($error).notebookAvailability(store)
+    }
+    private var contactsSection: some View {
+        Section {
+            KinFormAction(title: "Import from Contacts", primary: false) { pendingContact = nil; pickingContact = true }
+                .listRowSeparator(.hidden)
+            if !isNew {
+                KinFormAction(title: "Export to Contacts", primary: false) { exportingContact = true }
+                    .listRowSeparator(.hidden)
+            }
+        } header: {
+            if !isNew { KinSectionHeading(text: "Import & Export") }
+        } footer: {
+            VStack(alignment: .leading, spacing: KinTheme.formHelpParagraphSpacing) {
+                Text("Import a name and birthday from Contacts, plus a photo if Kin can confirm the person is at least 18.")
+                if !isNew { Text("Export this person’s saved details to Contacts.") }
+            }
+        }
     }
     private var nameSection: some View {
         Section {
@@ -143,10 +206,17 @@ struct PersonEditor: View {
             if isNew { Text("Names and gender are optional. A name-based gender suggestion can always be changed.") }
         }
     }
+    private var notesSection: some View {
+        Section {
+            TextField("The little things to remember", text: $draft.notes, axis: .vertical).lineLimit(4...10)
+        } header: {
+            KinSectionHeading(text: "Notes")
+        }
+    }
     private var connectionSection: some View {
         Section {
             if !isNew || relationship != nil {
-                Toggle("Show on main list", isOn: $draft.isListed).accessibilityIdentifier("index-inclusion").accessibilityHint("Show this person on the People screen.")
+                Toggle("Show on main list", isOn: $draft.isListed).accessibilityIdentifier("index-inclusion").accessibilityHint("Show this person on the main list.")
             }
             ForEach(Connection.allCases) { connection in
                 Toggle(connection.rawValue.capitalized, isOn: Binding(get: { draft.connections.contains(connection) }, set: { selected in
@@ -186,12 +256,36 @@ struct PersonEditor: View {
                 InitialAvatar(first: draft.firstName ?? "?", last: draft.lastName ?? "", photo: draft.photo, gender: draft.gender, size: 64)
                 PhotosPicker(selection: $pickedPhoto, matching: .images) { Label(title, systemImage: "photo") }
                 if photoLoading { ProgressView("Loading photo") }
-                if draft.photo != nil { Button("Remove photo", role: .destructive) { photoGeneration = UUID(); pickedPhoto = nil; photoLoading = false; draft.photo = nil }.kinDestructiveText() }
             } else {
                 Text(needsRemoval ? "You’ll need to remove the saved photo before saving this age." : "Photos are only available when we can be sure this person is at least 18. For an estimate, even the youngest possible age must be 18 or older.")
             }
         } header: { KinSectionHeading(text: "Photo") }
     }
+    private func clearAllergies() {
+        do {
+            if !isNew {
+                draft.revision = try store.clearAllergies(for: draft.id, expectedRevision: draft.revision)
+            }
+            draft.allergies = nil
+        } catch {
+            self.error = UserFacingError.message(error)
+        }
+    }
+
+    private func removePhoto() {
+        do {
+            if !isNew {
+                draft.revision = try store.removePhoto(for: draft.id, expectedRevision: draft.revision)
+            }
+            photoGeneration = UUID()
+            pickedPhoto = nil
+            photoLoading = false
+            draft.photo = nil
+        } catch {
+            self.error = UserFacingError.message(error)
+        }
+    }
+
     private func loadPhoto(_ item: PhotosPickerItem?) {
         let generation = UUID(); photoGeneration = generation
         guard let item, photoAllowed else { photoLoading = false; return }
@@ -322,6 +416,53 @@ private struct BirthInformationRows: View {
     }
 }
 
+private func isChildEntry(_ relationship: NewRelationship?) -> Bool {
+    if case .child? = relationship { return true }
+    return false
+}
+
+private struct ChildAllergyField: View {
+    @Binding var allergies: String?
+    let hasSavedAllergies: Bool
+    let onClear: () -> Void
+    @State private var confirmAllergyRemoval = false
+    private var hasAllergies: Bool { !(allergies ?? "").isEmpty }
+
+    var body: some View {
+        Section {
+            TextField("Allergies (optional)", text: Binding(get: { allergies ?? "" }, set: { allergies = $0 }), axis: .vertical)
+                .lineLimit(2...5)
+                .accessibilityIdentifier("person-allergies-input")
+                .alert("Clear allergies?", isPresented: $confirmAllergyRemoval) {
+                    Button("Clear allergies", role: .destructive, action: onClear)
+                        .accessibilityIdentifier("confirm-clear-person-allergies")
+                    Button("Cancel", role: .cancel) { }
+                } message: {
+                    Text(hasSavedAllergies
+                         ? "This clears the saved allergy note now. It won’t save your other edits."
+                         : "This clears the allergy note from this edit.")
+                }
+        } header: {
+            KinSectionHeading(text: "Allergies")
+        } footer: {
+            if !hasAllergies && !hasSavedAllergies {
+                Text("A blank field means no allergy information was entered.")
+            }
+        }
+        .listRowBackground(KinTheme.editableFormRow)
+
+        if hasAllergies || hasSavedAllergies {
+            Section {
+                KinFormAction(title: "Clear allergies", role: .destructive) { confirmAllergyRemoval = true }
+                    .accessibilityIdentifier("clear-person-allergies")
+            } footer: {
+                Text(hasSavedAllergies ? "Clears the saved allergy note without saving other edits."
+                                       : "Clears the allergy note from this edit.")
+            }
+        }
+    }
+}
+
 private struct EstimatedAgeWheel: View {
     @State private var selection: Int
     let onDone: (Int) -> Void
@@ -362,6 +503,7 @@ private struct ContactBirthInformationView: View {
     @State private var reviewedLastName: String
     @State private var reviewedConnections: Set<Connection>
     @State private var reviewedIndexInclusion: Bool
+    @State private var reviewedAllergies: String?
     @State private var includePhoto = true
     @State private var photoReview = ContactPhotoReview()
     @State private var commit = NewContactImportCommit()
@@ -383,6 +525,7 @@ private struct ContactBirthInformationView: View {
         _reviewedLastName = State(initialValue: snapshot.lastName)
         _reviewedConnections = State(initialValue: currentDraft.connections)
         _reviewedIndexInclusion = State(initialValue: relationship == nil || currentDraft.isListed)
+        _reviewedAllergies = State(initialValue: currentDraft.allergies)
         _includePhoto = State(initialValue: !ContactImport.needsPhotoConfirmation(for: snapshot.birthInformation, isNew: isNew))
         let initial = ContactImport.initialBirthday(for: snapshot.birthInformation, currentBirthday: currentBirthday, isNew: isNew)
         switch initial {
@@ -480,7 +623,7 @@ private struct ContactBirthInformationView: View {
                 if isNew {
                     Section {
                         if relationship != nil {
-                            Toggle("Show on main list", isOn: $reviewedIndexInclusion).accessibilityIdentifier("contact-index-inclusion").accessibilityHint("Show this person on the People screen.")
+                            Toggle("Show on main list", isOn: $reviewedIndexInclusion).accessibilityIdentifier("contact-index-inclusion").accessibilityHint("Show this person on the main list.")
                         }
                         ForEach(Connection.allCases) { connection in
                             Toggle(connection.rawValue.capitalized, isOn: Binding(get: { reviewedConnections.contains(connection) }, set: { selected in
@@ -493,6 +636,10 @@ private struct ContactBirthInformationView: View {
                     }
                 }
                 ChildParentsReview(relationship: relationship, people: store.people)
+                if isNew && (currentDraft.showsAllergyEditor(isChildInNotebook: isChildEntry(relationship), birthday: birthday, on: Date())
+                    || !(reviewedAllergies ?? "").isEmpty) {
+                    ChildAllergyField(allergies: $reviewedAllergies, hasSavedAllergies: false) { reviewedAllergies = nil }
+                }
                 if AgeRules(calendar: .current).allowsPhoto(birthday, on: Date()) && (isNew || needsPhotoConfirmation) {
                     Section {
                         Toggle("Include eligible Contacts photo", isOn: $includePhoto)
@@ -516,10 +663,13 @@ private struct ContactBirthInformationView: View {
                             .accessibilityIdentifier("contact-photo-preview-empty")
                     }
                 }
-                Section {
-                    Button(isNew ? "Import and Save without photo" : "Continue without importing photo") { confirmImport(withoutPhoto: true) }.disabled(!valid)
-                } footer: { Text(isNew ? "Save the reviewed details without keeping a Contacts photo." : "Copy the name and use the reviewed birth information. A missing or incomplete birthday keeps your current information unless you change it here. Remove the photo already on this screen without keeping the Contacts photo.") }
             }.listRowBackground(KinTheme.editableFormRow)
+            Section {
+                KinFormAction(title: isNew ? "Import and Save without photo" : "Continue without importing photo",
+                              primary: false, isDisabled: !valid) { confirmImport(withoutPhoto: true) }
+            } footer: {
+                Text(isNew ? "Save the reviewed details without keeping a Contacts photo." : "Copy the name and use the reviewed birth information. A missing or incomplete birthday keeps your current information unless you change it here. Remove the photo already on this screen without keeping the Contacts photo.")
+            }
         }
         .environment(\.calendar, CivilDate.pickerCalendar).environment(\.timeZone, CivilDate.pickerCalendar.timeZone)
         .onAppear { refreshPhoto() }
@@ -549,6 +699,7 @@ private struct ContactBirthInformationView: View {
         value.gender = reviewedGender.value
         value.connections = reviewedConnections
         value.isListed = reviewedIndexInclusion
+        value.allergies = reviewedAllergies
         do {
             try commit.save(value, store: store, relationship: relationship)
             onNewSaved()
@@ -589,7 +740,7 @@ private struct ImportHelper: View {
 }
 
 /// Explicit actions also register reselecting the current value as a manual override.
-private struct GenderChoice: View {
+struct GenderChoice: View {
     let value: Gender
     let accessibilityID: String
     let showsIndicator: Bool
