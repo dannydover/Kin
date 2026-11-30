@@ -239,7 +239,6 @@ struct FamilyIndexRow: View {
         var details = [person.displayName]
         if let partnerSummary { details.append(partnerSummary) }
         let children = children
-        if children.isEmpty, partnerSummary == nil { details.append("No children added yet") }
         for child in children.prefix(childPreviewLimit) {
             var preview = [child.displayName, spokenAgeOrGrade(rules.displayAge(for: child.birthday, on: today))]
             if let grade = rules.grade(for: child.birthday, on: today) {
@@ -293,8 +292,6 @@ struct FamilyIndexRow: View {
                     if let partnerSummary {
                         Text(verbatim: partnerSummary)
                             .font(.subheadline).foregroundStyle(KinTheme.secondary)
-                    } else if children.isEmpty {
-                        Text("No children added yet").font(.subheadline).foregroundStyle(KinTheme.secondary)
                     }
                 }.fixedSize(horizontal: false, vertical: true)
             }

@@ -129,6 +129,21 @@ final class DesignFlowTests: XCTestCase {
         }
     }
 
+    @MainActor func testMainListCardWithoutChildrenOmitsPlaceholder() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "long-friend"]
+        app.launch()
+        defer { app.terminate() }
+
+        let name = "Synthetic Parent With A Long Compound Family Name"
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["No children added yet"].exists)
+        let card = app.buttons[name]
+        XCTAssertTrue(card.exists, "The accessible card label should contain only the person's name.")
+        card.tap()
+        XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
+    }
+
     @MainActor func testFamilyIndexOmitsUnknownPetAgeAndKeepsKnownAge() {
         let app = XCUIApplication()
         app.launchArguments = ["--kin-preview", "index-pets"]
