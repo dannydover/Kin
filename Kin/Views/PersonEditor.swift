@@ -160,15 +160,17 @@ struct PersonEditor: View {
     private var contactsSection: some View {
         Section {
             KinFormAction(title: "Import from Contacts", primary: false) { pendingContact = nil; pickingContact = true }
+                .listRowSeparator(.hidden)
             if !isNew {
                 KinFormAction(title: "Export to Contacts", primary: false) { exportingContact = true }
+                    .listRowSeparator(.hidden)
             }
         } header: {
             if !isNew { KinSectionHeading(text: "Import & Export") }
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Choose a contact to copy their name and birthday. Kin only imports their photo when we can be sure they’re at least 18.")
-                if !isNew { Text("Export uses this person’s saved details. Save any edits first if you want to export them.") }
+                Text("Import a name and birthday from Contacts, plus a photo if Kin can confirm the person is at least 18.")
+                if !isNew { Text("Export this person’s saved details to Contacts.") }
             }
         }
     }

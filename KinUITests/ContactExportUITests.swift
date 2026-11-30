@@ -102,11 +102,23 @@ final class ContactExportUITests: XCTestCase {
             XCTAssertTrue(importButton.exists)
             XCTAssertTrue(exportButton.isHittable)
             XCTAssertLessThan(importButton.frame.minY, exportButton.frame.minY)
+            if !large {
+                let screenshot = XCTAttachment(screenshot: app.screenshot())
+                screenshot.name = "Import and Export buttons without divider"
+                screenshot.lifetime = .keepAlways
+                add(screenshot)
+            }
             try tap(exportButton, in: app)
             let export = app.navigationBars["Export to Contacts"]
             XCTAssertTrue(export.waitForExistence(timeout: 5))
             export.buttons["Cancel"].tap()
             XCTAssertTrue(app.navigationBars["Edit person"].waitForExistence(timeout: 5))
+
+            let importHelp = app.staticTexts["Import a name and birthday from Contacts, plus a photo if Kin can confirm the person is at least 18."]
+            let exportHelp = app.staticTexts["Export this person’s saved details to Contacts."]
+            for _ in 0..<6 where !exportHelp.isHittable { app.swipeUp() }
+            XCTAssertTrue(importHelp.exists && exportHelp.isHittable)
+            XCTAssertLessThan(importHelp.frame.minY, exportHelp.frame.minY)
 
             let notes = app.staticTexts["Notes"]
             let connection = app.staticTexts["Your connection"]

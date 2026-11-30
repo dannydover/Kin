@@ -19,7 +19,8 @@ action users should see without mistaking it for the primary next step.
 ### Keep commands distinct from fields
 
 - Use a full-width Kin button in a separate action section, outside the
-  surrounding field group’s row background. Use form rows for values, native
+  surrounding field group’s row background. Hide native row separators between
+  standalone buttons stacked together. Use form rows for values, native
   pickers, and navigation. For ordinary commands and alternate save paths, use
   the secondary button so the primary action remains obvious.
 - Put short helper text under a specific action or the small group of actions
