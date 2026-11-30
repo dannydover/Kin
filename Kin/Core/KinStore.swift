@@ -13,6 +13,7 @@ enum NewRelationship: Equatable {
     private(set) var people: [Person] = []
     private(set) var parentLinks: [ParentLink] = []
     private(set) var partnerLinks: [PartnerLink] = []
+    private var petsByPerson: [UUID: [Pet]] = [:]
     private(set) var isReady = false
     private(set) var recoveryError: String?
     @ObservationIgnored private let inMemory: Bool
@@ -194,13 +195,23 @@ enum NewRelationship: Equatable {
     func close() throws {
         isReady = false
         try detach()
-        people = []; parentLinks = []; partnerLinks = []
+        people = []; parentLinks = []; partnerLinks = []; petsByPerson = [:]
     }
 
     func reload() throws {
         try requireAccess()
         let snapshot = try readSnapshot(from: context)
         people = snapshot.people; parentLinks = snapshot.parents; partnerLinks = snapshot.partners
+        let ids = Set(people.map(\.id))
+        var indexed = Dictionary(uniqueKeysWithValues: people.map { ($0.id, $0.pets) })
+        for host in people.sorted(by: { $0.reference < $1.reference }) {
+            for pet in host.pets {
+                for member in Set(pet.sharedWith ?? []) where member != host.id && ids.contains(member) {
+                    indexed[member, default: []].append(pet)
+                }
+            }
+        }
+        petsByPerson = indexed
     }
     private func readSnapshot(from readContext: NSManagedObjectContext, includePhotos: Bool = true) throws
         -> (people: [Person], parents: [ParentLink], partners: [PartnerLink]) {
@@ -237,6 +248,9 @@ enum NewRelationship: Equatable {
         }
         let ids = Set(decoded.map(\.id))
         guard ids.count == decoded.count, Set(decoded.map(\.reference)).count == decoded.count else { throw KinError.invalidData }
+        guard Set(decoded.flatMap(\.pets).map(\.id)).count == decoded.reduce(0, { $0 + $1.pets.count }) else {
+            throw KinError.invalidData
+        }
         for link in parents {
             guard ids.contains(link.parentID), ids.contains(link.childID) else { throw KinError.invalidData }
             try validateParent(link, against: parents.filter { $0.id != link.id })
@@ -352,40 +366,101 @@ enum NewRelationship: Equatable {
         try transaction { try encode(person, id: id, into: object) }
     }
 
-    /// Update only this profile’s pet records. A fresh snapshot preserves edits
-    /// to other pets or people, and the expected pet prevents stale overwrites.
+    /// The pet is stored once, on one member's Person record. All other
+    /// members resolve the same value and use it as their stale-edit token.
+    func pets(on personID: UUID) -> [Pet] { petsByPerson[personID] ?? [] }
+
+    func petMemberIDs(for petID: UUID) -> Set<UUID> {
+        guard let record = hostedPet(petID) else { return [] }
+        return activeMembers(of: record.pet, host: record.host.id)
+    }
+
+    private func hostedPet(_ id: UUID) -> (host: Person, pet: Pet)? {
+        for host in people {
+            if let pet = host.pets.first(where: { $0.id == id }) { return (host, pet) }
+        }
+        return nil
+    }
+
+    private func activeMembers(of pet: Pet, host: UUID) -> Set<UUID> {
+        let saved = Set(people.map(\.id))
+        return Set(pet.sharedWith ?? []).union([host]).intersection(saved)
+    }
+
+    private func sharing(_ pet: Pet, members: Set<UUID>, host: UUID) -> Pet {
+        var value = pet
+        let peers = members.subtracting([host]).sorted { $0.uuidString < $1.uuidString }
+        value.sharedWith = peers.isEmpty ? nil : peers
+        return value
+    }
+
     func savePet(_ draft: Pet, on personID: UUID, replacing original: Pet? = nil,
+                 members requested: Set<UUID>? = nil,
                  today: Date = Date(), timeZone: TimeZone = .current) throws {
-        var profile = try person(personID)
-        let value = try draft.validated(today: CivilDate(today, timeZone: timeZone))
-        guard original == nil || original?.id == value.id else { throw PetError.staleEdit }
-        if let index = profile.pets.firstIndex(where: { $0.id == value.id }) {
-            if profile.pets[index] == value { return } // explicit retry is idempotent
-            guard profile.pets[index] == original else { throw PetError.staleEdit }
-            profile.pets[index] = value
+        _ = try person(personID)
+        let input = try draft.validated(today: CivilDate(today, timeZone: timeZone))
+        guard original == nil || original?.id == input.id else { throw PetError.staleEdit }
+        let current = hostedPet(input.id)
+        let currentMembers = current.map { activeMembers(of: $0.pet, host: $0.host.id) } ?? []
+        let members = requested ?? (current == nil ? [personID] : currentMembers)
+        guard !members.isEmpty, members.isSubset(of: Set(people.map(\.id))) else { throw PetError.invalidSharing }
+
+        if let current {
+            let replay = sharing(input, members: members, host: current.host.id)
+            if currentMembers.contains(personID), currentMembers == members, current.pet == replay { return }
+            guard currentMembers.contains(personID), current.pet == original else { throw PetError.staleEdit }
         } else {
             guard original == nil else { throw PetError.staleEdit }
-            profile.pets.append(value)
         }
-        try writePetChange(profile)
+        try persistPet(input, members: members, presenting: personID, current: current)
     }
 
-    func removePet(_ original: Pet, from personID: UUID) throws {
-        var profile = try person(personID)
-        guard let index = profile.pets.firstIndex(where: { $0.id == original.id }) else { return }
-        guard profile.pets[index] == original else { throw PetError.staleEdit }
-        profile.pets.remove(at: index)
-        try writePetChange(profile)
+    private func persistPet(_ input: Pet, members: Set<UUID>, presenting personID: UUID,
+                            current: (host: Person, pet: Pet)?) throws {
+        let preferred = current.flatMap { members.contains($0.host.id) ? $0.host.id : nil }
+            ?? (members.contains(personID) ? personID : nil)
+        guard let hostID = preferred ?? people.first(where: { members.contains($0.id) })?.id
+        else { throw PetError.invalidSharing }
+        let value = sharing(input, members: members, host: hostID)
+        var host = try person(hostID)
+        if let index = host.pets.firstIndex(where: { $0.id == input.id }) { host.pets[index] = value }
+        else { host.pets.append(value) }
+
+        try transaction {
+            if var previous = current?.host, previous.id != hostID {
+                previous.pets.removeAll { $0.id == input.id }
+                try writePetHeader(previous)
+            }
+            try writePetHeader(host)
+        }
     }
 
-    private func writePetChange(_ profile: Person) throws {
+    /// Removing a shared pet from one profile leaves its other copies of the
+    /// link intact. Deleting everywhere is explicitly separate.
+    func removePet(_ original: Pet, from personID: UUID, everywhere: Bool = false) throws {
+        _ = try person(personID)
+        guard let current = hostedPet(original.id) else { return }
+        let members = activeMembers(of: current.pet, host: current.host.id)
+        guard members.contains(personID) else { return }
+        guard current.pet == original else { throw PetError.staleEdit }
+        let remaining = everywhere ? [] : members.subtracting([personID])
+        if remaining.isEmpty {
+            var host = current.host
+            host.pets.removeAll { $0.id == original.id }
+            try transaction { try writePetHeader(host) }
+        } else {
+            try persistPet(original, members: remaining, presenting: personID, current: current)
+        }
+    }
+
+    private func writePetHeader(_ profile: Person) throws {
         guard let object = try record(profile.id, "PersonRecord") else { throw KinError.missingPerson }
         guard profile.revision < Int.max - 1 else { throw KinError.invalidData }
         var header = profile
         header.revision += 1
         header.photo = nil
         // The photo's external binary value and relationships stay unchanged.
-        try transaction { try encode(header, id: profile.id, into: object) }
+        try encode(header, id: profile.id, into: object)
     }
 
     private static let stateID = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))
@@ -438,7 +513,30 @@ enum NewRelationship: Equatable {
     }
     func unlinkParent(_ id: UUID) throws { try deleteRecord(id, "ParentLinkRecord") }
     func unlinkPartner(_ id: UUID) throws { try deleteRecord(id, "PartnerLinkRecord") }
-    func deletePerson(_ id: UUID) throws { try deleteRecord(id, "PersonRecord") }
+    func deletePerson(_ id: UUID) throws {
+        let departing = try person(id)
+        guard let object = try record(id, "PersonRecord") else { throw KinError.missingPerson }
+        var changed: [UUID: Person] = [:]
+        for person in people where person.id != id {
+            var host = person
+            for index in host.pets.indices where host.pets[index].sharedWith?.contains(id) == true {
+                let pet = host.pets[index]
+                host.pets[index] = sharing(pet, members: activeMembers(of: pet, host: host.id).subtracting([id]), host: host.id)
+            }
+            if host.pets != person.pets { changed[host.id] = host }
+        }
+        for pet in departing.pets {
+            let remaining = activeMembers(of: pet, host: id).subtracting([id])
+            guard let recipient = people.first(where: { remaining.contains($0.id) }) else { continue }
+            var host = changed[recipient.id] ?? recipient
+            host.pets.append(sharing(pet, members: remaining, host: host.id))
+            changed[host.id] = host
+        }
+        try transaction {
+            for host in changed.values { try writePetHeader(host) }
+            context.delete(object)
+        }
+    }
     /// Delete records through Core Data so relationships and managed photo blobs
     /// participate in the same transaction. Keep notebook state and unrelated settings.
     func deleteAllPeople() throws {

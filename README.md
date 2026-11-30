@@ -32,8 +32,13 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
 - Record multiple pets in a person's profile. Choose a species, then optionally
   record an exact birthday or a life-stage estimate for a dog (Puppy, Middle-aged,
   Elderly) or cat (Kitten, Middle-aged, Elderly). Other species support an exact or
-  unknown birthday. Pet details stay in the local notebook and are not copied to
-  other profiles.
+  unknown birthday. Kin can suggest an editable gender for a new pet based on its
+  name. Use **Belongs to** to keep a pet on one profile or share one record with
+  selected people. Dogs, cats and turtles suggest sharing when there’s one clear
+  family; other pets start on one profile. Review the names before saving. Editing
+  a shared pet updates every selected profile, and changing family relationships
+  doesn’t change who shares the pet. Existing pets stay with their current person
+  unless you change sharing.
 - Filter the selected people list by All, Friend, Family or Colleague alongside
   name search. All includes visible people without a category; filters do not
   change records or list inclusion.
@@ -117,7 +122,8 @@ minor ages. Imported edits still require Save, and stored adult-photo removal re
 its explicit age-correction confirmation.
 
 Removing a relationship preserves both people. Deleting a person removes their
-incident links, photo, and pet records, never another person. Duplicate/self links and parentage
+incident links, photo, and personal pets, never another person. Shared pets stay
+on their remaining profiles. Duplicate/self links and parentage
 cycles are rejected. Kin does not infer kinship, siblings, cousins, or other fields.
 
 Future features and proposals are tracked in [GitHub issues](https://github.com/dannydover/Kin/issues).

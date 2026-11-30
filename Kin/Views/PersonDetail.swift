@@ -77,7 +77,7 @@ struct PersonDetail: View {
                     }
                     RelationshipProfileAction(title: "Add parent", systemImage: "plus") { sheet = .parent }
                 } header: { KinSectionHeading(text: "Parents") }
-                PetProfileSection(pets: person.pets) { petSheet = $0 }
+                PetProfileSection(pets: store.pets(on: person.id), memberCount: { store.petMemberIDs(for: $0).count }) { petSheet = $0 }
                 if !person.notes.isEmpty {
                     Section { Text(person.notes) } header: { KinSectionHeading(text: "Notes") }
                 }
@@ -91,7 +91,7 @@ struct PersonDetail: View {
                     do { try store.deletePerson(personID); dismiss() } catch { self.error = UserFacingError.message(error) }
                 }.kinDestructiveText().accessibilityIdentifier("confirm-delete-person")
                 Button("Cancel", role: .cancel) { }
-            } message: { Text("Deletes this person’s details, photo, pet records, and relationships. Other people won’t be deleted. They’re still in \(FeatureReference.allPeople).") }
+            } message: { Text("Deletes this person’s details, photo, and relationships. Shared pets stay on their other profiles. Other people are still in \(FeatureReference.allPeople).") }
     }
     private func profileSummary(_ person: Person) -> some View {
         let rules = AgeRules(calendar: .current)

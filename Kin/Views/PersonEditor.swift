@@ -644,7 +644,7 @@ private struct ImportHelper: View {
 }
 
 /// Explicit actions also register reselecting the current value as a manual override.
-private struct GenderChoice: View {
+struct GenderChoice: View {
     let value: Gender
     let accessibilityID: String
     let showsIndicator: Bool

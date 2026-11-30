@@ -212,6 +212,7 @@ struct FamilyIndexRow: View {
     private var rules: AgeRules { AgeRules(calendar: .current) }
     private let childPreviewLimit = 4
     private let petPreviewLimit = 4
+    private var pets: [Pet] { store.pets(on: person.id) }
     private var previewRowLayout: AnyLayout {
         typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
@@ -250,22 +251,22 @@ struct FamilyIndexRow: View {
             let remaining = children.count - childPreviewLimit
             details.append(remaining == 1 ? "1 more child" : "\(remaining) more children")
         }
-        if !person.pets.isEmpty {
+        if !pets.isEmpty {
             details.append("Pets")
-            for pet in person.pets.prefix(petPreviewLimit) {
+            for pet in pets.prefix(petPreviewLimit) {
                 let age = switch pet.age {
                 case .estimated: "Estimated age: \(petAge(pet))"
                 default: spokenAgeOrGrade(petAge(pet))
                 }
                 details.append([pet.name, pet.species.title, age].joined(separator: ", "))
             }
-            if person.pets.count > petPreviewLimit { details.append(morePets) }
+            if pets.count > petPreviewLimit { details.append(morePets) }
         }
         return details.joined(separator: ". ")
     }
 
     private var morePets: String {
-        let remaining = person.pets.count - petPreviewLimit
+        let remaining = pets.count - petPreviewLimit
         return remaining == 1 ? "1 more pet" : "\(remaining) more pets"
     }
 
@@ -312,7 +313,7 @@ struct FamilyIndexRow: View {
                     if children.count > childPreviewLimit { Text("+\(children.count - childPreviewLimit) more").font(.caption).foregroundStyle(KinTheme.secondary) }
                 }
             }
-            if !person.pets.isEmpty { petPreviews }
+            if !pets.isEmpty { petPreviews }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(13)
@@ -323,7 +324,7 @@ struct FamilyIndexRow: View {
         VStack(alignment: .leading, spacing: 8) {
             Rectangle().fill(KinTheme.divider).frame(height: 1)
             LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 10) {
-                ForEach(person.pets.prefix(petPreviewLimit)) { pet in
+                ForEach(pets.prefix(petPreviewLimit)) { pet in
                     previewRowLayout {
                         PetSpeciesGlyph(preset: pet.species.preset)
                             .foregroundStyle(KinTheme.accent)
@@ -340,7 +341,7 @@ struct FamilyIndexRow: View {
                     }
                 }
             }
-            if person.pets.count > petPreviewLimit {
+            if pets.count > petPreviewLimit {
                 Text(verbatim: morePets).font(.caption).foregroundStyle(KinTheme.secondary)
             }
         }

@@ -77,12 +77,18 @@ struct Pet: Codable, Equatable, Identifiable, Sendable {
     var name: String
     var species: PetSpecies
     var age: PetAge
+    // The host Person record is implicit. Only the other sharing members are encoded.
+    var sharedWith: [UUID]?
+    // Legacy pet payloads omit this key. A missing value is unspecified.
+    var gender: Gender?
 
-    init(id: UUID = UUID(), name: String, species: PetSpecies, age: PetAge = .unknown) {
+    init(id: UUID = UUID(), name: String, species: PetSpecies, age: PetAge = .unknown, gender: Gender? = nil) {
         self.id = id
         self.name = name
         self.species = species
         self.age = age
+        self.sharedWith = nil
+        self.gender = gender
     }
 
     private var cleaned: Self {
@@ -118,7 +124,7 @@ struct Pet: Codable, Equatable, Identifiable, Sendable {
 }
 
 enum PetError: LocalizedError, Equatable {
-    case invalidName, invalidSpecies, invalidBirthday, invalidEstimate, staleEdit
+    case invalidName, invalidSpecies, invalidBirthday, invalidEstimate, invalidSharing, staleEdit
 
     var errorDescription: String? {
         switch self {
@@ -126,6 +132,7 @@ enum PetError: LocalizedError, Equatable {
         case .invalidSpecies: "Enter a species of 200 characters or fewer."
         case .invalidBirthday: "Choose a valid birthday that isn’t in the future."
         case .invalidEstimate: "Choose an age estimate for this species, or leave the age unknown."
+        case .invalidSharing: "Choose at least one saved person for this pet."
         case .staleEdit: "This pet’s details changed while you were editing. Cancel and reopen the pet to see what’s saved."
         }
     }
