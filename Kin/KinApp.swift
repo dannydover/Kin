@@ -70,6 +70,7 @@ private struct NotebookRoot: View {
                     switch arguments[index + 1] {
                     case "babies": store = try DevelopmentPreview.babyNotebook()
                     case "index-alignment": store = try DevelopmentPreview.indexAlignmentNotebook()
+                    case "index-pets": store = try DevelopmentPreview.indexAlignmentNotebook(includePets: true)
                     case "relationships": store = try DevelopmentPreview.relationshipNotebook()
                     case "import-preservation": store = try DevelopmentPreview.importPreservationNotebook()
                     case "filter-fixture": store = try DevelopmentPreview.filterNotebook()

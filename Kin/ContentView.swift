@@ -254,11 +254,12 @@ struct FamilyIndexRow: View {
         if !pets.isEmpty {
             details.append("Pets")
             for pet in pets.prefix(petPreviewLimit) {
-                let age = switch pet.age {
-                case .estimated: "Estimated age: \(petAge(pet))"
-                default: spokenAgeOrGrade(petAge(pet))
+                var preview = [pet.name, pet.species.title]
+                if let age = petAge(pet) {
+                    if case .estimated = pet.age { preview.append("Estimated age: \(age)") }
+                    else { preview.append(spokenAgeOrGrade(age)) }
                 }
-                details.append([pet.name, pet.species.title, age].joined(separator: ", "))
+                details.append(preview.joined(separator: ", "))
             }
             if pets.count > petPreviewLimit { details.append(morePets) }
         }
@@ -270,11 +271,14 @@ struct FamilyIndexRow: View {
         return remaining == 1 ? "1 more pet" : "\(remaining) more pets"
     }
 
-    private func petAge(_ pet: Pet) -> String {
+    private func petAge(_ pet: Pet) -> String? {
         switch pet.age {
-        case .unknown: "Age unknown"
-        case .exact(let birthday): rules.displayAge(for: .exact(birthday), on: today)
-        case .estimated(let stage): stage.title
+        case .unknown: return nil
+        case .exact(let birthday):
+            let exact = Birthday.exact(birthday)
+            guard rules.age(for: exact, on: today) != nil else { return nil }
+            return rules.displayAge(for: exact, on: today)
+        case .estimated(let stage): return stage.title
         }
     }
 
@@ -301,8 +305,10 @@ struct FamilyIndexRow: View {
                             PersonAvatar(person: child, today: today, size: childSize, childCircle: true)
                                 .frame(width: adultSize)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(child.displayName).font(.subheadline).foregroundStyle(KinTheme.secondary)
-                                KinTitle(text: rules.displayAge(for: child.birthday, on: today), size: 14)
+                                Text(verbatim: child.displayName).font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(KinTheme.text)
+                                Text(verbatim: rules.displayAge(for: child.birthday, on: today))
+                                    .font(.caption).foregroundStyle(KinTheme.secondary)
                                 if let grade = rules.grade(for: child.birthday, on: today) {
                                     SchoolGradeLabel(grade: grade).font(.caption).foregroundStyle(KinTheme.secondary)
                                 }
@@ -335,7 +341,7 @@ struct FamilyIndexRow: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: pet.name).font(.subheadline.weight(.semibold))
                                 .foregroundStyle(KinTheme.text)
-                            Text(verbatim: pet.species.title + " · " + petAge(pet))
+                            Text(verbatim: [pet.species.title, petAge(pet)].compactMap { $0 }.joined(separator: " · "))
                                 .font(.caption).foregroundStyle(KinTheme.secondary)
                         }.fixedSize(horizontal: false, vertical: true)
                     }

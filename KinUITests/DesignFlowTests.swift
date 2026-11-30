@@ -129,6 +129,24 @@ final class DesignFlowTests: XCTestCase {
         }
     }
 
+    @MainActor func testFamilyIndexOmitsUnknownPetAgeAndKeepsKnownAge() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-preview", "index-pets"]
+        app.launch()
+        defer { app.terminate() }
+        XCTAssertTrue(app.staticTexts["Synthetic Index Parent"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Biscuit"].exists)
+        XCTAssertTrue(app.staticTexts["Dog · Puppy"].exists)
+        XCTAssertTrue(app.staticTexts["Skeeter"].exists)
+        XCTAssertTrue(app.staticTexts["Turtle"].exists)
+        XCTAssertFalse(app.staticTexts["Turtle · Age unknown"].exists)
+        let summary = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label ENDSWITH %@", "Pets. Biscuit, Dog, Estimated age: Puppy. Skeeter, Turtle"
+        )).firstMatch
+        XCTAssertTrue(summary.exists)
+        capture("Kin Main list: child name emphasis and unknown pet age hidden")
+    }
+
     @MainActor private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name

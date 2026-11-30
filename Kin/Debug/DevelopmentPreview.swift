@@ -53,7 +53,7 @@ import SwiftUI
         }
         return store
     }
-    static func indexAlignmentNotebook(today: Date = Date()) throws -> KinStore {
+    static func indexAlignmentNotebook(today: Date = Date(), includePets: Bool = false) throws -> KinStore {
         let store = try KinStore(inMemory: true)
         let parent = Person(firstName: "Synthetic Index Parent", connections: [.friend])
         var partner = Person(firstName: "Synthetic Partner")
@@ -71,6 +71,10 @@ import SwiftUI
         ]
         for child in children {
             try store.savePerson(child, today: today, relationship: .child(of: parent.id, parentage: .unspecified))
+        }
+        if includePets {
+            try store.savePet(Pet(name: "Biscuit", species: .dog, age: .estimated(.puppy)), on: parent.id, today: today)
+            try store.savePet(Pet(name: "Skeeter", species: .other("Turtle")), on: parent.id, today: today)
         }
         return store
     }
