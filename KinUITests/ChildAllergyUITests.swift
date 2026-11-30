@@ -30,11 +30,16 @@ final class ChildAllergyUITests: XCTestCase {
         assertAllergiesFollowPhoto(in: app)
         let clear = app.buttons["clear-person-allergies"]
         reveal(clear, in: app); clear.tap()
+        let confirmation = app.alerts["Clear allergies?"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.buttons["Cancel"].tap()
+        requireDismissal(confirmation, destination: clear)
         app.navigationBars.buttons["Cancel"].tap()
         XCTAssertTrue(app.staticTexts[first].waitForExistence(timeout: 5))
 
         app.navigationBars.buttons["Edit"].tap()
         reveal(clear, in: app); clear.tap()
+        confirmClear(in: app)
         let input = allergyInput(in: app)
         reveal(input, in: app); input.tap(); input.typeText(revised)
         app.navigationBars.buttons["Save"].tap()
@@ -51,15 +56,24 @@ final class ChildAllergyUITests: XCTestCase {
         app.navigationBars.buttons["Edit"].tap()
         assertAllergiesFollowPhoto(in: app)
         reveal(clear, in: app); clear.tap()
-        app.navigationBars.buttons["Save"].tap()
+        confirmClear(in: app)
+        app.navigationBars.buttons["Cancel"].tap()
         XCTAssertTrue(app.navigationBars[child].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts[revised].exists)
         XCTAssertFalse(app.staticTexts["Allergies"].exists)
     }
 
+    @MainActor private func confirmClear(in app: XCUIApplication) {
+        let alert = app.alerts["Clear allergies?"]
+        let confirm = alert.buttons.matching(identifier: "confirm-clear-person-allergies").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+    }
+
     @MainActor private func assertAllergiesFollowPhoto(in app: XCUIApplication) {
         let photo = app.staticTexts["Photo"]
-        let allergies = app.staticTexts["Allergies"]
+        let allergies = allergyInput(in: app)
         let contacts = app.staticTexts["Import & Export"]
         var sawPhoto = false
         var sawAllergies = false

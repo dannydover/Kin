@@ -7,12 +7,12 @@ action users should see without mistaking it for the primary next step.
 | Intent | Use | Examples |
 | --- | --- | --- |
 | Primary next step in a form | `KinFormAction` | Review contact, Confirm and create contact |
-| Secondary command below form content | `KinFormAction(primary: false)` in its own action section | Find existing contacts, Clear allergies, Import from Contacts, Export to Contacts, Continue without importing photo |
+| Secondary command below form content | `KinFormAction(primary: false)` in its own action section | Find existing contacts, Import from Contacts, Export to Contacts, Continue without importing photo |
 | Secondary button that must stay inside a grouped form | Same component with `inFormGroup: true` | Keep a button visibly styled when it intentionally stays in its group; never substitute a plain text row |
 | Profile or relationship action | `RelationshipProfileAction`; `ProfileRowEditAction` for a separate pencil beside a person navigation link | Add child, Add pet, Edit relationship |
 | Profile row that opens an editor directly | A single tappable row with a decorative `ProfileRowEditGlyph`; no duplicate edit target | Edit pet from a person’s Pets section |
 | Modal navigation-bar actions | `SheetEditActions` | Native glass Cancel; Kin confirmation for Save, Done, or Import |
-| Destructive command below form content | `KinFormAction(role: .destructive)` in its own action section | Remove relationship, Delete person, Remove pet, Remove photo, Delete all people |
+| Destructive command below form content | `KinFormAction(role: .destructive)` in its own action section | Remove relationship, Delete person, Remove pet, Remove photo, Clear allergies, Delete all people |
 | Pet species badge | `PetBadge` | Use the brown gradient, rim, and avatar shadow on both Main list and profile pet rows. Read the adjacent species text, not the decorative icon. |
 | Link in explanatory text | Native SwiftUI `Text` with a link attribute, tint, and underline | Settings in Contacts permission help |
 
@@ -25,9 +25,9 @@ action users should see without mistaking it for the primary next step.
   the secondary button so the primary action remains obvious.
 - Put short helper text under a specific action or the small group of actions
   it describes. Say whether it changes the draft or commits immediately.
-  Clear allergies and Remove photo only take effect when the person is saved.
-  Remove photo asks for native confirmation before clearing the draft photo;
-  ordinary draft resets such as Clear allergies don’t need a confirmation.
+  Clear allergies confirms and immediately clears only the saved allergy note.
+  Remove photo confirms before clearing the draft photo; the saved photo does
+  not change until Save. Keep those two outcomes explicit in the copy.
 - Use the destructive button for removing or deleting an item. Keep native
   confirmation and Cancel for immediate irreversible actions. Put the scope
   and warning *before* a bulk-delete button, then confirm separately.

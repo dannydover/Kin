@@ -58,6 +58,9 @@ struct PersonEditor: View {
         return draft.showsAllergyEditor(isChildInNotebook: isChild, birthday: birthday, on: today)
             || original.map { $0.showsAllergyEditor(isChildInNotebook: isChild, birthday: $0.birthday, on: today) } == true
     }
+    private var hasSavedAllergies: Bool {
+        !isNew && store.people.first(where: { $0.id == draft.id })?.recordedAllergies != nil
+    }
     private var photoAllowed: Bool { AgeRules(calendar: .current).allowsPhoto(birthday, on: Date()) }
     private var needsRemoval: Bool { ageInputValid && original?.photo != nil && original?.birthday != birthday && !photoAllowed }
     var body: some View {
@@ -79,7 +82,8 @@ struct PersonEditor: View {
                 }
             }
             if showsAllergyEditor {
-                ChildAllergyField(allergies: $draft.allergies)
+                ChildAllergyField(allergies: $draft.allergies, hasSavedAllergies: hasSavedAllergies,
+                                  onClear: clearAllergies)
             }
             if !isNew { contactsSection }
             Group {
@@ -252,6 +256,17 @@ struct PersonEditor: View {
             }
         } header: { KinSectionHeading(text: "Photo") }
     }
+    private func clearAllergies() {
+        do {
+            if !isNew {
+                draft.revision = try store.clearAllergies(for: draft.id, expectedRevision: draft.revision)
+            }
+            draft.allergies = nil
+        } catch {
+            self.error = UserFacingError.message(error)
+        }
+    }
+
     private func stagePhotoRemoval() {
         photoGeneration = UUID()
         pickedPhoto = nil
@@ -396,6 +411,9 @@ private func isChildEntry(_ relationship: NewRelationship?) -> Bool {
 
 private struct ChildAllergyField: View {
     @Binding var allergies: String?
+    let hasSavedAllergies: Bool
+    let onClear: () -> Void
+    @State private var confirmAllergyRemoval = false
     private var hasAllergies: Bool { !(allergies ?? "").isEmpty }
 
     var body: some View {
@@ -403,21 +421,31 @@ private struct ChildAllergyField: View {
             TextField("Allergies (optional)", text: Binding(get: { allergies ?? "" }, set: { allergies = $0 }), axis: .vertical)
                 .lineLimit(2...5)
                 .accessibilityIdentifier("person-allergies-input")
+                .alert("Clear allergies?", isPresented: $confirmAllergyRemoval) {
+                    Button("Clear allergies", role: .destructive, action: onClear)
+                        .accessibilityIdentifier("confirm-clear-person-allergies")
+                    Button("Cancel", role: .cancel) { }
+                } message: {
+                    Text(hasSavedAllergies
+                         ? "This clears the saved allergy note now. It won’t save your other edits."
+                         : "This clears the allergy note from this edit.")
+                }
         } header: {
             KinSectionHeading(text: "Allergies")
         } footer: {
-            if !hasAllergies {
+            if !hasAllergies && !hasSavedAllergies {
                 Text("A blank field means no allergy information was entered.")
             }
         }
         .listRowBackground(KinTheme.editableFormRow)
 
-        if hasAllergies {
+        if hasAllergies || hasSavedAllergies {
             Section {
-                KinFormAction(title: "Clear allergies", primary: false) { allergies = nil }
+                KinFormAction(title: "Clear allergies", role: .destructive) { confirmAllergyRemoval = true }
                     .accessibilityIdentifier("clear-person-allergies")
             } footer: {
-                Text("Clears this field when you save.")
+                Text(hasSavedAllergies ? "Clears the saved allergy note without saving other edits."
+                                       : "Clears the allergy note from this edit.")
             }
         }
     }
@@ -598,7 +626,7 @@ private struct ContactBirthInformationView: View {
                 ChildParentsReview(relationship: relationship, people: store.people)
                 if isNew && (currentDraft.showsAllergyEditor(isChildInNotebook: isChildEntry(relationship), birthday: birthday, on: Date())
                     || !(reviewedAllergies ?? "").isEmpty) {
-                    ChildAllergyField(allergies: $reviewedAllergies)
+                    ChildAllergyField(allergies: $reviewedAllergies, hasSavedAllergies: false) { reviewedAllergies = nil }
                 }
                 if AgeRules(calendar: .current).allowsPhoto(birthday, on: Date()) && (isNew || needsPhotoConfirmation) {
                     Section {

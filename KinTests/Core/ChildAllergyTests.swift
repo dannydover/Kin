@@ -73,4 +73,28 @@ import Testing
         #expect(try final.person(missing.id).recordedAllergies == nil)
         #expect(final.parentLinks.count == 3)
     }
+    @Test("Immediate clear touches only the selected person’s saved allergy note")
+    func immediatelyClearsOnlyAllergyNote() throws {
+        let store = try KinStore(inMemory: true)
+        let parent = Person(firstName: "Synthetic Parent")
+        var child = Person(firstName: "Synthetic Child")
+        child.notes = "Keep unrelated notes."
+        child.allergies = "Synthetic allergy"
+        try store.savePerson(parent)
+        try store.savePerson(child, relationship: .child(of: parent.id, parentage: .unspecified))
+        let original = try store.person(child.id)
+        let links = store.parentLinks
+        var expected = original
+        expected.allergies = nil
+        expected.revision += 1
+
+        #expect(try store.clearAllergies(for: child.id, expectedRevision: original.revision) == expected.revision)
+        #expect(try store.person(child.id) == expected)
+        #expect(store.parentLinks == links)
+        #expect(throws: KinError.staleEdit) {
+            try store.clearAllergies(for: child.id, expectedRevision: original.revision)
+        }
+        #expect(try store.clearAllergies(for: child.id, expectedRevision: expected.revision) == expected.revision)
+    }
+
 }

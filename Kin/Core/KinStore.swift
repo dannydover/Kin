@@ -430,9 +430,9 @@ enum NewRelationship: Equatable {
         try transaction {
             if var previous = current?.host, previous.id != hostID {
                 previous.pets.removeAll { $0.id == input.id }
-                try writePetHeader(previous)
+                try writePersonHeader(previous)
             }
-            try writePetHeader(host)
+            try writePersonHeader(host)
         }
     }
 
@@ -448,13 +448,24 @@ enum NewRelationship: Equatable {
         if remaining.isEmpty {
             var host = current.host
             host.pets.removeAll { $0.id == original.id }
-            try transaction { try writePetHeader(host) }
+            try transaction { try writePersonHeader(host) }
         } else {
             try persistPet(original, members: remaining, presenting: personID, current: current)
         }
     }
 
-    private func writePetHeader(_ profile: Person) throws {
+    /// Commit only the saved allergy note. Other fields may be unsaved in the
+    /// open editor and must not be included in this destructive action.
+    func clearAllergies(for personID: UUID, expectedRevision: Int) throws -> Int {
+        var saved = try person(personID)
+        guard saved.revision == expectedRevision else { throw KinError.staleEdit }
+        guard saved.allergies != nil else { return saved.revision }
+        saved.allergies = nil
+        try transaction { try writePersonHeader(saved) }
+        return saved.revision + 1
+    }
+
+    private func writePersonHeader(_ profile: Person) throws {
         guard let object = try record(profile.id, "PersonRecord") else { throw KinError.missingPerson }
         guard profile.revision < Int.max - 1 else { throw KinError.invalidData }
         var header = profile
@@ -547,7 +558,7 @@ enum NewRelationship: Equatable {
             guard let object = try record(snapshot.id, "PersonRecord") else { throw KinError.missingPerson }
             var host: Person = try decode(object)
             host.pets = updated
-            try writePetHeader(host)
+            try writePersonHeader(host)
         }
     }
 
@@ -584,7 +595,7 @@ enum NewRelationship: Equatable {
             changed[host.id] = host
         }
         try transaction {
-            for host in changed.values { try writePetHeader(host) }
+            for host in changed.values { try writePersonHeader(host) }
             context.delete(object)
         }
     }
