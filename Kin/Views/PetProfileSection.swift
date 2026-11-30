@@ -191,18 +191,21 @@ struct PetEditor: View {
             }.listRowBackground(KinTheme.editableFormRow)
             if original != nil {
                 Section {
-                    KinFormAction(title: isShared ? "Remove from this profile" : "Remove pet", role: .destructive) {
+                    KinFormAction(title: removeActionTitle, role: .destructive) {
                         deleteEverywhere = false
                         deleting = true
-                    }.accessibilityIdentifier("remove-pet")
+                    }
+                    .accessibilityIdentifier("remove-pet")
+                    .listRowSeparator(.hidden)
                     if isShared {
                         KinFormAction(title: "Delete pet for everyone", role: .destructive) {
                             deleteEverywhere = true
                             deleting = true
                         }
+                        .listRowSeparator(.hidden)
                     }
                 } footer: {
-                    Text(isShared ? "Removing this pet from one profile leaves it on the others." : "Removes this pet without changing the person’s profile.")
+                    Text(isShared ? sharedRemoveExplanation : "Removes this pet without changing the person’s other details.")
                         .foregroundStyle(KinTheme.helperText)
                 }
             }
@@ -245,13 +248,13 @@ struct PetEditor: View {
             }.notebookAvailability(store)
         }
         .alert("Remove \(original?.name ?? "this pet")?", isPresented: $deleting) {
-            Button(deleteEverywhere ? "Delete for everyone" : isShared ? "Remove from this profile" : "Remove pet",
+            Button(deleteEverywhere ? "Delete for everyone" : removeActionTitle,
                    role: .destructive, action: remove).kinDestructiveText()
                 .accessibilityIdentifier("confirm-remove-pet")
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text(deleteEverywhere ? "This deletes the pet from every profile that shares it." :
-                 isShared ? "The pet stays on the other profiles that share it." : "This removes the pet’s details from this profile.")
+            Text(deleteEverywhere ? "This deletes the pet for everyone who shares it." :
+                 isShared ? sharedRemoveExplanation : "This removes the pet without changing the person’s other details.")
         }
         .kinError($error)
         .notebookAvailability(store)
@@ -259,6 +262,10 @@ struct PetEditor: View {
 
     private var isShared: Bool {
         original.map { store.petMemberIDs(for: $0.id).count > 1 } ?? false
+    }
+    private var removeActionTitle: String { isShared ? "Remove from this person only" : "Remove pet" }
+    private var sharedRemoveExplanation: String {
+        "The pet stays with everyone else who shares it."
     }
     private var families: [PetFamilyCandidate] { store.petFamilies(for: personID) }
     private var sharingChoices: [Person] { store.petSharingChoices(for: personID, families: families) }
@@ -304,7 +311,7 @@ struct PetEditor: View {
                     .font(.footnote).foregroundStyle(KinTheme.secondary)
                     .accessibilityIdentifier("pet-sharing-members")
                 if original != nil && memberIDs.count > 1 {
-                    Text("Changes to the pet’s details appear on all these profiles.")
+                    Text("Changes to the pet’s details appear for everyone listed here.")
                         .font(.footnote).foregroundStyle(KinTheme.secondary)
                 }
             }

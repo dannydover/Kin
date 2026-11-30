@@ -147,6 +147,46 @@ final class SharedPetUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars[owner].waitForExistence(timeout: 5))
     }
 
+    @MainActor func testSharedPetRemovalNamesOnePersonAtBothTextSizes() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for large in [false, true] {
+            app.launchArguments = ["--kin-preview", "index-shared-pet"]
+            if large {
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+            }
+            app.launch()
+            let owner = "Synthetic Index Parent"
+            let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", owner + ".")).firstMatch
+            let parent = app.staticTexts[owner]
+            XCTAssertTrue(parent.waitForExistence(timeout: 10))
+            reveal(parent, in: app); card.tap()
+            let row = pet("Biscuit", in: app)
+            reveal(row, in: app); row.tap()
+            let edit = app.navigationBars["Edit pet"]
+            XCTAssertTrue(edit.waitForExistence(timeout: 5))
+            let one = app.buttons["remove-pet"]
+            let everyone = app.buttons["Delete pet for everyone"]
+            let explanation = "The pet stays with everyone else who shares it."
+            reveal(one, in: app)
+            XCTAssertEqual(one.label, "Remove from this person only")
+            XCTAssertGreaterThanOrEqual(one.frame.height, 44)
+            one.tap()
+            let alert = app.alerts["Remove Biscuit?"]
+            XCTAssertTrue(alert.waitForExistence(timeout: 5))
+            XCTAssertTrue(alert.buttons["Remove from this person only"].exists)
+            XCTAssertTrue(alert.staticTexts[explanation].exists)
+            alert.buttons["Cancel"].tap()
+            reveal(everyone, in: app)
+            reveal(app.staticTexts[explanation], in: app)
+            edit.buttons["Cancel"].tap()
+            requireDismissal(edit, destination: app.navigationBars[owner].buttons["Edit"])
+            XCTAssertTrue(row.exists)
+            app.terminate()
+        }
+    }
+
     @MainActor private func pet(_ name: String, in app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "pet-profile-row-", name)).firstMatch
     }

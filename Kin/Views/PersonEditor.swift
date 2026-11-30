@@ -168,7 +168,7 @@ struct PersonEditor: View {
         } header: {
             if !isNew { KinSectionHeading(text: "Import & Export") }
         } footer: {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: KinTheme.formHelpParagraphSpacing) {
                 Text("Import a name and birthday from Contacts, plus a photo if Kin can confirm the person is at least 18.")
                 if !isNew { Text("Export this person’s saved details to Contacts.") }
             }

@@ -118,7 +118,8 @@ final class ContactExportUITests: XCTestCase {
             let exportHelp = app.staticTexts["Export this person’s saved details to Contacts."]
             for _ in 0..<6 where !exportHelp.isHittable { app.swipeUp() }
             XCTAssertTrue(importHelp.exists && exportHelp.isHittable)
-            XCTAssertLessThan(importHelp.frame.minY, exportHelp.frame.minY)
+            XCTAssertGreaterThanOrEqual(exportHelp.frame.minY - importHelp.frame.maxY, 10,
+                                       "Import and Export should read as separate paragraphs")
 
             let notes = app.staticTexts["Notes"]
             let connection = app.staticTexts["Your connection"]

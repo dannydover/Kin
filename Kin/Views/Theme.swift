@@ -21,6 +21,7 @@ enum KinTheme {
     static let border = Color("KinBorder")
     static let editableFormRow = surface
     static let editorSectionSpacing: CGFloat = 24
+    static let formHelpParagraphSpacing: CGFloat = 12
     static let divider = Color(red: 0.36, green: 0.21, blue: 0.12)
     static let panel = LinearGradient(colors: [surface, field], startPoint: .topLeading, endPoint: .bottomTrailing)
     static let backdrop = LinearGradient(
