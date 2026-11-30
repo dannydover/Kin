@@ -177,7 +177,7 @@ final class NextVersionUITests: XCTestCase {
         guard let recognizedWord = words.first else { return }
         // Vision's line box can overshoot the actual glyphs on iOS 26. Keep
         // recognition as the semantic guard, then measure the visible light ink
-        // on Cancel's opaque dark background, including outside its hit frame.
+        // over Cancel's native dark glass, including outside its hit frame.
         let width = image.width, height = image.height, screen = app.frame
         let scaleX = CGFloat(width) / screen.width, scaleY = CGFloat(height) / screen.height
         var pixels = [UInt8](repeating: 0,count: width * height * 4)

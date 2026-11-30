@@ -224,10 +224,11 @@ struct SheetEditActions: ToolbarContent {
     var body: some ToolbarContent {
         if let cancel {
             ToolbarItem(placement: .cancellationAction) {
-                Button(action: cancel) { ConfirmationLabel(title: "Cancel", primary: false) }
-                    .buttonStyle(.plain)
+                // Keep the native navigation-bar glass, like the system Back control.
+                Button("Cancel", action: cancel)
+                    .tint(KinTheme.text)
                     .accessibilityIdentifier(cancelIdentifier ?? "Cancel")
-            }.sharedBackgroundVisibility(.hidden)
+            }.sharedBackgroundVisibility(.visible)
         }
         if let confirm {
             ToolbarItem(placement: .confirmationAction) {

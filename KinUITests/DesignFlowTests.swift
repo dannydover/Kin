@@ -89,7 +89,7 @@ final class DesignFlowTests: XCTestCase {
             app.launch()
             let parent = app.staticTexts["Synthetic Index Parent"]
             XCTAssertTrue(parent.waitForExistence(timeout: 10))
-            XCTAssertTrue(app.staticTexts["Partner · Synthetic Partner"].exists)
+            XCTAssertTrue(app.staticTexts["Partner: Synthetic Partner"].exists)
             let familySummary = "Synthetic Index Parent. Partner: Synthetic Partner. Synthetic Avery, Approximately 5 years, Approximately Kindergarten. Synthetic Riley, Age unknown. Synthetic Sam, 6 years, 1st Grade"
             let familyCard = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label == %@", familySummary)).firstMatch
