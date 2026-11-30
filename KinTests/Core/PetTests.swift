@@ -83,6 +83,25 @@ import Testing
         #expect(final.people.isEmpty)
     }
 
+    @Test("Picker presets retain the saved species format and custom labels")
+    func speciesPresets() throws {
+        #expect(PetSpeciesPreset.allCases.map(\.rawValue) == ["Dog", "Cat", "Turtle", "Rabbit", "Horse", "Other"])
+        #expect(PetSpecies.dog.preset == .dog)
+        #expect(PetSpecies.cat.preset == .cat)
+        for preset in [PetSpeciesPreset.turtle, .rabbit, .horse] {
+            let original = PetSpecies.other(preset.rawValue.lowercased())
+            #expect(original.preset == preset)
+            #expect(preset.species(customName: "", preserving: original) == original)
+            let species = preset.species(customName: "")
+            let data = try JSONEncoder().encode(species)
+            #expect(try JSONDecoder().decode(PetSpecies.self, from: data) == .other(preset.rawValue))
+            #expect(species.estimatedStages.isEmpty)
+        }
+        #expect(PetSpecies.other("Sea turtle").preset == .other)
+        #expect(PetSpecies.other("Parrot").preset == .other)
+        #expect(PetSpeciesPreset.other.species(customName: "Parrot") == .other("Parrot"))
+    }
+
     @Test("Without a confirmed valid save the last persisted pet stays intact")
     func validationAndStaleEdits() throws {
         let store = try KinStore(inMemory: true)

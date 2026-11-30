@@ -26,11 +26,42 @@ enum PetSpecies: Codable, Equatable, Sendable {
         case .other(let name): name
         }
     }
+    var preset: PetSpeciesPreset {
+        switch self {
+        case .dog: .dog
+        case .cat: .cat
+        case .other(let name):
+            switch name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+            case "turtle": .turtle
+            case "rabbit": .rabbit
+            case "horse": .horse
+            default: .other
+            }
+        }
+    }
+
     var estimatedStages: [PetLifeStage] {
         switch self {
         case .dog: [.puppy, .middleAged, .elderly]
         case .cat: [.kitten, .middleAged, .elderly]
         case .other: []
+        }
+    }
+}
+
+/// Editor and badge choices, independent of the persisted species representation.
+enum PetSpeciesPreset: String, CaseIterable, Identifiable {
+    case dog = "Dog", cat = "Cat", turtle = "Turtle", rabbit = "Rabbit", horse = "Horse", other = "Other"
+
+    var id: Self { self }
+
+    func species(customName: String, preserving original: PetSpecies? = nil) -> PetSpecies {
+        if self != .other, let original, original.preset == self { return original }
+        switch self {
+        case .dog: return .dog
+        case .cat: return .cat
+        case .turtle, .rabbit, .horse: return .other(rawValue)
+        case .other: return .other(customName)
         }
     }
 }

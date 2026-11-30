@@ -325,8 +325,7 @@ struct FamilyIndexRow: View {
             LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 10) {
                 ForEach(person.pets.prefix(petPreviewLimit)) { pet in
                     previewRowLayout {
-                        Image(systemName: "pawprint.fill")
-                            .font(.caption2.weight(.semibold))
+                        PetSpeciesGlyph(preset: pet.species.preset)
                             .foregroundStyle(KinTheme.accent)
                             .frame(width: childSize, height: childSize)
                             .background(KinTheme.accent.opacity(0.16), in: Circle())

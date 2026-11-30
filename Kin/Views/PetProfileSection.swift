@@ -66,7 +66,7 @@ struct PetEditor: View {
     let personID: UUID
     let original: Pet?
     @State private var draft: Pet
-    @State private var speciesKind: SpeciesKind
+    @State private var speciesKind: PetSpeciesPreset?
     @State private var customSpecies: String
     @State private var showBirthday = false
     @State private var suggestedBirthday = Date()
@@ -74,37 +74,22 @@ struct PetEditor: View {
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
 
-    private enum SpeciesKind: String, CaseIterable, Identifiable {
-        case choose = "Choose species", dog = "Dog", cat = "Cat", other = "Other"
-        var id: Self { self }
-    }
-
     init(store: KinStore, personID: UUID, original: Pet?) {
         self.store = store
         self.personID = personID
         self.original = original
         let value = original ?? Pet(name: "", species: .dog)
         _draft = State(initialValue: value)
-        switch value.species {
-        case .dog:
-            _speciesKind = State(initialValue: original == nil ? .choose : .dog)
-            _customSpecies = State(initialValue: "")
-        case .cat:
-            _speciesKind = State(initialValue: .cat)
-            _customSpecies = State(initialValue: "")
-        case .other(let text):
-            _speciesKind = State(initialValue: .other)
+        _speciesKind = State(initialValue: original?.species.preset)
+        if let original, case .other(let text) = original.species, original.species.preset == .other {
             _customSpecies = State(initialValue: text)
+        } else {
+            _customSpecies = State(initialValue: "")
         }
     }
 
     private var species: PetSpecies? {
-        switch speciesKind {
-        case .choose: nil
-        case .dog: .dog
-        case .cat: .cat
-        case .other: .other(customSpecies)
-        }
+        speciesKind?.species(customName: customSpecies, preserving: original?.species)
     }
 
     private var value: Pet? {
@@ -122,7 +107,8 @@ struct PetEditor: View {
                 Section {
                     TextField("Pet name", text: $draft.name).accessibilityIdentifier("pet-name")
                     Picker("Species", selection: $speciesKind) {
-                        ForEach(SpeciesKind.allCases) { kind in Text(kind.rawValue).tag(kind) }
+                        Text("Choose species").tag(nil as PetSpeciesPreset?)
+                        ForEach(PetSpeciesPreset.allCases) { kind in Text(kind.rawValue).tag(Optional(kind)) }
                     }
                     .accessibilityIdentifier("pet-species")
                     if speciesKind == .other {

@@ -104,6 +104,47 @@ final class PetProfileUITests: XCTestCase {
     }
 
     @MainActor
+    func testPetPickerPresetsAndCustomSpecies() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "named-friend"]
+        app.launch()
+        addTeardownBlock { app.terminate() }
+        openProfile(app)
+        tapVisible(app.buttons["add-pet"], in: app)
+
+        let addBar = app.navigationBars["Add pet"]
+        XCTAssertTrue(addBar.waitForExistence(timeout: 5))
+        app.buttons["pet-species"].tap()
+        for name in ["Dog", "Cat", "Turtle", "Rabbit", "Horse", "Other"] {
+            XCTAssertTrue(app.buttons[name].exists)
+        }
+        app.buttons["Horse"].tap()
+        XCTAssertFalse(app.textFields["pet-species-name"].exists)
+        app.buttons["pet-age-information"].tap()
+        XCTAssertTrue(app.buttons["Exact birthday"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Puppy"].exists)
+        app.buttons["Unknown"].tap()
+        enter("Comet", in: app.textFields["pet-name"])
+        addBar.buttons["Save"].tap()
+        requireDismissal(addBar, destination: app.navigationBars["Synthetic Named"].buttons["Edit"])
+        let comet = pet("Comet", in: app)
+        reveal(comet, in: app)
+        XCTAssertTrue(comet.label.contains("Horse"))
+
+        tapVisible(comet, in: app)
+        let editBar = app.navigationBars["Edit pet"]
+        XCTAssertTrue(editBar.waitForExistence(timeout: 5))
+        app.buttons["pet-species"].tap()
+        app.buttons["Other"].tap()
+        enter("Parrot", in: app.textFields["pet-species-name"])
+        editBar.buttons["Save"].tap()
+        requireDismissal(editBar, destination: app.navigationBars["Synthetic Named"].buttons["Edit"])
+        reveal(comet, in: app)
+        XCTAssertTrue(comet.label.contains("Parrot"))
+    }
+
+    @MainActor
     private func openProfile(_ app: XCUIApplication) {
         let profile = app.staticTexts["Synthetic Named"]
         XCTAssertTrue(profile.waitForExistence(timeout: 5))
