@@ -290,12 +290,12 @@ final class DesignFlowTests: XCTestCase {
             detail.buttons["Edit"].tap()
             let editor = app.navigationBars["Edit person"]
             XCTAssertTrue(editor.waitForExistence(timeout: 5))
-            let connection = app.staticTexts["Your connection"]
+            let photo = app.staticTexts["Photo"]
             let allergies = app.staticTexts["Allergies"]
             for _ in 0..<18 where !allergies.isHittable { app.swipeUp() }
             XCTAssertTrue(allergies.isHittable)
             XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "person-allergies-input").firstMatch.isHittable)
-            if !large { XCTAssertLessThan(connection.frame.minY, allergies.frame.minY) }
+            if photo.isHittable { XCTAssertLessThan(photo.frame.minY, allergies.frame.minY) }
             capture(large ? "Editor spacing - largest" : "Editor spacing - standard")
             editor.buttons["Cancel"].tap()
             XCTAssertTrue(detail.waitForExistence(timeout: 5))

@@ -82,18 +82,26 @@ final class ContactExportUITests: XCTestCase {
             app.launch()
             try tap(app.staticTexts["Synthetic Named"], in: app)
             try tap(app.navigationBars.buttons["Edit"], in: app)
+            let notes = app.staticTexts["Notes"]
             let photo = app.staticTexts["Photo"]
             let heading = app.staticTexts["Import & Export"]
+            var sawNotes = false
             var sawPhoto = false
             var sawHeading = false
             for _ in 0..<12 {
-                if photo.isHittable { sawPhoto = true }
+                if notes.isHittable { sawNotes = true }
+                if photo.isHittable {
+                    XCTAssertTrue(sawNotes, "Notes should come before Photo")
+                    if notes.isHittable { XCTAssertLessThan(notes.frame.minY, photo.frame.minY) }
+                    sawPhoto = true
+                }
                 if heading.isHittable {
                     XCTAssertTrue(sawPhoto, "The Contacts group should follow Photo")
                     sawHeading = true
                     break
                 }
-                app.swipeUp()
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+                    .press(forDuration: 0.08, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50)))
             }
             XCTAssertTrue(sawHeading)
             let importButton = app.buttons["Import from Contacts"]
@@ -121,20 +129,9 @@ final class ContactExportUITests: XCTestCase {
             XCTAssertGreaterThanOrEqual(exportHelp.frame.minY - importHelp.frame.maxY, 10,
                                        "Import and Export should read as separate paragraphs")
 
-            let notes = app.staticTexts["Notes"]
             let connection = app.staticTexts["Your connection"]
-            var sawNotes = false
-            var sawConnection = false
-            for _ in 0..<14 {
-                if notes.isHittable { sawNotes = true }
-                if connection.isHittable {
-                    XCTAssertTrue(sawNotes, "Notes should be encountered before Your connection")
-                    sawConnection = true
-                    break
-                }
-                app.swipeUp()
-            }
-            XCTAssertTrue(sawConnection)
+            for _ in 0..<14 where !connection.isHittable { app.swipeUp() }
+            XCTAssertTrue(connection.isHittable)
             app.terminate()
         }
     }

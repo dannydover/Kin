@@ -73,6 +73,7 @@ struct PersonEditor: View {
                 ChildParentsReview(relationship: relationship, people: store.people)
                 nameSection
                 ageSection
+                if !isNew { notesSection }
                 photoSection
             }.listRowBackground(KinTheme.editableFormRow)
             if hasSavedPhoto || (photoAllowed && draft.photo != nil) {
@@ -91,7 +92,7 @@ struct PersonEditor: View {
             }
             if !isNew { contactsSection }
             Group {
-                notesSection
+                if isNew { notesSection }
                 connectionSection
             }.listRowBackground(KinTheme.editableFormRow)
         }
