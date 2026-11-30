@@ -466,3 +466,29 @@ Run 42050345797 also ended with UI-3 cancelled and no retained result or simulat
 | `ChildAllergyUITests.testChildAllergiesStayWithCorrectChildThroughEditCancelAndReopen` | app UI | Child and parent-profile labels, edit, cancel, relaunch at largest text, and removal. |
 | `PetProfileUITests.testProfilePetAddEditCancelRemoveAndRelaunch` | app UI | Explicit species and age, cancel, editing, removal, and relaunch. |
 | `ContactExportUITests.testCreateOnceAndReviewTheSameContactOnRelaunch` | native | With an isolated synthetic simulator, review and back make no write; create once, relaunch, then reuse that same Contacts identifier. |
+
+
+## Kin 2.2 UI coverage additions
+
+| Current UI method | Layer | Coverage |
+|---|---|---|
+| `ContactExportUITests.testDeniedOrLimitedAccessLinksToKinSettings` | native UI | Settings link when Contacts access is denied or limited. |
+| `ContactExportUITests.testFindExistingContactsActionIsDistinctAndSearches` | native UI | Separate existing-contact lookup and search. |
+| `ContactExportUITests.testSavedEditorGroupsContactsBelowPhotoAtBothTextSizes` | app UI | Saved editor section order, explanatory copy, and access to export at standard and largest text. |
+| `DesignFlowTests.testEditorSectionSpacingWithFootersAtBothTextSizes` | app UI | Child editor sections with footers at standard and largest text. |
+| `DesignFlowTests.testFamilyIndexOmitsUnknownPetAgeAndKeepsKnownAge` | app UI | Pet age labels in Main list show known values and omit unknown values. |
+| `DesignFlowTests.testMainListCardWithoutChildrenOmitsPlaceholder` | app UI | Main list omits its empty children section. |
+| `DesignFlowTests.testNewContactCanSaveWithStandaloneNoPhotoButtonAtLargestText` | app UI | Synthetic Contacts review and save without a photo at largest text. |
+| `DesignFlowTests.testPetBadgesOnMainListAndProfileAtBothTextSizes` | app UI | Pet badge presentation and direct editing from a person’s profile at both sizes. |
+| `DesignFlowTests.testSheetActionPaddingKeepsSaveAndImportReachable` | app UI | Save, Import and Cancel toolbar actions remain reachable at both sizes. |
+| `DesignGalleryUITests.testRealComponentsAtStandardAndLargestText` | app UI | Debug design gallery uses the real components at both text sizes. |
+| `KinUITests.testConfirmRemovesSavedPhotoWithoutSavingOtherEditsAtLargestText` | app UI | Confirms immediate photo removal while discarding unrelated edits at largest text. |
+| `KinUITests.testPhotoRemovalCancelKeepsSavedPhotoAndNoPhotoImportRemainsReachable` | app UI | Cancellation preserves saved photo; Contacts no-photo option remains reachable. |
+| `PetGenderUITests.testNewPetSuggestionIsEditableAndExistingPetIsNotReguessed` | app UI | Species-aware name suggestions can be overridden and do not overwrite the saved value. |
+| `PetProfileUITests.testPetPickerPresetsAndCustomSpecies` | app UI | Pet presets and custom species remain editable. |
+| `RelationshipActionTests.testRemoveRelationshipIsASeparateActionAndKeepsConfirmation` | app UI | Standalone removal keeps a native confirmation and Cancel. |
+| `RelationshipActionTests.testStandaloneDestructiveActionsAtLargestText` | app UI | Destructive person and pet actions remain reachable at largest text. |
+| `SharedPetUITests.testDefaultFamilyPetIsSharedAndEditsReachParent` | app UI | Default family membership and edits made through a linked parent. |
+| `SharedPetUITests.testFamilyPetAppearsOnNewParentAndPartnerProfiles` | app UI | Newly linked parents and current partners inherit the same shared pet. |
+| `SharedPetUITests.testFirstFamilyPetCanStayPersonalAtLargestText` | app UI | An individually owned pet is still an option at largest text. |
+| `SharedPetUITests.testSharedPetRemovalNamesOnePersonAtBothTextSizes` | app UI | One-person removal copy and cancellation at both sizes. |
