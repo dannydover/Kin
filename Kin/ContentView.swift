@@ -143,7 +143,7 @@ struct ContentView: View {
                         if store.people.isEmpty {
                             Text("Names, ages, and the little things you want to remember. A small, private notebook for the people in your life.")
                         } else {
-                            Text("Open a profile, tap \(FeatureReference.edit), then turn on the \(FeatureReference.showOnMainList) setting. Everyone you’ve saved is on the \(FeatureReference.allPeople) screen in the navigation menu.")
+                            Text("To put someone on the \(FeatureReference.mainList), open their profile from \(FeatureReference.allPeople), tap \(FeatureReference.edit), then turn on \(FeatureReference.showOnMainList).")
                         }
                     }.font(.body).foregroundStyle(KinTheme.secondary).multilineTextAlignment(.center)
                 }.fixedSize(horizontal: false, vertical: true)

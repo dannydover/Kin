@@ -235,7 +235,7 @@ final class NextVersionUITests: XCTestCase {
         addChild.tap()
         let guidance = app.staticTexts["linked-person-guidance"]
         XCTAssertTrue(guidance.waitForExistence(timeout: 5))
-        let expected = "After saving, find this person in linked profiles or on the All people screen. To also show them on your main list, turn on the Show on main list setting."
+        let expected = "After saving, find them in All people or in linked profiles. Turn on Show on main list to also include them on the Main list."
         XCTAssertEqual(guidance.label,expected,"Styled references must keep one plain accessibility reading order")
         XCTAssertFalse(guidance.label.contains("**")); XCTAssertFalse(guidance.label.contains("<b>"))
         for _ in 0..<12 {

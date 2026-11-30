@@ -91,7 +91,7 @@ struct PersonDetail: View {
                     do { try store.deletePerson(personID); dismiss() } catch { self.error = UserFacingError.message(error) }
                 }.kinDestructiveText().accessibilityIdentifier("confirm-delete-person")
                 Button("Cancel", role: .cancel) { }
-            } message: { Text("Deletes this person’s details, photo, pet records, and relationships. Other people won’t be deleted. Find them on the \(FeatureReference.allPeople) screen.") }
+            } message: { Text("Deletes this person’s details, photo, pet records, and relationships. Other people won’t be deleted. They’re still in \(FeatureReference.allPeople).") }
     }
     private func profileSummary(_ person: Person) -> some View {
         let rules = AgeRules(calendar: .current)
@@ -129,8 +129,8 @@ struct PersonDetail: View {
         profileFact("Gender", value: Text(verbatim: person.gender.title))
     }
     private func profileVisibility(_ person: Person) -> some View {
-        profileFact("Index visibility", value: person.isListed ? Text("On main list") :
-                    Text("Not on main list · available on the \(FeatureReference.allPeople) screen"))
+        profileFact("List visibility", value: person.isListed ? Text("On the \(FeatureReference.mainList)") :
+                    Text("Not on the \(FeatureReference.mainList). Listed in \(FeatureReference.allPeople)."))
     }
     private func profileFact(_ label: String, value: some View) -> some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -422,7 +422,7 @@ struct RelationshipEditor: View {
                     } catch { self.error = UserFacingError.message(error) }
                 }.kinDestructiveText().accessibilityIdentifier("confirm-unlink")
                 Button("Cancel", role: .cancel) { }
-            } message: { Text("Both people remain available on the \(FeatureReference.allPeople) screen.") }
+            } message: { Text("Both people are still in \(FeatureReference.allPeople).") }
             .kinError($error).notebookAvailability(store)
     }
     @ViewBuilder private func personRoleRow(_ id: UUID, role: String, identifier: String) -> some View {

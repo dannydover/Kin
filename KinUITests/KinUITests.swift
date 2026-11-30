@@ -647,7 +647,7 @@ final class KinUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Add your first person"].isHittable)
         XCTAssertFalse(app.buttons["All people (including unlisted)"].exists)
         capture(app, "After illustrated empty notebook")
-        app.buttons["people-menu"].tap(); capture(app, "People All people About menu")
+        app.buttons["people-menu"].tap(); capture(app, "Main list, All people, and About menu")
         app.buttons["About"].tap(); XCTAssertTrue(app.navigationBars["About Kin"].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         addPerson(app, name: "Synthetic Visible")

@@ -22,12 +22,12 @@ enum FeatureReference {
 
 enum FeatureHelp {
     static var newLinkedPerson: Text {
-        Text("After saving, find this person in linked profiles or on the \(FeatureReference.allPeople) screen. To also show them on your main list, turn on the \(FeatureReference.showOnMainList) setting.")
+        Text("After saving, find them in \(FeatureReference.allPeople) or in linked profiles. Turn on \(FeatureReference.showOnMainList) to also include them on the \(FeatureReference.mainList).")
     }
     static var listInclusion: Text {
-        Text("Use the \(FeatureReference.showOnMainList) setting to include this person on the \(FeatureReference.mainList) screen. Categories are optional and don’t change list inclusion. Find this person on the \(FeatureReference.allPeople) screen or in linked profiles.")
+        Text("Turn on \(FeatureReference.showOnMainList) to include this person on the \(FeatureReference.mainList). They’re in \(FeatureReference.allPeople) either way. Categories don’t change list membership.")
     }
     static var directPerson: Text {
-        Text("\(FeatureReference.friend), \(FeatureReference.family) and \(FeatureReference.colleague) are optional categories. This person stays on the \(FeatureReference.mainList) screen even if you don’t choose a category.")
+        Text("\(FeatureReference.friend), \(FeatureReference.family) and \(FeatureReference.colleague) are optional categories. You don’t need a category to show someone on the \(FeatureReference.mainList).")
     }
 }

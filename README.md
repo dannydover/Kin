@@ -37,7 +37,7 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
 - Filter the selected people list by All, Friend, Family or Colleague alongside
   name search. All includes visible people without a category; filters do not
   change records or list inclusion.
-- The People index previews explicitly linked children with age and approximate
+- The Main list previews explicitly linked children with age and approximate
   school-grade cues; the indexed person’s own age stays on their profile.
 - Exact birthdays show completed calendar months before the first birthday, with
   “Less than 1 month” for newborns, then years. Estimates retain their precision.
@@ -67,8 +67,8 @@ as unknown. There is no separate unknown-name control. These entries use a perma
 context label such as “Child 3.” Numbers are notebook references, never birth order.
 Naming later preserves identity and all links. Labels stay stable across profiles.
 Top-level additions save without a connection label and open the saved profile.
-Linked additions start unlisted. Show on main list manages index inclusion on
-linked drafts and saved profiles; changing categories never changes inclusion.
+Linked additions start unlisted. Use Show on main list in a linked draft or saved
+profile to include that person on the Main list. Changing categories never changes inclusion.
 The toggle explains: “Show this person on the main list.”
 Legacy payloads without the optional inclusion field retain their previous
 category-based visibility. Opening them does not rewrite records or reset data.
