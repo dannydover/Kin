@@ -75,6 +75,80 @@ final class SharedPetUITests: XCTestCase {
         XCTAssertEqual(card.label.components(separatedBy: "Biscuit Junior").count, 2)
     }
 
+    @MainActor func testFamilyPetAppearsOnNewParentAndPartnerProfiles() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "named-friend"]
+        app.launch()
+        defer { app.terminate() }
+        let source = "Synthetic Named"
+        let sourceRow = app.staticTexts[source]
+        XCTAssertTrue(sourceRow.waitForExistence(timeout: 10))
+        sourceRow.tap()
+        let addPet = app.buttons["add-pet"]
+        reveal(addPet, in: app)
+        addPet.tap()
+        app.buttons["pet-species"].tap()
+        app.buttons["Dog"].tap()
+        let belongs = app.buttons["pet-belongs-to"]
+        reveal(belongs, in: app)
+        XCTAssertEqual(belongs.value as? String, "Family")
+        let petName = app.textFields["pet-name"]
+        reveal(petName, in: app)
+        petName.tap()
+        petName.typeText("Biscuit")
+        app.navigationBars["Add pet"].buttons["Save"].tap()
+        requireDismissal(app.navigationBars["Add pet"], destination: app.navigationBars[source].buttons["Edit"])
+
+        for (action, name) in [("Add parent", "Synthetic New Parent"), ("Add partner", "Synthetic New Partner")] {
+            let add = app.buttons[action]
+            reveal(add, in: app); add.tap()
+            let create = app.buttons["Create new person"]
+            XCTAssertTrue(create.waitForExistence(timeout: 5))
+            create.tap()
+            let first = app.textFields["First name (optional)"]
+            XCTAssertTrue(first.waitForExistence(timeout: 5))
+            first.tap(); first.typeText(name)
+            app.navigationBars["Add person"].buttons["Save"].tap()
+            XCTAssertTrue(app.navigationBars[action].waitForNonExistence(timeout: 5))
+            let relative = app.staticTexts[name]
+            reveal(relative, in: app); relative.tap()
+            XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
+            let shared = pet("Biscuit", in: app)
+            reveal(shared, in: app)
+            XCTAssertTrue(shared.label.contains("Shared pet"))
+            app.navigationBars.buttons[source].tap()
+            XCTAssertTrue(app.navigationBars[source].waitForExistence(timeout: 5))
+        }
+    }
+
+    @MainActor func testFirstFamilyPetCanStayPersonalAtLargestText() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "named-friend",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        defer { app.terminate() }
+        let owner = "Synthetic Named"
+        XCTAssertTrue(app.staticTexts[owner].waitForExistence(timeout: 10))
+        app.staticTexts[owner].tap()
+        let add = app.buttons["add-pet"]
+        reveal(add, in: app); add.tap()
+        let species = app.buttons["pet-species"]
+        reveal(species, in: app); species.tap()
+        let cat = app.buttons["Cat"]
+        XCTAssertTrue(cat.waitForExistence(timeout: 5)); cat.tap()
+        let belongs = app.buttons["pet-belongs-to"]
+        reveal(belongs, in: app)
+        XCTAssertEqual(belongs.value as? String, "Family")
+        belongs.tap()
+        let personal = app.buttons[owner]
+        XCTAssertTrue(personal.waitForExistence(timeout: 5)); personal.tap()
+        XCTAssertEqual(belongs.value as? String, owner)
+        app.navigationBars["Add pet"].buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars[owner].waitForExistence(timeout: 5))
+    }
+
     @MainActor private func pet(_ name: String, in app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "pet-profile-row-", name)).firstMatch
     }

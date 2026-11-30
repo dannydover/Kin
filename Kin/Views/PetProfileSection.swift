@@ -153,6 +153,7 @@ struct PetEditor: View {
     @State private var speciesKind: PetSpeciesPreset?
     @State private var customSpecies: String
     @State private var memberIDs: Set<UUID>
+    @State private var followsFamilyLinks: Bool?
     @State private var membershipChosen = false
     @State private var deleteEverywhere = false
     @State private var showBirthday = false
@@ -168,6 +169,7 @@ struct PetEditor: View {
         let value = original ?? Pet(name: "", species: .dog)
         _draft = State(initialValue: value)
         _memberIDs = State(initialValue: original.map { store.petMemberIDs(for: $0.id) } ?? [personID])
+        _followsFamilyLinks = State(initialValue: original?.followsFamilyLinks)
         _genderDefault = State(initialValue: DraftGenderDefault(value: value.gender ?? .unknown, isNew: original == nil))
         _speciesKind = State(initialValue: original?.species.preset)
         if let original, case .other(let text) = original.species, original.species.preset == .other {
@@ -185,6 +187,7 @@ struct PetEditor: View {
         guard let species else { return nil }
         var value = draft
         value.species = species
+        value.followsFamilyLinks = followsFamilyLinks
         value.gender = genderDefault.value == .unknown ? nil : genderDefault.value
         return value
     }
@@ -273,8 +276,9 @@ struct PetEditor: View {
         }
         .onChange(of: speciesKind) {
             if original == nil && !membershipChosen {
-                memberIDs = speciesKind?.suggestsFamilySharing == true && families.count == 1
-                    ? families[0].members : [personID]
+                let familyDefault = speciesKind?.suggestsFamilySharing == true && families.count <= 1
+                followsFamilyLinks = familyDefault
+                memberIDs = familyDefault ? (families.first?.members ?? [personID]) : [personID]
             }
             if case .estimated(let stage) = draft.age, species?.estimatedStages.contains(stage) != true {
                 draft.age = .unknown
@@ -321,20 +325,26 @@ struct PetEditor: View {
     private var ownerName: String { store.people.first(where: { $0.id == personID })?.displayName ?? "This person" }
     private var members: [Person] { store.people.filter { memberIDs.contains($0.id) } }
     private var membershipLabel: String {
-        if memberIDs == [personID] { return ownerName }
+        if memberIDs == [personID] { return followsFamilyLinks == true ? "Family" : ownerName }
         if let family = families.first(where: { $0.members == memberIDs }) { return family.title }
         return members.count == 1 ? members[0].displayName : "Shared"
     }
 
     @ViewBuilder private var ownership: some View {
         let choices = sharingChoices
-        if choices.count > 1 || memberIDs != [personID] {
+        let pendingFamilyChoice = families.isEmpty && (speciesKind?.suggestsFamilySharing == true || followsFamilyLinks == true)
+        if choices.count > 1 || memberIDs != [personID] || pendingFamilyChoice {
             Menu {
-                Button { chooseMembers([personID]) } label: {
-                    Label(ownerName, systemImage: memberIDs == [personID] ? "checkmark" : "person")
+                Button { chooseMembers([personID], family: false) } label: {
+                    Label(ownerName, systemImage: memberIDs == [personID] && followsFamilyLinks != true ? "checkmark" : "person")
+                }
+                if pendingFamilyChoice {
+                    Button { chooseMembers([personID], family: true) } label: {
+                        Label("Family", systemImage: followsFamilyLinks == true ? "checkmark" : "person.2")
+                    }
                 }
                 ForEach(families) { family in
-                    Button { chooseMembers(family.members) } label: {
+                    Button { chooseMembers(family.members, family: true) } label: {
                         Label(family.title, systemImage: memberIDs == family.members ? "checkmark" : "person.2")
                     }
                 }
@@ -345,6 +355,10 @@ struct PetEditor: View {
             .accessibilityLabel("Belongs to")
             .accessibilityValue(membershipLabel)
             .accessibilityIdentifier("pet-belongs-to")
+            if memberIDs == [personID] && followsFamilyLinks == true {
+                Text("New parents or current partners will share this pet when linked.")
+                    .font(.footnote).foregroundStyle(KinTheme.secondary)
+            }
             if memberIDs != [personID] {
                 Text(members.map(\.displayName).joined(separator: ", "))
                     .font(.footnote).foregroundStyle(KinTheme.secondary)
@@ -363,9 +377,10 @@ struct PetEditor: View {
         }
     }
 
-    private func chooseMembers(_ selection: Set<UUID>) {
+    private func chooseMembers(_ selection: Set<UUID>, family: Bool? = nil) {
         membershipChosen = true
         memberIDs = selection
+        followsFamilyLinks = family ?? (selection.count > 1)
     }
 
     private var ageDescription: String {

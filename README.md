@@ -34,11 +34,13 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
   Elderly) or cat (Kitten, Middle-aged, Elderly). Other species support an exact or
   unknown birthday. Kin can suggest an editable gender for a new pet based on its
   name. Use **Belongs to** to keep a pet on one profile or share one record with
-  selected people. Dogs, cats and turtles suggest sharing when there’s one clear
-  family; other pets start on one profile. Review the names before saving. Editing
-  a shared pet updates every selected profile, and changing family relationships
-  doesn’t change who shares the pet. Existing pets stay with their current person
-  unless you change sharing.
+  selected people. Dogs, cats and turtles default to family sharing when there’s
+  one clear family or no one is linked yet; other pets start on one profile.
+  Review the names before saving. Editing a shared pet updates every selected
+  profile. Linking a new parent or current
+  partner adds them to existing family pets, but never to pets kept for one
+  person. Unlinking a relationship doesn’t remove an existing pet share.
+  Older one-person pets stay on their current profile unless you change sharing.
 - Filter the selected people list by All, Friend, Family or Colleague alongside
   name search. All includes visible people without a category; filters do not
   change records or list inclusion.

@@ -79,6 +79,10 @@ struct Pet: Codable, Equatable, Identifiable, Sendable {
     var age: PetAge
     // The host Person record is implicit. Only the other sharing members are encoded.
     var sharedWith: [UUID]?
+    // Nil preserves legacy ownership: a named sharing group is a family pet,
+    // but an older one-person pet does not imply consent to expand sharing.
+    var followsFamilyLinks: Bool?
+    var isFamilyPet: Bool { followsFamilyLinks ?? !(sharedWith ?? []).isEmpty }
     // Legacy pet payloads omit this key. A missing value is unspecified.
     var gender: Gender?
 
@@ -88,6 +92,7 @@ struct Pet: Codable, Equatable, Identifiable, Sendable {
         self.species = species
         self.age = age
         self.sharedWith = nil
+        self.followsFamilyLinks = nil
         self.gender = gender
     }
 

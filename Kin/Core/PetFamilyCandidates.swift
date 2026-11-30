@@ -24,8 +24,9 @@ extension KinStore {
         return people.filter { ids.contains($0.id) }
     }
 
-    /// Only direct relationships are suggestions; the accepted membership
-    /// snapshot is explicit and never recalculated when the graph changes.
+    /// Only direct relationships are suggestions. The accepted membership is
+    /// stored explicitly; new parent/current-partner links can extend family
+    /// pets individually without recomputing the group.
     func petFamilies(for personID: UUID) -> [PetFamilyCandidate] {
         func parents(_ child: UUID) -> Set<UUID> {
             Set(parentLinks.filter { $0.childID == child }.map(\.parentID))

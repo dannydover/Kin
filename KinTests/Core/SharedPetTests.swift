@@ -46,15 +46,16 @@ import Testing
             try reopened.savePet(edited, on: outsider.id, replacing: edited, members: members)
         }
         try reopened.saveParentLink(ParentLink(parentID: outsider.id, childID: child.id))
-        #expect(reopened.petMemberIDs(for: dog.id) == members)
+        #expect(reopened.petMemberIDs(for: dog.id) == members.union([outsider.id]))
+        #expect(reopened.petMemberIDs(for: horse.id) == [child.id])
         try reopened.deletePerson(child.id)
-        #expect(reopened.petMemberIDs(for: dog.id) == [parent.id, sibling.id])
+        #expect(reopened.petMemberIDs(for: dog.id) == [parent.id, sibling.id, outsider.id])
         #expect(reopened.pets(on: parent.id).first?.name == "Biscuit Jr.")
         #expect(reopened.petMemberIDs(for: horse.id).isEmpty)
         let shared = try #require(reopened.pets(on: sibling.id).first)
         try reopened.removePet(shared, from: sibling.id)
         #expect(reopened.pets(on: sibling.id).isEmpty)
-        #expect(reopened.petMemberIDs(for: dog.id) == [parent.id])
+        #expect(reopened.petMemberIDs(for: dog.id) == [parent.id, outsider.id])
         let final = try #require(reopened.pets(on: parent.id).first)
         try reopened.removePet(final, from: parent.id, everywhere: true)
         #expect(reopened.people.flatMap(\.pets).isEmpty)
@@ -122,6 +123,105 @@ import Testing
         try store.savePet(dog, on: person.id, members: [person.id, former.id])
         _ = store.petSharingChoices(for: person.id, families: store.petFamilies(for: person.id))
         #expect(store.petMemberIDs(for: dog.id) == [person.id, former.id])
+    }
+
+    @Test("Creating a parent extends a family pet even before it had another member")
+    func addsFirstParent() throws {
+        let store = try KinStore(inMemory: true)
+        let child = Person(firstName: "Synthetic Child")
+        let parent = Person(firstName: "Synthetic New Parent")
+        try store.savePerson(child)
+        var dog = Pet(name: "Biscuit", species: .dog)
+        dog.followsFamilyLinks = true
+        var privateCat = Pet(name: "Tinsel", species: .cat)
+        privateCat.followsFamilyLinks = false
+        let legacySolo = Pet(name: "Legacy", species: .dog)
+        for pet in [dog, privateCat, legacySolo] { try store.savePet(pet, on: child.id) }
+
+        try store.savePerson(parent, relationship: .parent(of: child.id, parentage: .unspecified))
+        #expect(store.pets(on: parent.id).map(\.id) == [dog.id])
+        #expect(store.petMemberIDs(for: dog.id) == [child.id, parent.id])
+        #expect(store.petMemberIDs(for: privateCat.id) == [child.id])
+        #expect(store.petMemberIDs(for: legacySolo.id) == [child.id])
+        let persisted = try #require(store.pets(on: parent.id).first)
+        try store.removePet(persisted, from: parent.id)
+        var sameLink = try #require(store.parentLinks.first)
+        sameLink.parentage = .adoptive
+        try store.saveParentLink(sameLink)
+        #expect(store.pets(on: parent.id).isEmpty, "An edit is not a new link")
+    }
+
+    @Test("Linking an existing child shares with both newly added parents, without adding connected profiles")
+    func addsReviewedParents() throws {
+        let store = try KinStore(inMemory: true)
+        let child = Person(firstName: "Synthetic Child")
+        let sibling = Person(firstName: "Synthetic Sibling")
+        let first = Person(firstName: "Synthetic First Parent")
+        let second = Person(firstName: "Synthetic Second Parent")
+        for person in [child, sibling, first, second] { try store.savePerson(person) }
+        try store.saveParentLink(ParentLink(parentID: first.id, childID: sibling.id))
+        var dog = Pet(name: "Biscuit", species: .dog)
+        dog.followsFamilyLinks = true
+        try store.savePet(dog, on: child.id)
+        try store.addChild(ParentLink(parentID: first.id, childID: child.id),
+                           other: ParentLink(parentID: second.id, childID: child.id))
+        #expect(store.petMemberIDs(for: dog.id) == [child.id, first.id, second.id])
+        #expect(store.pets(on: sibling.id).isEmpty, "No transitive sharing")
+    }
+
+    @Test("New current partners share family pets in both directions, but former partners and private pets do not")
+    func currentPartners() throws {
+        let store = try KinStore(inMemory: true)
+        let first = Person(firstName: "Synthetic First")
+        let second = Person(firstName: "Synthetic Second")
+        let third = Person(firstName: "Synthetic Third")
+        try store.savePerson(first)
+        try store.savePerson(second)
+        var dog = Pet(name: "Biscuit", species: .dog)
+        dog.followsFamilyLinks = true
+        var turtle = Pet(name: "Dash", species: .other("Turtle"))
+        turtle.followsFamilyLinks = true
+        let horse = Pet(name: "Comet", species: .other("Horse"))
+        try store.savePet(dog, on: first.id)
+        try store.savePet(turtle, on: second.id)
+        try store.savePet(horse, on: second.id)
+        var link = PartnerLink(firstID: first.id, secondID: second.id, status: .former)
+        try store.savePartnerLink(link)
+        #expect(store.petMemberIDs(for: dog.id) == [first.id])
+        #expect(store.petMemberIDs(for: turtle.id) == [second.id])
+        link.status = .current
+        try store.savePartnerLink(link)
+        #expect(store.petMemberIDs(for: dog.id) == [first.id, second.id])
+        #expect(store.petMemberIDs(for: turtle.id) == [first.id, second.id])
+        #expect(store.petMemberIDs(for: horse.id) == [second.id])
+        try store.unlinkPartner(link.id)
+        #expect(store.petMemberIDs(for: dog.id) == [first.id, second.id])
+        try store.savePerson(third, relationship: .partner(of: first.id, status: .current))
+        #expect(store.petMemberIDs(for: dog.id) == [first.id, second.id, third.id])
+        #expect(store.pets(on: third.id).map(\.id).contains(turtle.id))
+        #expect(!store.pets(on: third.id).map(\.id).contains(horse.id))
+    }
+
+    @Test("A failed relationship save never extends pet membership")
+    func atomicLinkSharing() throws {
+        let store = try KinStore(inMemory: true, saveContext: { context in
+            context.processPendingChanges()
+            if context.insertedObjects.contains(where: { $0.entity.name == "ParentLinkRecord" }) {
+                throw CocoaError(.fileWriteNoPermission)
+            }
+            try context.save()
+        })
+        let parent = Person(firstName: "Synthetic Parent")
+        let child = Person(firstName: "Synthetic Child")
+        for person in [parent, child] { try store.savePerson(person) }
+        var dog = Pet(name: "Biscuit", species: .dog)
+        dog.followsFamilyLinks = true
+        try store.savePet(dog, on: child.id)
+        #expect(throws: CocoaError.self) {
+            try store.saveParentLink(ParentLink(parentID: parent.id, childID: child.id))
+        }
+        #expect(store.parentLinks.isEmpty)
+        #expect(store.petMemberIDs(for: dog.id) == [child.id])
     }
 
     @Test("A failed ownership move preserves both profiles and rejects nonexistent members")

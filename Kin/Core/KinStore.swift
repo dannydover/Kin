@@ -350,6 +350,7 @@ enum NewRelationship: Equatable {
             try encode(header, id: value.id, into: object); object.setValue(value.photo, forKey: "photo")
             for parent in parents { try writeParent(parent) }
             if let partner { try writePartner(partner) }
+            try extendFamilyPetSharing(parents: parents, partners: [partner].compactMap { $0 })
         }
     }
     /// Only export bookkeeping changes. Preserve every profile field, photo,
@@ -487,19 +488,69 @@ enum NewRelationship: Equatable {
         guard !additions.isEmpty else { return }
         try transaction {
             for link in additions { try writeParent(link) }
+            try extendFamilyPetSharing(parents: additions)
         }
     }
 
     func saveParentLink(_ link: ParentLink) throws {
         _ = try person(link.parentID); _ = try person(link.childID)
         try validateParent(link, against: parentLinks.filter { $0.id != link.id })
-        try transaction { try writeParent(link) }
+        try transaction {
+            try writeParent(link)
+            try extendFamilyPetSharing(parents: [link])
+        }
     }
     func savePartnerLink(_ link: PartnerLink) throws {
         _ = try person(link.firstID); _ = try person(link.secondID)
         try validatePartner(link, against: partnerLinks.filter { $0.id != link.id })
-        try transaction { try writePartner(link) }
+        try transaction {
+            try writePartner(link)
+            try extendFamilyPetSharing(partners: [link])
+        }
     }
+
+    /// Expand only existing family pets of the direct person being linked.
+    /// Membership stays explicit; unlinking or changing parent type does not
+    /// remove or recreate shares, and this never walks across more links.
+    /// Call within the same transaction that adds the relationship.
+    private func extendFamilyPetSharing(parents: [ParentLink] = [], partners: [PartnerLink] = []) throws {
+        var additions: [UUID: Set<UUID>] = [:]
+        for link in parents where !parentLinks.contains(where: {
+            $0.parentID == link.parentID && $0.childID == link.childID
+        }) {
+            additions[link.childID, default: []].insert(link.parentID)
+        }
+        for link in partners where link.status == .current {
+            let endpoints: Set<UUID> = [link.firstID, link.secondID]
+            guard !partnerLinks.contains(where: {
+                $0.status == .current && Set([$0.firstID, $0.secondID]) == endpoints
+            }) else { continue }
+            additions[link.firstID, default: []].insert(link.secondID)
+            additions[link.secondID, default: []].insert(link.firstID)
+        }
+        guard !additions.isEmpty else { return }
+        let existingIDs = Set(people.map(\.id))
+        for snapshot in people where !snapshot.pets.isEmpty {
+            var updated = snapshot.pets
+            for index in updated.indices where updated[index].isFamilyPet {
+                let pet = updated[index]
+                let members = Set(pet.sharedWith ?? []).union([snapshot.id]).intersection(existingIDs)
+                var expanded = members
+                for member in members { expanded.formUnion(additions[member] ?? []) }
+                if expanded != members {
+                    updated[index] = sharing(pet, members: expanded, host: snapshot.id)
+                }
+            }
+            guard updated != snapshot.pets else { continue }
+            // The same transaction can also update the host's person fields.
+            // Read its current header so a membership edit cannot overwrite it.
+            guard let object = try record(snapshot.id, "PersonRecord") else { throw KinError.missingPerson }
+            var host: Person = try decode(object)
+            host.pets = updated
+            try writePetHeader(host)
+        }
+    }
+
     private func validateParent(_ link: ParentLink, against links: [ParentLink]) throws {
         guard link.parentID != link.childID, !links.contains(where: { $0.parentID == link.parentID && $0.childID == link.childID }) else { throw KinError.invalidLink }
         var pending = [link.childID], visited: Set<UUID> = []
