@@ -338,7 +338,8 @@ private struct AboutKinView: View {
                                 Image(systemName: "heart.fill")
                                     .foregroundStyle(KinTheme.ink(.female))
                                     .accessibilityHidden(true)
-                                Text("Made by an indie developer")
+                                Text("Made by an indie developer, coded by AIs")
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .foregroundStyle(KinTheme.secondary)
                             }
                             .font(.subheadline.weight(.semibold))
