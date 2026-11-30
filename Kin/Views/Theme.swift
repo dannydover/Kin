@@ -216,6 +216,31 @@ struct ConfirmationLabel: View {
     }
 }
 
+/// Primary and secondary actions inside a Kin form.
+struct KinFormAction: View {
+    let title: String
+    var primary = true
+    var isDisabled = false
+    var inFormGroup = false
+    let action: () -> Void
+
+    var body: some View {
+        if inFormGroup { control }
+        else { control.listRowBackground(Color.clear) }
+    }
+
+    private var control: some View {
+        Button(action: action) {
+            ConfirmationLabel(title: title, primary: primary, fillsWidth: true)
+                .multilineTextAlignment(.center)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .opacity(isDisabled ? 0.45 : 1)
+        .disabled(isDisabled)
+    }
+}
+
 struct SheetEditActions: ToolbarContent {
     var cancel: (() -> Void)? = nil
     var confirmTitle = "Save"

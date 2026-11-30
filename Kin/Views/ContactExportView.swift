@@ -55,7 +55,7 @@ struct ContactExportView: View {
                 }
             }
             Section {
-                ContactExportAction(title: "Review contact", isDisabled: requesting) {
+                KinFormAction(title: "Review contact", isDisabled: requesting) {
                     requesting = true
                     Task { @MainActor in
                         defer { requesting = false }
@@ -97,30 +97,6 @@ private struct ContactSettingsNotice: View {
         }
         .tint(KinTheme.accent)
         .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-private struct ContactExportAction: View {
-    let title: String
-    var primary = true
-    var isDisabled = false
-    var inFormGroup = false
-    let action: () -> Void
-
-    var body: some View {
-        if inFormGroup { control }
-        else { control.listRowBackground(Color.clear) }
-    }
-
-    private var control: some View {
-        Button(action: action) {
-            ConfirmationLabel(title: title, primary: primary, fillsWidth: true)
-                .multilineTextAlignment(.center)
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .opacity(isDisabled ? 0.45 : 1)
-        .disabled(isDisabled)
     }
 }
 
@@ -183,13 +159,13 @@ private struct ContactExportPersonReview: View {
 
             Section {
                 if person.contactExportLink == nil {
-                    ContactExportAction(title: "Review a new contact",
+                    KinFormAction(title: "Review a new contact",
                                         isDisabled: selected.isDisjoint(with: [.firstName, .lastName])) { prepareNew() }
                     if selected.isDisjoint(with: [.firstName, .lastName]) {
                         Text("Include a first or last name to create a contact.").foregroundStyle(KinTheme.secondary)
                     }
                 } else if case .linked(let id, let container) = person.contactExportLink {
-                    ContactExportAction(title: "Review the linked contact", isDisabled: selected.isEmpty) {
+                    KinFormAction(title: "Review the linked contact", isDisabled: selected.isEmpty) {
                         prepareExisting(id, expectedAccount: container)
                     }
                     Text("Kin won’t create a second contact for this person. If the linked contact changed or is unavailable, find and confirm an existing contact below.")
@@ -210,7 +186,7 @@ private struct ContactExportPersonReview: View {
                     .onChange(of: nameQuery) { matches = []; searched = false }
                     .submitLabel(.search)
                     .onSubmit(findContacts)
-                ContactExportAction(title: "Find existing contacts", primary: false, isDisabled: !canSearch,
+                KinFormAction(title: "Find existing contacts", primary: false, isDisabled: !canSearch,
                                     inFormGroup: true, action: findContacts)
                     .listRowSeparator(.hidden)
                 if searched && matches.isEmpty { Text("No accessible contacts match that search.") }
@@ -250,9 +226,9 @@ private struct ContactExportPersonReview: View {
                 }
             } header: { KinSectionHeading(text: "Fields to save") }
             Section {
-                ContactExportAction(title: plan.isNew ? "Confirm and create contact" : "Confirm and update contact",
+                KinFormAction(title: plan.isNew ? "Confirm and create contact" : "Confirm and update contact",
                                     isDisabled: busy) { save(plan) }
-                ContactExportAction(title: "Back to fields", primary: false, isDisabled: busy) { self.plan = nil }
+                KinFormAction(title: "Back to fields", primary: false, isDisabled: busy) { self.plan = nil }
             }
         }.kinError($error)
     }

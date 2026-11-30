@@ -1,0 +1,34 @@
+# Kin design guide
+
+Use native SwiftUI controls for interaction and accessibility. Reuse Kin’s shared
+appearance by intent, not by screen. In the table below, “secondary” means an
+action users should see without mistaking it for the primary next step.
+
+| Intent | Use | Examples |
+| --- | --- | --- |
+| Primary next step in a form | `KinFormAction` | Review contact, Confirm and create contact |
+| Secondary action in a form | `KinFormAction(primary: false)` | Find existing contacts, Back to fields |
+| Secondary action within a grouped form | Same component with `inFormGroup: true` | Keep the current group’s surface instead of breaking the card around the button |
+| Profile or relationship action | `RelationshipProfileAction`; `RelationshipEditAction` for editing an existing link | Add child, Add pet, Edit relationship |
+| Modal navigation-bar actions | `SheetEditActions` | Native glass Cancel; Kin confirmation for Save, Done, or Import |
+| Destructive action | Native `Button(role: .destructive)` with `.kinDestructiveText()` where needed | Delete all people, Remove relationship. Keep a separate confirmation for irreversible actions. |
+| Link in explanatory text | Native SwiftUI `Text` with a link attribute, tint, and underline | Settings in Contacts permission help |
+
+`KinFormAction`, `SheetEditActions`, and the shared label and palette are in
+[`Kin/Views/Theme.swift`](../Kin/Views/Theme.swift). Use `KinTheme` and its named
+color assets rather than choosing colors or remaking a button in a screen. Add
+shared styles only after reviewing the proposed variant. Keep interactions
+native and use `ButtonStyle` if a reusable style is the right abstraction.
+
+## See the real components
+
+In Xcode select **Kin Design Gallery**, choose an iPhone simulator, and Run.
+Toggle **Largest accessibility text** to compare it with standard text. The
+examples reuse the live components. The gallery opens no notebook or Contacts,
+and its buttons do not save or delete anything. It is not available in the
+production Release build. The equivalent debug launch argument is
+`--kin-design-gallery`.
+
+When changing a style, compare enabled and disabled examples, tap the controls,
+and check wrapping and contrast at both text sizes. On a phone, check VoiceOver
+reads meaningful labels and roles and that navigation and cancellation still work.
