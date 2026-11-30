@@ -75,23 +75,32 @@ final class ContactExportUITests: XCTestCase {
             throw XCTSkip("Use an isolated simulator configured for limited or denied Contacts access.")
         }
         let app = XCUIApplication()
-        app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "named-friend"]
-        app.launch()
         defer { app.terminate() }
-        try tap(app.staticTexts["Synthetic Named"], in: app)
-        try tap(app.navigationBars.buttons["Edit"], in: app)
-        try tap(app.buttons["Export to Contacts"], in: app)
-        try tap(app.buttons["Review contact"], in: app)
-        let notice = access == "limited"
-            ? "Only contacts shared with Kin are searchable. To see more, open Settings and tap Contacts."
-            : "Allow Kin to access Contacts in Settings, then try again."
-        for _ in 0..<5 where !app.staticTexts[notice].exists { app.swipeUp() }
-        XCTAssertTrue(app.staticTexts[notice].exists)
-        try tap(app.buttons["contact-export-open-settings"], in: app)
-        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
-        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 10))
-        // Simulator may present the Settings root for the documented app URL.
-        // Device QA verifies where Settings lands and that access can be changed.
+        for large in [false, true] {
+            app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "named-friend"]
+            if large {
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+            }
+            app.launch()
+            try tap(app.staticTexts["Synthetic Named"], in: app)
+            try tap(app.navigationBars.buttons["Edit"], in: app)
+            try tap(app.buttons["Export to Contacts"], in: app)
+            try tap(app.buttons["Review contact"], in: app)
+            XCTAssertFalse(app.buttons["Open Settings"].exists)
+            let inlineLink = app.links["Settings"]
+            for _ in 0..<5 where !inlineLink.isHittable { app.swipeUp() }
+            XCTAssertTrue(inlineLink.isHittable)
+            let screenshot = XCTAttachment(screenshot: app.screenshot())
+            screenshot.name = large ? "Inline Settings link - largest" : "Inline Settings link - standard"
+            screenshot.lifetime = .keepAlways
+            add(screenshot)
+            try tap(inlineLink, in: app)
+            let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+            XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 10))
+            // Simulator may present the Settings root for the documented app URL.
+            // Device QA verifies where Settings lands and that access can be changed.
+            app.terminate()
+        }
         #else
         throw XCTSkip("Contacts permission and Settings navigation use an isolated simulator.")
         #endif

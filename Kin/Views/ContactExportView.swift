@@ -51,8 +51,7 @@ struct ContactExportView: View {
             } header: { KinSectionHeading(text: person.displayName) }
             if started && !access {
                 Section {
-                    Text("Allow Kin to access Contacts in Settings, then try again.")
-                    OpenKinContactSettings()
+                    ContactSettingsNotice(limited: false)
                 }
             }
             Section {
@@ -70,21 +69,34 @@ struct ContactExportView: View {
     }
 }
 
-private struct OpenKinContactSettings: View {
+private struct ContactSettingsNotice: View {
+    let limited: Bool
+
     private var appName: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Kin"
     }
 
+    private var settingsLink: Text {
+        var label = AttributedString(String(localized: "Settings"))
+        label.link = URL(string: UIApplication.openSettingsURLString)
+        label.underlineStyle = .single
+        return Text(label)
+    }
+
     var body: some View {
-        Button("Open Settings") {
-            guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-            UIApplication.shared.open(url)
+        VStack(alignment: .leading, spacing: 6) {
+            if limited {
+                Text("Only contacts shared with Kin are searchable. To see more, open \(settingsLink) and tap Contacts.")
+                    .foregroundStyle(KinTheme.secondary)
+            } else {
+                Text("Allow Kin to access Contacts in \(settingsLink), then try again.")
+            }
+            Text("If the main screen opens, go to Apps → \(appName) → Contacts.")
+                .font(.footnote)
+                .foregroundStyle(KinTheme.secondary)
         }
-        .accessibilityIdentifier("contact-export-open-settings")
-        .accessibilityHint("Opens Settings so you can manage Contacts access.")
-        Text("If Settings opens at its main screen, go to Apps → \(appName) → Contacts.")
-            .font(.footnote)
-            .foregroundStyle(KinTheme.secondary)
+        .tint(KinTheme.accent)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -182,9 +194,7 @@ private struct ContactExportPersonReview: View {
             Section {
                 Text("Choose the exact contact to update. Kin never matches people by name alone.")
                 if contacts.isLimited {
-                    Text("Only contacts shared with Kin are searchable. To see more, open Settings and tap Contacts.")
-                        .foregroundStyle(KinTheme.secondary)
-                    OpenKinContactSettings()
+                    ContactSettingsNotice(limited: true)
                 }
                 TextField("Contact name", text: $nameQuery)
                     .onChange(of: nameQuery) { matches = []; searched = false }
