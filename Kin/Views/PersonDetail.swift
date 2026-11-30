@@ -81,10 +81,13 @@ struct PersonDetail: View {
                 if !person.notes.isEmpty {
                     Section { Text(person.notes) } header: { KinSectionHeading(text: "Notes") }
                 }
-                Section {
-                    Button("Delete person", role: .destructive) { deleting = true }.kinDestructiveText()
-                }
             }.listRowBackground(KinTheme.editableFormRow)
+            Section {
+                KinFormAction(title: "Delete person", role: .destructive) { deleting = true }
+            } footer: {
+                Text("Deletes this person and their relationships. Shared pets stay on other profiles.")
+                    .foregroundStyle(KinTheme.helperText)
+            }
         }.listStyle(.insetGrouped).kinForm().navigationTitle(person.displayName).navigationBarTitleDisplayMode(.inline)
             .alert("Delete \(person.displayName)?", isPresented: $deleting) {
                 Button("Delete person", role: .destructive) {

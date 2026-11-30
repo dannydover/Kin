@@ -17,9 +17,9 @@ struct DeleteAllPeopleView: View {
                 Text("This affects only this notebook on this device. It keeps unrelated settings, source Contacts, external copies and backups. There is no undo in Kin.")
             } header: { Text("What will be deleted") }
             Section {
-                Button("Delete all people", role: .destructive) { confirming = true }
-                    .kinDestructiveText().accessibilityIdentifier("review-delete-all")
-                    .disabled(store.people.isEmpty || !store.isReady || completed)
+                KinFormAction(title: "Delete all people", isDisabled: store.people.isEmpty || !store.isReady || completed,
+                              role: .destructive) { confirming = true }
+                    .accessibilityIdentifier("review-delete-all")
             }
         }
         .kinForm().navigationTitle("Delete all people").navigationBarTitleDisplayMode(.inline)

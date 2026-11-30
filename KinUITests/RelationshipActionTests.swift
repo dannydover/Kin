@@ -37,6 +37,42 @@ final class RelationshipActionTests: XCTestCase {
         }
     }
 
+    @MainActor func testStandaloneDestructiveActionsAtLargestText() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-preview", "index-pets", "-UIPreferredContentSizeCategoryName",
+                               "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        defer { app.terminate() }
+        let parent = app.staticTexts["Synthetic Index Parent"]
+        XCTAssertTrue(parent.waitForExistence(timeout: 10))
+        parent.tap()
+
+        // Visit the pet editor first so the same profile starts near its top.
+        let pencil = app.buttons["Edit pet Biscuit"]
+        reveal(pencil, in: app)
+        pencil.tap()
+        let editor = app.navigationBars["Edit pet"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        let petAction = app.buttons["remove-pet"]
+        reveal(petAction, in: app)
+        XCTAssertGreaterThanOrEqual(petAction.frame.height, 44)
+        petAction.tap()
+        let petAlert = app.alerts["Remove Biscuit?"]
+        XCTAssertTrue(petAlert.waitForExistence(timeout: 5))
+        petAlert.buttons["Cancel"].tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.buttons["Cancel"].tap()
+
+        let personAction = app.buttons["Delete person"]
+        reveal(personAction, in: app)
+        XCTAssertGreaterThanOrEqual(personAction.frame.height, 44)
+        personAction.tap()
+        let personAlert = app.alerts["Delete Synthetic Index Parent?"]
+        XCTAssertTrue(personAlert.waitForExistence(timeout: 5))
+        personAlert.buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["Synthetic Index Parent"].exists)
+    }
+
     @MainActor private func reveal(_ control: XCUIElement, in app: XCUIApplication) {
         for _ in 0..<14 where !control.isHittable { app.swipeUp() }
         XCTAssertTrue(control.isHittable)

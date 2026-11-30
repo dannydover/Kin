@@ -245,23 +245,24 @@ struct PetEditor: View {
                 } header: {
                     KinSectionHeading(text: "Age")
                 }
-                if original != nil {
-                    Section {
-                        Button(isShared ? "Remove from this profile" : "Remove pet", role: .destructive) {
-                            deleteEverywhere = false
+            }.listRowBackground(KinTheme.editableFormRow)
+            if original != nil {
+                Section {
+                    KinFormAction(title: isShared ? "Remove from this profile" : "Remove pet", role: .destructive) {
+                        deleteEverywhere = false
+                        deleting = true
+                    }.accessibilityIdentifier("remove-pet")
+                    if isShared {
+                        KinFormAction(title: "Delete pet for everyone", role: .destructive) {
+                            deleteEverywhere = true
                             deleting = true
                         }
-                        .kinDestructiveText()
-                        .accessibilityIdentifier("remove-pet")
-                        if isShared {
-                            Button("Delete pet for everyone", role: .destructive) {
-                                deleteEverywhere = true
-                                deleting = true
-                            }.kinDestructiveText()
-                        }
                     }
+                } footer: {
+                    Text(isShared ? "Removing this pet from one profile leaves it on the others." : "Removes this pet without changing the person’s profile.")
+                        .foregroundStyle(KinTheme.helperText)
                 }
-            }.listRowBackground(KinTheme.editableFormRow)
+            }
         }
         .kinForm()
         .navigationTitle(original == nil ? "Add pet" : "Edit pet")
