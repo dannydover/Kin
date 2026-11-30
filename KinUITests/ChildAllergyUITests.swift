@@ -27,6 +27,7 @@ final class ChildAllergyUITests: XCTestCase {
         openChild(app, name: child)
         XCTAssertTrue(app.staticTexts[first].exists)
         app.navigationBars.buttons["Edit"].tap()
+        assertAllergiesFollowPhoto(in: app)
         let clear = app.buttons["clear-person-allergies"]
         reveal(clear, in: app); clear.tap()
         app.navigationBars.buttons["Cancel"].tap()
@@ -48,11 +49,35 @@ final class ChildAllergyUITests: XCTestCase {
         openChild(app, name: child)
         reveal(app.staticTexts[revised], in: app)
         app.navigationBars.buttons["Edit"].tap()
+        assertAllergiesFollowPhoto(in: app)
         reveal(clear, in: app); clear.tap()
         app.navigationBars.buttons["Save"].tap()
         XCTAssertTrue(app.navigationBars[child].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts[revised].exists)
         XCTAssertFalse(app.staticTexts["Allergies"].exists)
+    }
+
+    @MainActor private func assertAllergiesFollowPhoto(in app: XCUIApplication) {
+        let photo = app.staticTexts["Photo"]
+        let allergies = app.staticTexts["Allergies"]
+        let contacts = app.staticTexts["Import & Export"]
+        var sawPhoto = false
+        var sawAllergies = false
+        for _ in 0..<15 {
+            if photo.isHittable { sawPhoto = true }
+            if allergies.isHittable {
+                XCTAssertTrue(sawPhoto, "Photo should come before Allergies")
+                sawAllergies = true
+            }
+            if contacts.isHittable {
+                XCTAssertTrue(sawAllergies, "Allergies should come before Import & Export")
+                return
+            }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.50))
+            start.press(forDuration: 0.08, thenDragTo: end)
+        }
+        XCTFail("Did not reach Import & Export after Photo and Allergies")
     }
 
     @MainActor private func openParent(_ app: XCUIApplication, name: String) {

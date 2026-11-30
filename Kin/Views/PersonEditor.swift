@@ -78,14 +78,14 @@ struct PersonEditor: View {
                     Text("The photo is removed when you save.")
                 }
             }
+            if showsAllergyEditor {
+                ChildAllergyField(allergies: $draft.allergies)
+            }
             if !isNew { contactsSection }
             Group {
                 notesSection
                 connectionSection
             }.listRowBackground(KinTheme.editableFormRow)
-            if showsAllergyEditor {
-                ChildAllergyField(allergies: $draft.allergies)
-            }
         }
         .listSectionSpacing(.custom(KinTheme.editorSectionSpacing))
         .environment(\.calendar, CivilDate.pickerCalendar).environment(\.timeZone, CivilDate.pickerCalendar.timeZone)
