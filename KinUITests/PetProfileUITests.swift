@@ -9,6 +9,10 @@ final class PetProfileUITests: XCTestCase {
         app.launchArguments = ["--kin-test-notebook", notebook, "--kin-ui-fixture", "named-friend"]
         app.launch()
         addTeardownBlock { app.terminate() }
+        let card = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Synthetic Named.")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertFalse(card.label.contains("Pets"), "A pet-free card has no Pets section")
         openProfile(app)
 
         tapVisible(app.buttons["add-pet"], in: app)
@@ -51,6 +55,12 @@ final class PetProfileUITests: XCTestCase {
         XCTAssertTrue(cloud.label.contains("Cat"))
         XCTAssertTrue(cloud.label.contains("Birthday"))
 
+        app.navigationBars.buttons["People"].tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.label.contains("Pets"))
+        XCTAssertTrue(card.label.contains("Biscuit, Dog, Estimated age: Puppy"))
+        XCTAssertTrue(card.label.contains("Cloud, Cat,"))
+
         app.terminate()
         app.launchArguments = ["--kin-test-notebook", notebook]
         app.launch()
@@ -86,6 +96,11 @@ final class PetProfileUITests: XCTestCase {
         requireDismissal(editBar, destination: app.navigationBars["Synthetic Named"].buttons["Edit"])
         reveal(biscuit, in: app)
         XCTAssertFalse(cloud.exists)
+
+        app.navigationBars.buttons["People"].tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.label.contains("Biscuit, Dog, Estimated age: Elderly"))
+        XCTAssertFalse(card.label.contains("Cloud"))
     }
 
     @MainActor

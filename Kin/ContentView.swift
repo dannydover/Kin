@@ -211,6 +211,12 @@ struct FamilyIndexRow: View {
     private let avatarTextSpacing: CGFloat = 12
     private var rules: AgeRules { AgeRules(calendar: .current) }
     private let childPreviewLimit = 4
+    private let petPreviewLimit = 4
+    @ScaledMetric(relativeTo: .caption) private var petIconSize = 25.0
+    private var previewColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading),
+              count: typeSize.isAccessibilitySize ? 1 : 2)
+    }
     private var children: [Person] {
         let ids = Set(store.parentLinks.filter { $0.parentID == person.id }.map(\.childID))
         return store.people.filter { ids.contains($0.id) }.sorted { $0.reference < $1.reference }
@@ -240,7 +246,31 @@ struct FamilyIndexRow: View {
             let remaining = children.count - childPreviewLimit
             details.append(remaining == 1 ? "1 more child" : "\(remaining) more children")
         }
+        if !person.pets.isEmpty {
+            details.append("Pets")
+            for pet in person.pets.prefix(petPreviewLimit) {
+                let age = switch pet.age {
+                case .estimated: "Estimated age: \(petAge(pet))"
+                default: spokenAgeOrGrade(petAge(pet))
+                }
+                details.append([pet.name, pet.species.title, age].joined(separator: ", "))
+            }
+            if person.pets.count > petPreviewLimit { details.append(morePets) }
+        }
         return details.joined(separator: ". ")
+    }
+
+    private var morePets: String {
+        let remaining = person.pets.count - petPreviewLimit
+        return remaining == 1 ? "1 more pet" : "\(remaining) more pets"
+    }
+
+    private func petAge(_ pet: Pet) -> String {
+        switch pet.age {
+        case .unknown: "Age unknown"
+        case .exact(let birthday): rules.displayAge(for: .exact(birthday), on: today)
+        case .estimated(let stage): stage.title
+        }
     }
 
     var body: some View {
@@ -260,8 +290,7 @@ struct FamilyIndexRow: View {
                 }.fixedSize(horizontal: false, vertical: true)
             }
             if !children.isEmpty {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading),
-                                         count: typeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: 12) {
+                LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 12) {
                     ForEach(children.prefix(childPreviewLimit)) { child in
                         (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) :
                             AnyLayout(HStackLayout(alignment: .top, spacing: avatarTextSpacing))) {
@@ -280,10 +309,40 @@ struct FamilyIndexRow: View {
                     if children.count > childPreviewLimit { Text("+\(children.count - childPreviewLimit) more").font(.caption).foregroundStyle(KinTheme.secondary) }
                 }
             }
+            if !person.pets.isEmpty { petPreviews }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(13)
         .kinPanel()
+    }
+
+    private var petPreviews: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Rectangle().fill(KinTheme.divider).frame(height: 1)
+            Text("Pets").font(.caption2.weight(.semibold)).textCase(.uppercase)
+                .foregroundStyle(KinTheme.accent)
+            LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 10) {
+                ForEach(person.pets.prefix(petPreviewLimit)) { pet in
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "pawprint.fill")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(KinTheme.accent)
+                            .frame(width: petIconSize, height: petIconSize)
+                            .background(KinTheme.accent.opacity(0.16), in: Circle())
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: pet.name).font(.subheadline.weight(.semibold))
+                                .foregroundStyle(KinTheme.text)
+                            Text(verbatim: pet.species.title + " · " + petAge(pet))
+                                .font(.caption).foregroundStyle(KinTheme.secondary)
+                        }.fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            if person.pets.count > petPreviewLimit {
+                Text(verbatim: morePets).font(.caption).foregroundStyle(KinTheme.secondary)
+            }
+        }
     }
 }
 struct PersonAvatar: View {
