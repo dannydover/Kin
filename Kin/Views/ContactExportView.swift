@@ -59,7 +59,7 @@ struct ContactExportView: View {
                 }
             }
             Section {
-                Button {
+                ContactExportAction(title: "Review contact", isDisabled: requesting) {
                     requesting = true
                     Task { @MainActor in
                         defer { requesting = false }
@@ -67,17 +67,28 @@ struct ContactExportView: View {
                         catch { access = contacts.hasAccess }
                         started = true
                     }
-                } label: {
-                    ConfirmationLabel(title: "Review contact", fillsWidth: true)
-                        .multilineTextAlignment(.center)
-                        .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
-                .opacity(requesting ? 0.45 : 1)
-                .disabled(requesting)
-                .listRowBackground(Color.clear)
             }
         }
+    }
+}
+
+private struct ContactExportAction: View {
+    let title: String
+    var primary = true
+    var isDisabled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ConfirmationLabel(title: title, primary: primary, fillsWidth: true)
+                .multilineTextAlignment(.center)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .opacity(isDisabled ? 0.45 : 1)
+        .disabled(isDisabled)
+        .listRowBackground(Color.clear)
     }
 }
 
@@ -126,14 +137,15 @@ private struct ContactExportPersonReview: View {
 
             Section {
                 if person.contactExportLink == nil {
-                    Button("Review a new contact") { prepareNew() }
-                        .disabled(selected.isEmpty || selected.isDisjoint(with: [.firstName, .lastName]))
+                    ContactExportAction(title: "Review a new contact",
+                                        isDisabled: selected.isDisjoint(with: [.firstName, .lastName])) { prepareNew() }
                     if selected.isDisjoint(with: [.firstName, .lastName]) {
                         Text("Include a first or last name to create a contact.").foregroundStyle(KinTheme.secondary)
                     }
                 } else if case .linked(let id, let container) = person.contactExportLink {
-                    Button("Review the linked contact") { prepareExisting(id, expectedAccount: container) }
-                        .disabled(selected.isEmpty)
+                    ContactExportAction(title: "Review the linked contact", isDisabled: selected.isEmpty) {
+                        prepareExisting(id, expectedAccount: container)
+                    }
                     Text("Kin won’t create a second contact for this person. If the linked contact changed or is unavailable, find and confirm an existing contact below.")
                         .foregroundStyle(KinTheme.secondary)
                 } else {
@@ -191,9 +203,9 @@ private struct ContactExportPersonReview: View {
                 }
             } header: { KinSectionHeading(text: "Fields to save") }
             Section {
-                Button(plan.isNew ? "Confirm and create contact" : "Confirm and update contact") { save(plan) }
-                    .disabled(busy)
-                Button("Back to fields") { self.plan = nil }.disabled(busy)
+                ContactExportAction(title: plan.isNew ? "Confirm and create contact" : "Confirm and update contact",
+                                    isDisabled: busy) { save(plan) }
+                ContactExportAction(title: "Back to fields", primary: false, isDisabled: busy) { self.plan = nil }
             }
         }.kinError($error)
     }
