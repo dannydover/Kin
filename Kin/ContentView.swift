@@ -212,7 +212,11 @@ struct FamilyIndexRow: View {
     private var rules: AgeRules { AgeRules(calendar: .current) }
     private let childPreviewLimit = 4
     private let petPreviewLimit = 4
-    @ScaledMetric(relativeTo: .caption) private var petIconSize = 25.0
+    private var previewRowLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: avatarTextSpacing))
+    }
     private var previewColumns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading),
               count: typeSize.isAccessibilitySize ? 1 : 2)
@@ -292,8 +296,7 @@ struct FamilyIndexRow: View {
             if !children.isEmpty {
                 LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 12) {
                     ForEach(children.prefix(childPreviewLimit)) { child in
-                        (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) :
-                            AnyLayout(HStackLayout(alignment: .top, spacing: avatarTextSpacing))) {
+                        previewRowLayout {
                             PersonAvatar(person: child, today: today, size: childSize, childCircle: true)
                                 .frame(width: adultSize)
                             VStack(alignment: .leading, spacing: 1) {
@@ -321,12 +324,13 @@ struct FamilyIndexRow: View {
             Rectangle().fill(KinTheme.divider).frame(height: 1)
             LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 10) {
                 ForEach(person.pets.prefix(petPreviewLimit)) { pet in
-                    HStack(alignment: .top, spacing: 8) {
+                    previewRowLayout {
                         Image(systemName: "pawprint.fill")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(KinTheme.accent)
-                            .frame(width: petIconSize, height: petIconSize)
+                            .frame(width: childSize, height: childSize)
                             .background(KinTheme.accent.opacity(0.16), in: Circle())
+                            .frame(width: adultSize)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: pet.name).font(.subheadline.weight(.semibold))
