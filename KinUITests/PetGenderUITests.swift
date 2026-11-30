@@ -33,7 +33,7 @@ final class PetGenderUITests: XCTestCase {
         app.buttons["Dog"].tap()
         bar.buttons["Save"].tap()
         requireDismissal(bar, destination: app.navigationBars["Synthetic Named"].buttons["Edit"])
-        let pet = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "pet-profile-row-", "Milo")).firstMatch
+        let pet = app.buttons["Edit pet Milo"]
         for _ in 0..<9 where !pet.isHittable { app.swipeUp() }
         XCTAssertTrue(pet.isHittable)
         pet.tap()

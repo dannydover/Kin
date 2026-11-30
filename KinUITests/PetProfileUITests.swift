@@ -10,7 +10,8 @@ final class PetProfileUITests: XCTestCase {
         app.launch()
         addTeardownBlock { app.terminate() }
         let card = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH %@", "Synthetic Named.")).firstMatch
+            .matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@",
+                                  "Synthetic Named", "Synthetic Named.")).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         XCTAssertFalse(card.label.contains("Pets"), "A pet-free card has no Pets section")
         openProfile(app)
@@ -65,7 +66,7 @@ final class PetProfileUITests: XCTestCase {
         app.launchArguments = ["--kin-test-notebook", notebook]
         app.launch()
         openProfile(app)
-        tapVisible(biscuit, in: app)
+        tapVisible(app.buttons["Edit pet Biscuit"], in: app)
         let editBar = app.navigationBars["Edit pet"]
         XCTAssertTrue(editBar.waitForExistence(timeout: 5))
         app.buttons["pet-age-information"].tap()
@@ -75,7 +76,7 @@ final class PetProfileUITests: XCTestCase {
         reveal(biscuit, in: app)
         XCTAssertTrue(biscuit.label.contains("Puppy"))
 
-        tapVisible(biscuit, in: app)
+        tapVisible(app.buttons["Edit pet Biscuit"], in: app)
         XCTAssertTrue(editBar.waitForExistence(timeout: 5))
         app.buttons["pet-age-information"].tap()
         app.buttons["Elderly"].tap()
@@ -84,7 +85,7 @@ final class PetProfileUITests: XCTestCase {
         reveal(biscuit, in: app)
         XCTAssertTrue(biscuit.label.contains("Elderly"))
 
-        tapVisible(cloud, in: app)
+        tapVisible(app.buttons["Edit pet Cloud"], in: app)
         XCTAssertTrue(editBar.waitForExistence(timeout: 5))
         tapVisible(app.buttons["remove-pet"], in: app)
         let alert = app.alerts.firstMatch
@@ -132,7 +133,7 @@ final class PetProfileUITests: XCTestCase {
         reveal(comet, in: app)
         XCTAssertTrue(comet.label.contains("Horse"))
 
-        tapVisible(comet, in: app)
+        tapVisible(app.buttons["Edit pet Comet"], in: app)
         let editBar = app.navigationBars["Edit pet"]
         XCTAssertTrue(editBar.waitForExistence(timeout: 5))
         app.buttons["pet-species"].tap()

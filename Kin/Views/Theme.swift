@@ -49,6 +49,12 @@ enum KinTheme {
         case .unknown, .other: cream
         }
     }
+    static let childDiscDiameter = 34.0
+    static let petDisc = LinearGradient(
+        colors: [Color(red: 0.37, green: 0.25, blue: 0.16),
+                 Color(red: 0.205, green: 0.12, blue: 0.064)],
+        startPoint: .top, endPoint: .bottom
+    )
     static let discRim = LinearGradient(stops: [
         .init(color: .white.opacity(0.55), location: 0), .init(color: .clear, location: 0.35),
         .init(color: .clear, location: 0.7), .init(color: .white.opacity(0.25), location: 1)
@@ -142,7 +148,7 @@ struct InitialAvatar: View {
             }
             .overlay(Circle().strokeBorder(KinTheme.discRim, lineWidth: size * (isChild ? 0.025 : 0.014)))
             .frame(width: size, height: size)
-            .shadow(color: .black.opacity(0.45), radius: size * 0.043, x: 0, y: size * 0.038)
+            .kinAvatarShadow(size: size)
             .accessibilityHidden(true)
     }
     private var initials: String {
@@ -162,6 +168,9 @@ extension View {
     func kinError(_ message: Binding<String?>) -> some View { modifier(ErrorMessage(message: message)) }
     func kinDestructiveText() -> some View {
         foregroundStyle(Color(uiColor: .systemRed)).tint(Color(uiColor: .systemRed))
+    }
+    func kinAvatarShadow(size: CGFloat) -> some View {
+        shadow(color: .black.opacity(0.45), radius: size * 0.043, x: 0, y: size * 0.038)
     }
     func kinPanel(radius: CGFloat = 18) -> some View {
         background(KinTheme.panel, in: RoundedRectangle(cornerRadius: radius))

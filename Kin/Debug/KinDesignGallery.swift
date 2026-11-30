@@ -29,6 +29,18 @@ struct KinDesignGallery: View {
                     KinSectionHeading(text: "Profile actions")
                 }
                 Section {
+                    HStack(spacing: 12) {
+                        PetBadge(preset: .dog)
+                        Text("Dog")
+                    }
+                    HStack(spacing: 12) {
+                        PetBadge(preset: .turtle)
+                        Text("Turtle")
+                    }
+                } header: {
+                    KinSectionHeading(text: "Pet badges")
+                }
+                Section {
                     Button("Remove relationship", role: .destructive) { showDestructiveAlert = true }
                         .kinDestructiveText()
                 } header: {

@@ -207,7 +207,7 @@ struct FamilyIndexRow: View {
     let today: Date
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var adultSize = 40.0
-    @ScaledMetric(relativeTo: .body) private var childSize = 34.0
+    @ScaledMetric(relativeTo: .body) private var childSize = KinTheme.childDiscDiameter
     private let avatarTextSpacing: CGFloat = 12
     private var rules: AgeRules { AgeRules(calendar: .current) }
     private let childPreviewLimit = 4
@@ -329,12 +329,8 @@ struct FamilyIndexRow: View {
             LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 10) {
                 ForEach(pets.prefix(petPreviewLimit)) { pet in
                     previewRowLayout {
-                        PetSpeciesGlyph(preset: pet.species.preset)
-                            .foregroundStyle(KinTheme.accent)
-                            .frame(width: childSize, height: childSize)
-                            .background(KinTheme.accent.opacity(0.16), in: Circle())
+                        PetBadge(preset: pet.species.preset)
                             .frame(width: adultSize)
-                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: pet.name).font(.subheadline.weight(.semibold))
                                 .foregroundStyle(KinTheme.text)

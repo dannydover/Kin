@@ -54,7 +54,9 @@ final class SharedPetUITests: XCTestCase {
         let shared = pet("Biscuit", in: app)
         reveal(shared, in: app)
         XCTAssertTrue(shared.label.contains("Shared pet"))
-        shared.tap()
+        let pencil = app.buttons["Edit pet Biscuit"]
+        reveal(pencil, in: app)
+        pencil.tap()
         let edit = app.navigationBars["Edit pet"]
         XCTAssertTrue(edit.waitForExistence(timeout: 5))
         name.tap()

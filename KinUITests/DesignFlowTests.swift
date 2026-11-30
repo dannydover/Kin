@@ -162,6 +162,61 @@ final class DesignFlowTests: XCTestCase {
         capture("Kin Main list: child name emphasis and unknown pet age hidden")
     }
 
+    @MainActor func testPetBadgesOnMainListAndProfileAtBothTextSizes() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for large in [false, true] {
+            app.launchArguments = ["--kin-preview", "index-pets"]
+            if large {
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+            }
+            app.launch()
+            let name = "Synthetic Index Parent"
+            let parent = app.staticTexts[name]
+            XCTAssertTrue(parent.waitForExistence(timeout: 10))
+            let preview = app.staticTexts["Biscuit"]
+            for _ in 0..<10 where !preview.isHittable { app.swipeUp() }
+            XCTAssertTrue(preview.isHittable)
+            capture(large ? "Main list pet badge - largest" : "Main list pet badge - standard")
+            let familyCard = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ".")).firstMatch
+            XCTAssertTrue(familyCard.isHittable)
+            familyCard.tap()
+
+            let profile = app.navigationBars[name]
+            XCTAssertTrue(profile.waitForExistence(timeout: 5))
+            let petRow = app.buttons.matching(NSPredicate(
+                format: "identifier BEGINSWITH %@ AND label CONTAINS %@","pet-profile-row-","Biscuit"
+            )).firstMatch
+            for _ in 0..<14 where !petRow.isHittable { app.swipeUp() }
+            XCTAssertTrue(petRow.isHittable)
+            XCTAssertTrue(petRow.label.contains("Dog"))
+            XCTAssertTrue(petRow.label.contains("Puppy"))
+            capture(large ? "Profile pet badge - largest" : "Profile pet badge - standard")
+            petRow.tap()
+            let detail = app.navigationBars["Biscuit"]
+            XCTAssertTrue(detail.waitForExistence(timeout: 5))
+            XCTAssertFalse(app.navigationBars["Edit pet"].exists)
+            XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Puppy")).firstMatch.exists)
+            let editor = app.navigationBars["Edit pet"]
+            detail.buttons["pet-detail-edit"].tap()
+            XCTAssertTrue(editor.waitForExistence(timeout: 5))
+            editor.buttons["Cancel"].tap()
+            XCTAssertTrue(detail.waitForExistence(timeout: 5))
+            detail.buttons[name].tap()
+            XCTAssertTrue(profile.waitForExistence(timeout: 5))
+
+            let pencil = app.buttons["Edit pet Biscuit"]
+            for _ in 0..<14 where !pencil.isHittable { app.swipeUp() }
+            XCTAssertTrue(pencil.isHittable)
+            pencil.tap()
+            XCTAssertTrue(editor.waitForExistence(timeout: 5))
+            editor.buttons["Cancel"].tap()
+            XCTAssertTrue(profile.waitForExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
     @MainActor func testSheetActionPaddingKeepsSaveAndImportReachable() {
         continueAfterFailure = false
         let app = XCUIApplication()

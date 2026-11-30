@@ -1,6 +1,25 @@
 import SwiftUI
 
-/// The Main list uses a single-color mark, sized independently from the avatar circle.
+/// The approved pet badge is shared by Main list cards and profile rows.
+struct PetBadge: View {
+    let preset: PetSpeciesPreset
+    @ScaledMetric(relativeTo: .body) private var size = KinTheme.childDiscDiameter
+
+    var body: some View {
+        PetSpeciesGlyph(preset: preset)
+            .foregroundStyle(KinTheme.accent)
+            .kinAvatarShadow(size: size)
+            .frame(width: size, height: size)
+            .background {
+                Circle().fill(KinTheme.petDisc)
+                    .overlay(Circle().strokeBorder(KinTheme.discRim, lineWidth: size * 0.025))
+                    .kinAvatarShadow(size: size)
+            }
+            .accessibilityHidden(true) // The adjacent species text supplies the meaning.
+    }
+}
+
+/// Single-color species mark, sized independently from the badge circle.
 struct PetSpeciesGlyph: View {
     let preset: PetSpeciesPreset
     @ScaledMetric(relativeTo: .caption) private var drawingSize = 16.0

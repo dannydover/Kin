@@ -18,53 +18,129 @@ enum PetEditorRoute: Identifiable {
 }
 
 struct PetProfileSection: View {
-    let pets: [Pet]
-    var memberCount: (UUID) -> Int = { _ in 1 }
+    let store: KinStore
+    let personID: UUID
     let edit: (PetEditorRoute) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var rowLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
+    }
 
     var body: some View {
         Section {
-            ForEach(pets) { pet in
-                Button { edit(.edit(pet)) } label: {
-                    HStack(alignment: .center, spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            KinTitle(text: pet.name, size: 14)
-                            Text(pet.species.title).font(.subheadline).foregroundStyle(KinTheme.secondary)
-                            if memberCount(pet.id) > 1 {
-                                Text("Shared pet").font(.caption).foregroundStyle(KinTheme.secondary)
-                            }
-                            if let gender = pet.gender, gender != .unknown {
-                                Text(gender.title).font(.subheadline).foregroundStyle(KinTheme.secondary)
-                            }
-                            switch pet.age {
-                            case .unknown:
-                                EmptyView()
-                            case .exact(let birthday):
-                                Text("Birthday: \(birthday.formatted())").font(.subheadline)
-                            case .estimated(let lifeStage):
-                                Text("Estimated age: \(lifeStage.title)").font(.subheadline)
-                            }
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityElement(children: .combine)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        Image(systemName: "pencil")
-                            .font(.body.weight(.medium))
-                            .foregroundStyle(KinTheme.accent)
-                            .accessibilityHidden(true)
+            ForEach(store.pets(on: personID)) { pet in
+                rowLayout {
+                    NavigationLink {
+                        PetDetailView(store: store, personID: personID, petID: pet.id)
+                    } label: {
+                        PetSummary(pet: pet, shared: store.petMemberIDs(for: pet.id).count > 1)
+                            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Opens this pet’s details for editing.")
-                .accessibilityIdentifier("pet-profile-row-\(pet.id.uuidString)")
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("pet-profile-row-\(pet.id.uuidString)")
+
+                    ProfileRowEditAction(title: "Edit pet", label: Text("Edit pet \(pet.name)"),
+                                         hint: Text("Opens this pet’s editor.")) { edit(.edit(pet)) }
+                        .accessibilityIdentifier("pet-profile-edit-\(pet.id.uuidString)")
+                }.padding(.vertical, 3)
             }
             RelationshipProfileAction(title: "Add pet", systemImage: "plus") { edit(.add) }
                 .accessibilityIdentifier("add-pet")
         } header: {
             KinSectionHeading(text: "Pets")
         }
+    }
+}
+
+private struct PetSummary: View {
+    let pet: Pet
+    let shared: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var badgeAndDetails: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+    }
+
+    var body: some View {
+        badgeAndDetails {
+            PetBadge(preset: pet.species.preset)
+            VStack(alignment: .leading, spacing: 4) {
+                KinTitle(text: pet.name, size: 14)
+                Text(pet.species.title).font(.subheadline).foregroundStyle(KinTheme.secondary)
+                if shared {
+                    Text("Shared pet").font(.caption).foregroundStyle(KinTheme.secondary)
+                }
+                if let gender = pet.gender, gender != .unknown {
+                    Text(gender.title).font(.subheadline).foregroundStyle(KinTheme.secondary)
+                }
+                switch pet.age {
+                case .unknown:
+                    EmptyView()
+                case .exact(let birthday):
+                    Text("Birthday: \(birthday.formatted())").font(.subheadline)
+                case .estimated(let lifeStage):
+                    Text("Estimated age: \(lifeStage.title)").font(.subheadline)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// Browses the current saved pet, keyed by ID rather than copying a shared pet.
+private struct PetDetailView: View {
+    let store: KinStore
+    let personID: UUID
+    let petID: UUID
+    @State private var editor: PetEditorRoute?
+    @Environment(\.dismiss) private var dismiss
+
+    private var pet: Pet? { store.pets(on: personID).first { $0.id == petID } }
+
+    var body: some View {
+        Group {
+            if let pet {
+                let members = store.petMemberIDs(for: pet.id)
+                List {
+                    Section {
+                        PetSummary(pet: pet, shared: members.count > 1)
+                            .padding(.vertical, 8)
+                    }.listRowBackground(KinTheme.editableFormRow)
+                    if members.count > 1 {
+                        Section {
+                            ForEach(store.people.filter { members.contains($0.id) }
+                                .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }) { person in
+                                Text(verbatim: person.displayName)
+                            }
+                        } header: {
+                            KinSectionHeading(text: "Shared with")
+                        }.listRowBackground(KinTheme.editableFormRow)
+                    }
+                }
+                .listStyle(.insetGrouped)
+                .navigationTitle(pet.name)
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Edit") { editor = .edit(pet) }.accessibilityIdentifier("pet-detail-edit")
+                    }
+                }
+            } else {
+                ContentUnavailableView("Pet unavailable", systemImage: "pawprint")
+            }
+        }
+        .kinForm()
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $editor, onDismiss: { if pet == nil, store.isReady { dismiss() } }) { route in
+            NavigationStack { PetEditor(store: store, personID: personID, original: route.pet) }
+        }
+        .notebookAvailability(store)
     }
 }
 

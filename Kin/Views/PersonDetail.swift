@@ -77,7 +77,7 @@ struct PersonDetail: View {
                     }
                     RelationshipProfileAction(title: "Add parent", systemImage: "plus") { sheet = .parent }
                 } header: { KinSectionHeading(text: "Parents") }
-                PetProfileSection(pets: store.pets(on: person.id), memberCount: { store.petMemberIDs(for: $0).count }) { petSheet = $0 }
+                PetProfileSection(store: store, personID: person.id) { petSheet = $0 }
                 if !person.notes.isEmpty {
                     Section { Text(person.notes) } header: { KinSectionHeading(text: "Notes") }
                 }
@@ -192,11 +192,26 @@ struct RelationshipProfileAction: View {
 struct RelationshipEditAction: View {
     let personName: String
     let action: () -> Void
+
+    var body: some View {
+        ProfileRowEditAction(title: "Edit relationship",
+                             label: Text("Edit relationship with \(personName)"),
+                             hint: Text("Opens relationship details."), action: action)
+    }
+}
+
+/// A separate edit target alongside a profile row’s navigation link.
+struct ProfileRowEditAction: View {
+    let title: String
+    let label: Text
+    let hint: Text
+    let action: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         Group {
             if typeSize.isAccessibilitySize {
-                RelationshipProfileAction(title: "Edit relationship", systemImage: "pencil", action: action)
+                RelationshipProfileAction(title: title, systemImage: "pencil", action: action)
             } else {
                 Button(action: action) {
                     Image(systemName: "pencil").font(.body.weight(.medium))
@@ -206,8 +221,8 @@ struct RelationshipEditAction: View {
                 .foregroundStyle(KinTheme.accent)
             }
         }
-        .accessibilityLabel("Edit relationship with \(personName)")
-        .accessibilityHint("Opens relationship details.")
+        .accessibilityLabel(label)
+        .accessibilityHint(hint)
     }
 }
 enum AddRelationshipKind {
