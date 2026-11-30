@@ -162,6 +162,44 @@ final class DesignFlowTests: XCTestCase {
         capture("Kin Main list: child name emphasis and unknown pet age hidden")
     }
 
+    @MainActor func testSheetActionPaddingKeepsSaveAndImportReachable() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for large in [false, true] {
+            app.launchArguments = ["--kin-preview", "empty", "--kin-ui-synthetic-contact"]
+            if large {
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+            }
+            app.launch()
+            let add = app.buttons["Add person"]
+            XCTAssertTrue(add.waitForExistence(timeout: 10))
+            add.tap()
+            let bar = app.navigationBars["Add person"]
+            XCTAssertTrue(bar.waitForExistence(timeout: 5))
+            let cancel = bar.buttons["Cancel"], save = bar.buttons["Save"]
+            XCTAssertTrue(cancel.isHittable && save.isHittable)
+            XCTAssertFalse(cancel.frame.intersects(save.frame))
+            XCTAssertGreaterThanOrEqual(save.frame.width, 65)
+            capture(large ? "Add person toolbar - largest" : "Add person toolbar - standard")
+
+            app.buttons["Import from Contacts"].tap()
+            app.buttons["synthetic-contact-selection"].tap()
+            XCTAssertTrue(app.navigationBars["Contact birth information"].waitForExistence(timeout: 5))
+            let importButton = app.buttons["contact-import"], importCancel = app.buttons["contact-cancel"]
+            XCTAssertEqual(importButton.label, "Import and Save")
+            XCTAssertTrue(importButton.isHittable && importCancel.isHittable)
+            XCTAssertFalse(importButton.frame.intersects(importCancel.frame))
+            XCTAssertLessThanOrEqual(importButton.frame.maxX, app.frame.maxX)
+            capture(large ? "Contacts toolbar - largest" : "Contacts toolbar - standard")
+            importCancel.tap()
+            XCTAssertTrue(bar.waitForExistence(timeout: 5))
+            cancel.tap()
+            XCTAssertTrue(add.waitForExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
     @MainActor private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name

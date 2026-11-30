@@ -196,8 +196,11 @@ struct ConfirmationLabel: View {
     var fillsWidth = false
     @Environment(\.colorSchemeContrast) private var contrast
     var body: some View {
-        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(primary ? KinTheme.clayInk : KinTheme.text)
-            .padding(.horizontal, 10).padding(.vertical, fillsWidth ? 8 : 0)
+        Text(title).font((fillsWidth ? Font.subheadline : .body).weight(.semibold))
+            .foregroundStyle(primary ? KinTheme.clayInk : KinTheme.text)
+            // Match the native toolbar Cancel's 16-point inset and body-sized label.
+            // Full-width form actions keep their existing spacing.
+            .padding(.horizontal, fillsWidth ? 10 : 16).padding(.vertical, fillsWidth ? 8 : 0)
             .frame(minWidth: 44, maxWidth: fillsWidth ? .infinity : nil, minHeight: 44)
             .background {
                 Capsule().fill(primary ? AnyShapeStyle(KinTheme.clay) : AnyShapeStyle(KinTheme.panel))
