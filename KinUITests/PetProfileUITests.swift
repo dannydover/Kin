@@ -66,7 +66,7 @@ final class PetProfileUITests: XCTestCase {
         app.launchArguments = ["--kin-test-notebook", notebook]
         app.launch()
         openProfile(app)
-        tapVisible(app.buttons["Edit pet Biscuit"], in: app)
+        tapVisible(pet("Biscuit", in: app), in: app)
         let editBar = app.navigationBars["Edit pet"]
         XCTAssertTrue(editBar.waitForExistence(timeout: 5))
         app.buttons["pet-age-information"].tap()
@@ -76,7 +76,7 @@ final class PetProfileUITests: XCTestCase {
         reveal(biscuit, in: app)
         XCTAssertTrue(biscuit.label.contains("Puppy"))
 
-        tapVisible(app.buttons["Edit pet Biscuit"], in: app)
+        tapVisible(pet("Biscuit", in: app), in: app)
         XCTAssertTrue(editBar.waitForExistence(timeout: 5))
         app.buttons["pet-age-information"].tap()
         app.buttons["Elderly"].tap()
@@ -85,7 +85,7 @@ final class PetProfileUITests: XCTestCase {
         reveal(biscuit, in: app)
         XCTAssertTrue(biscuit.label.contains("Elderly"))
 
-        tapVisible(app.buttons["Edit pet Cloud"], in: app)
+        tapVisible(pet("Cloud", in: app), in: app)
         XCTAssertTrue(editBar.waitForExistence(timeout: 5))
         tapVisible(app.buttons["remove-pet"], in: app)
         let alert = app.alerts.firstMatch
@@ -133,7 +133,7 @@ final class PetProfileUITests: XCTestCase {
         reveal(comet, in: app)
         XCTAssertTrue(comet.label.contains("Horse"))
 
-        tapVisible(app.buttons["Edit pet Comet"], in: app)
+        tapVisible(pet("Comet", in: app), in: app)
         let editBar = app.navigationBars["Edit pet"]
         XCTAssertTrue(editBar.waitForExistence(timeout: 5))
         app.buttons["pet-species"].tap()

@@ -9,7 +9,8 @@ action users should see without mistaking it for the primary next step.
 | Primary next step in a form | `KinFormAction` | Review contact, Confirm and create contact |
 | Secondary command below form content | `KinFormAction(primary: false)` in its own action section | Find existing contacts, Clear allergies, Import from Contacts, Export to Contacts, Continue without importing photo |
 | Secondary button that must stay inside a grouped form | Same component with `inFormGroup: true` | Keep a button visibly styled when it intentionally stays in its group; never substitute a plain text row |
-| Profile or relationship action | `RelationshipProfileAction`; `ProfileRowEditAction` for a separate pencil beside a navigation link | Add child, Add pet, Edit relationship, Edit pet |
+| Profile or relationship action | `RelationshipProfileAction`; `ProfileRowEditAction` for a separate pencil beside a person navigation link | Add child, Add pet, Edit relationship |
+| Profile row that opens an editor directly | A single tappable row with a decorative `ProfileRowEditGlyph`; no duplicate edit target | Edit pet from a person’s Pets section |
 | Modal navigation-bar actions | `SheetEditActions` | Native glass Cancel; Kin confirmation for Save, Done, or Import |
 | Destructive command below form content | `KinFormAction(role: .destructive)` in its own action section | Remove relationship, Delete person, Remove pet, Remove photo, Delete all people |
 | Pet species badge | `PetBadge` | Use the brown gradient, rim, and avatar shadow on both Main list and profile pet rows. Read the adjacent species text, not the decorative icon. |

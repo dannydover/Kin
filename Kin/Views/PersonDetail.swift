@@ -203,6 +203,15 @@ struct RelationshipEditAction: View {
     }
 }
 
+/// The same pencil marks both separate edit targets and rows that edit directly.
+struct ProfileRowEditGlyph: View {
+    var body: some View {
+        Image(systemName: "pencil").font(.body.weight(.medium))
+            .frame(minWidth: 44, minHeight: 44)
+            .foregroundStyle(KinTheme.accent)
+    }
+}
+
 /// A separate edit target alongside a profile row’s navigation link.
 struct ProfileRowEditAction: View {
     let title: String
@@ -217,11 +226,9 @@ struct ProfileRowEditAction: View {
                 RelationshipProfileAction(title: title, systemImage: "pencil", action: action)
             } else {
                 Button(action: action) {
-                    Image(systemName: "pencil").font(.body.weight(.medium))
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                    ProfileRowEditGlyph().contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
-                .foregroundStyle(KinTheme.accent)
             }
         }
         .accessibilityLabel(label)

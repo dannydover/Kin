@@ -193,26 +193,14 @@ final class DesignFlowTests: XCTestCase {
             XCTAssertTrue(petRow.label.contains("Dog"))
             XCTAssertTrue(petRow.label.contains("Puppy"))
             capture(large ? "Profile pet badge - largest" : "Profile pet badge - standard")
+            XCTAssertGreaterThanOrEqual(petRow.frame.height, 44)
             petRow.tap()
-            let detail = app.navigationBars["Biscuit"]
-            XCTAssertTrue(detail.waitForExistence(timeout: 5))
-            XCTAssertFalse(app.navigationBars["Edit pet"].exists)
-            XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Puppy")).firstMatch.exists)
             let editor = app.navigationBars["Edit pet"]
-            detail.buttons["pet-detail-edit"].tap()
             XCTAssertTrue(editor.waitForExistence(timeout: 5))
+            XCTAssertFalse(app.navigationBars["Biscuit"].exists, "No intermediate pet details screen")
+            XCTAssertEqual(app.textFields["pet-name"].value as? String, "Biscuit")
             editor.buttons["Cancel"].tap()
-            XCTAssertTrue(detail.waitForExistence(timeout: 5))
-            detail.buttons[name].tap()
-            XCTAssertTrue(profile.waitForExistence(timeout: 5))
-
-            let pencil = app.buttons["Edit pet Biscuit"]
-            for _ in 0..<14 where !pencil.isHittable { app.swipeUp() }
-            XCTAssertTrue(pencil.isHittable)
-            pencil.tap()
-            XCTAssertTrue(editor.waitForExistence(timeout: 5))
-            editor.buttons["Cancel"].tap()
-            XCTAssertTrue(profile.waitForExistence(timeout: 5))
+            requireDismissal(editor, destination: profile.buttons["Edit"])
             app.terminate()
         }
     }

@@ -48,9 +48,11 @@ final class RelationshipActionTests: XCTestCase {
         parent.tap()
 
         // Visit the pet editor first so the same profile starts near its top.
-        let pencil = app.buttons["Edit pet Biscuit"]
-        reveal(pencil, in: app)
-        pencil.tap()
+        let petRow = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND label CONTAINS %@", "pet-profile-row-", "Biscuit"
+        )).firstMatch
+        reveal(petRow, in: app)
+        petRow.tap()
         let editor = app.navigationBars["Edit pet"]
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         let petAction = app.buttons["remove-pet"]
