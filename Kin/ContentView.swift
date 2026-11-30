@@ -319,8 +319,6 @@ struct FamilyIndexRow: View {
     private var petPreviews: some View {
         VStack(alignment: .leading, spacing: 8) {
             Rectangle().fill(KinTheme.divider).frame(height: 1)
-            Text("Pets").font(.caption2.weight(.semibold)).textCase(.uppercase)
-                .foregroundStyle(KinTheme.accent)
             LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 10) {
                 ForEach(person.pets.prefix(petPreviewLimit)) { pet in
                     HStack(alignment: .top, spacing: 8) {
