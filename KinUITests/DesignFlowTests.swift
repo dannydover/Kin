@@ -255,6 +255,39 @@ final class DesignFlowTests: XCTestCase {
         }
     }
 
+    @MainActor func testEditorSectionSpacingWithFootersAtBothTextSizes() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for large in [false, true] {
+            app.launchArguments = ["--kin-preview", "index-alignment", "-UIPreferredContentSizeCategoryName",
+                                   large ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL"]
+            app.launch()
+            let parent = app.staticTexts["Synthetic Index Parent"]
+            XCTAssertTrue(parent.waitForExistence(timeout: 10))
+            parent.tap()
+            let child = app.staticTexts["Synthetic Avery"]
+            for _ in 0..<10 where !child.isHittable { app.swipeUp() }
+            XCTAssertTrue(child.isHittable)
+            child.tap()
+            let detail = app.navigationBars["Synthetic Avery"]
+            XCTAssertTrue(detail.waitForExistence(timeout: 5))
+            detail.buttons["Edit"].tap()
+            let editor = app.navigationBars["Edit person"]
+            XCTAssertTrue(editor.waitForExistence(timeout: 5))
+            let connection = app.staticTexts["Your connection"]
+            let allergies = app.staticTexts["Allergies"]
+            for _ in 0..<18 where !allergies.isHittable { app.swipeUp() }
+            XCTAssertTrue(allergies.isHittable)
+            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "person-allergies-input").firstMatch.isHittable)
+            if !large { XCTAssertLessThan(connection.frame.minY, allergies.frame.minY) }
+            capture(large ? "Editor spacing - largest" : "Editor spacing - standard")
+            editor.buttons["Cancel"].tap()
+            XCTAssertTrue(detail.waitForExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
     @MainActor private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name

@@ -75,6 +75,7 @@ struct PersonEditor: View {
                 }
             }.listRowBackground(KinTheme.editableFormRow)
         }
+        .listSectionSpacing(.custom(KinTheme.editorSectionSpacing))
         .environment(\.calendar, CivilDate.pickerCalendar).environment(\.timeZone, CivilDate.pickerCalendar.timeZone)
         .kinForm().navigationTitle(isNew ? "Add person" : "Edit person").navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(KinTheme.background, for: .navigationBar)
