@@ -23,7 +23,7 @@ struct PersonEditor: View {
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var photoGeneration = UUID()
     @State private var photoLoading = false
-    @State private var confirmDraftPhotoRemoval = false
+    @State private var confirmPhotoRemoval = false
     @State private var removalWarning = false
     @State private var error: String?
     init(store: KinStore, person: Person? = nil, relationship: NewRelationship? = nil, onSaved: (() -> Void)? = nil, onPersonSaved: ((UUID) -> Void)? = nil) {
@@ -62,7 +62,10 @@ struct PersonEditor: View {
         !isNew && store.people.first(where: { $0.id == draft.id })?.recordedAllergies != nil
     }
     private var photoAllowed: Bool { AgeRules(calendar: .current).allowsPhoto(birthday, on: Date()) }
-    private var needsRemoval: Bool { ageInputValid && original?.photo != nil && original?.birthday != birthday && !photoAllowed }
+    private var hasSavedPhoto: Bool {
+        !isNew && store.people.first(where: { $0.id == draft.id })?.photo != nil
+    }
+    private var needsRemoval: Bool { ageInputValid && hasSavedPhoto && original?.birthday != birthday && !photoAllowed }
     var body: some View {
         Form {
             if isNew { contactsSection }
@@ -72,13 +75,14 @@ struct PersonEditor: View {
                 ageSection
                 photoSection
             }.listRowBackground(KinTheme.editableFormRow)
-            if photoAllowed && draft.photo != nil {
+            if hasSavedPhoto || (photoAllowed && draft.photo != nil) {
                 Section {
                     KinFormAction(title: "Remove photo", role: .destructive) {
-                        confirmDraftPhotoRemoval = true
+                        confirmPhotoRemoval = true
                     }
                 } footer: {
-                    Text("The photo is removed when you save.")
+                    Text(hasSavedPhoto ? "Removes the saved photo without saving other edits."
+                                       : "Clears the selected photo from this edit.")
                 }
             }
             if showsAllergyEditor {
@@ -100,14 +104,14 @@ struct PersonEditor: View {
             SheetEditActions(cancel: { dismiss() }, confirm: { save() },
                              confirmDisabled: photoLoading || didSave || !ageInputValid)
         }
-        .alert("Remove photo?", isPresented: $confirmDraftPhotoRemoval) {
-            Button("Remove photo", role: .destructive, action: stagePhotoRemoval)
+        .alert("Remove photo?", isPresented: $confirmPhotoRemoval) {
+            Button("Remove photo", role: .destructive, action: removePhoto)
                 .accessibilityIdentifier("confirm-remove-person-photo")
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text(original?.photo == nil
-                 ? "The selected photo won’t be added to this person."
-                 : "The saved photo stays in Kin until you tap Save.")
+            Text(hasSavedPhoto
+                 ? "This removes the saved photo now. It won’t save your other edits."
+                 : "The selected photo won’t be added to this person.")
         }
         .alert("Remove the existing photo?", isPresented: $removalWarning) {
             Button("Remove photo and save", role: .destructive) { save(confirmed: true) }.kinDestructiveText()
@@ -267,11 +271,18 @@ struct PersonEditor: View {
         }
     }
 
-    private func stagePhotoRemoval() {
-        photoGeneration = UUID()
-        pickedPhoto = nil
-        photoLoading = false
-        draft.photo = nil
+    private func removePhoto() {
+        do {
+            if !isNew {
+                draft.revision = try store.removePhoto(for: draft.id, expectedRevision: draft.revision)
+            }
+            photoGeneration = UUID()
+            pickedPhoto = nil
+            photoLoading = false
+            draft.photo = nil
+        } catch {
+            self.error = UserFacingError.message(error)
+        }
     }
 
     private func loadPhoto(_ item: PhotosPickerItem?) {

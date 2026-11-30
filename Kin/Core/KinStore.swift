@@ -465,14 +465,24 @@ enum NewRelationship: Equatable {
         return saved.revision + 1
     }
 
-    private func writePersonHeader(_ profile: Person) throws {
+    /// Remove only the saved photo, without committing fields in the editor draft.
+    func removePhoto(for personID: UUID, expectedRevision: Int) throws -> Int {
+        let saved = try person(personID)
+        guard saved.revision == expectedRevision else { throw KinError.staleEdit }
+        guard saved.photo != nil else { return saved.revision }
+        try transaction { try writePersonHeader(saved, clearingPhoto: true) }
+        return saved.revision + 1
+    }
+
+    private func writePersonHeader(_ profile: Person, clearingPhoto: Bool = false) throws {
         guard let object = try record(profile.id, "PersonRecord") else { throw KinError.missingPerson }
         guard profile.revision < Int.max - 1 else { throw KinError.invalidData }
         var header = profile
         header.revision += 1
         header.photo = nil
-        // The photo's external binary value and relationships stay unchanged.
         try encode(header, id: profile.id, into: object)
+        // Leave the external photo unchanged unless it was explicitly removed.
+        if clearingPhoto { object.setValue(nil, forKey: "photo") }
     }
 
     private static let stateID = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))

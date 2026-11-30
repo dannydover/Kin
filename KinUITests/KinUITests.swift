@@ -811,7 +811,7 @@ final class KinUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Change photo"].exists)
         capture(app, "Visible Cancel preserves saved photo and age after relaunch")
     }
-    @MainActor func testPhotoDraftRemovalCancelsAndNoPhotoImportRemainsReachable() {
+    @MainActor func testPhotoRemovalCancelKeepsSavedPhotoAndNoPhotoImportRemainsReachable() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture",
@@ -828,15 +828,10 @@ final class KinUITests: XCTestCase {
         remove.tap()
         let alert = app.alerts["Remove photo?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
-        XCTAssertTrue(alert.staticTexts["The saved photo stays in Kin until you tap Save."].exists)
+        XCTAssertTrue(alert.staticTexts["This removes the saved photo now. It won’t save your other edits."].exists)
         alert.buttons["Cancel"].tap()
         requireDismissal(alert, destination: remove)
         XCTAssertTrue(app.buttons["Change photo"].exists, "Cancel in the alert keeps the draft photo")
-        remove.tap()
-        let confirm = alert.buttons.matching(identifier: "confirm-remove-person-photo").firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        confirm.tap()
-        XCTAssertTrue(app.buttons["Add photo"].exists)
         let editor = app.navigationBars["Edit person"]
         editor.buttons["Cancel"].tap()
         XCTAssertTrue(edit.waitForExistence(timeout: 5))
@@ -865,7 +860,7 @@ final class KinUITests: XCTestCase {
         XCTAssertFalse(remove.exists, "Saving the photo-free import removes the previous photo")
     }
 
-    @MainActor func testConfirmAndSaveRemovesPhotoAtLargestText() {
+    @MainActor func testConfirmRemovesSavedPhotoWithoutSavingOtherEditsAtLargestText() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "estimated-contact-photo",
@@ -876,6 +871,10 @@ final class KinUITests: XCTestCase {
         openEstimatedAdultFixture(app, name: person)
         let edit = app.navigationBars[person].buttons["Edit"]
         edit.tap()
+        let lastName = app.textFields["Last name (optional)"]
+        reveal(lastName, in: app, requireHittable: true)
+        lastName.tap()
+        lastName.typeText("Discarded")
         let remove = app.buttons["Remove photo"]
         reveal(remove, in: app, requireHittable: true)
         XCTAssertTrue(remove.isHittable)
@@ -886,8 +885,9 @@ final class KinUITests: XCTestCase {
         confirm.tap()
         let editor = app.navigationBars["Edit person"]
         requireDismissal(alert, destination: editor.buttons["Save"])
-        editor.buttons["Save"].tap()
+        editor.buttons["Cancel"].tap()
         requireDismissal(editor, destination: edit)
+        XCTAssertTrue(app.navigationBars[person].exists, "Other draft edits were not saved")
         edit.tap()
         let addPhoto = app.buttons["Add photo"]
         reveal(addPhoto, in: app, requireHittable: true)

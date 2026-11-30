@@ -28,6 +28,30 @@ struct SavedPhotoFixtureTests {
         #expect(try store.person(token) == saved)
     }
 
+    @Test("Immediate photo removal persists without writing other fields")
+    func removesOnlyPhoto() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let token = UUID()
+        let today = CivilDate(year: 2026, month: 11, day: 3)
+        let store = try KinStore(storeURL: directory.appendingPathComponent("remove-photo.sqlite"))
+        defer { try? store.close() }
+        try SyntheticNotebookFixture.seed("estimated-contact-photo", token: token, store: store, today: today)
+        let saved = try store.person(token)
+        #expect(saved.photo != nil)
+        var updated = saved
+        updated.photo = nil
+        updated.revision += 1
+        #expect(try store.removePhoto(for: token, expectedRevision: saved.revision) == updated.revision)
+        #expect(try store.person(token) == updated)
+        #expect(throws: KinError.staleEdit) {
+            try store.removePhoto(for: token, expectedRevision: saved.revision)
+        }
+        try store.close(); try store.resume()
+        #expect(try store.person(token) == updated)
+        #expect(try store.removePhoto(for: token, expectedRevision: updated.revision) == updated.revision)
+    }
+
     @Test("An existing unrelated notebook is never overwritten")
     func refusesExistingNotebook() throws {
         let store = try KinStore(inMemory: true); defer { try? store.close() }
