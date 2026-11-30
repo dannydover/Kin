@@ -845,8 +845,9 @@ final class KinUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(withoutPhoto.frame.height, 44)
         capture(app, "Standalone existing-person import without photo")
         withoutPhoto.tap()
-        XCTAssertTrue(editor.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.textFields["First name (optional)"].value as? String, "Synthetic No Birthday")
+        requireDismissal(app.navigationBars["Contact birth information"], destination: editor.buttons["Save"])
+        // After the sheet dismisses, the editor may restore a point below the
+        // name field. Verify the imported name on the saved profile instead.
         editor.buttons["Save"].tap()
         XCTAssertTrue(app.navigationBars["Synthetic No Birthday"].waitForExistence(timeout: 5))
         app.navigationBars.buttons["Edit"].tap()
