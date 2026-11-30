@@ -7,6 +7,23 @@ struct PetFamilyCandidate: Identifiable, Equatable {
 }
 
 extension KinStore {
+    /// Keep household members available for manual selection, plus every direct
+    /// parent, child, and current partner (including children in another branch).
+    /// Never walk the wider family tree or use names/categories as links.
+    func petSharingChoices(for personID: UUID, families: [PetFamilyCandidate]) -> [Person] {
+        var ids: Set<UUID> = [personID]
+        for family in families { ids.formUnion(family.members) }
+        for link in parentLinks {
+            if link.parentID == personID { ids.insert(link.childID) }
+            if link.childID == personID { ids.insert(link.parentID) }
+        }
+        for link in partnerLinks where link.status == .current &&
+            (link.firstID == personID || link.secondID == personID) {
+            ids.insert(link.other(than: personID))
+        }
+        return people.filter { ids.contains($0.id) }
+    }
+
     /// Only direct relationships are suggestions; the accepted membership
     /// snapshot is explicit and never recalculated when the graph changes.
     func petFamilies(for personID: UUID) -> [PetFamilyCandidate] {

@@ -16,6 +16,7 @@ enum KinTheme {
     }
     static let helperText = Color(uiColor: helperInk)
     static let accent = Color("KinAccent")
+    static let destructive = Color(uiColor: .systemRed)
     static let sage = Color("KinSage")
     static let border = Color("KinBorder")
     static let editableFormRow = surface
@@ -167,7 +168,7 @@ struct ErrorMessage: ViewModifier {
 extension View {
     func kinError(_ message: Binding<String?>) -> some View { modifier(ErrorMessage(message: message)) }
     func kinDestructiveText() -> some View {
-        foregroundStyle(Color(uiColor: .systemRed)).tint(Color(uiColor: .systemRed))
+        foregroundStyle(KinTheme.destructive).tint(KinTheme.destructive)
     }
     func kinAvatarShadow(size: CGFloat) -> some View {
         shadow(color: .black.opacity(0.45), radius: size * 0.043, x: 0, y: size * 0.038)
@@ -203,10 +204,11 @@ struct ConfirmationLabel: View {
     let title: String
     var primary = true
     var fillsWidth = false
+    var destructive = false
     @Environment(\.colorSchemeContrast) private var contrast
     var body: some View {
         Text(title).font((fillsWidth ? Font.subheadline : .body).weight(.semibold))
-            .foregroundStyle(primary ? KinTheme.clayInk : KinTheme.text)
+            .foregroundStyle(destructive ? KinTheme.destructive : primary ? KinTheme.clayInk : KinTheme.text)
             // Match the native toolbar Cancel's 16-point inset and body-sized label.
             // Full-width form actions keep their existing spacing.
             .padding(.horizontal, fillsWidth ? 10 : 16).padding(.vertical, fillsWidth ? 8 : 0)
@@ -231,6 +233,7 @@ struct KinFormAction: View {
     var primary = true
     var isDisabled = false
     var inFormGroup = false
+    var role: ButtonRole?
     let action: () -> Void
 
     var body: some View {
@@ -239,8 +242,9 @@ struct KinFormAction: View {
     }
 
     private var control: some View {
-        Button(action: action) {
-            ConfirmationLabel(title: title, primary: primary, fillsWidth: true)
+        Button(role: role, action: action) {
+            ConfirmationLabel(title: title, primary: primary && role != .destructive,
+                              fillsWidth: true, destructive: role == .destructive)
                 .multilineTextAlignment(.center)
                 .contentShape(Capsule())
         }

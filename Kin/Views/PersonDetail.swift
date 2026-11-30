@@ -419,11 +419,17 @@ struct RelationshipEditor: View {
                 relationshipPickers(child: parent != nil, parentage: $parentage, status: $status)
                 if isNew {
                     Text("Tap \(FeatureReference.save) to add this relationship.").font(.footnote)
-                } else {
-                    Button("Remove relationship", role: .destructive) { removing = true }.kinDestructiveText()
-                    Text("Removes only this relationship. Both people and their details stay.").font(.footnote)
                 }
             }.listRowBackground(KinTheme.editableFormRow)
+            if !isNew {
+                Section {
+                    KinFormAction(title: "Remove relationship", role: .destructive) { removing = true }
+                } footer: {
+                    Text("Removes only this relationship. Both people and their details stay.")
+                        .foregroundStyle(KinTheme.helperText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }.kinForm().navigationTitle(isNew ? "Add relationship" : "Edit relationship")
             .toolbar {
                 SheetEditActions(cancel: { dismiss() }, confirm: { save() }, confirmDisabled: saved)

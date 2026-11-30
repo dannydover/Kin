@@ -316,6 +316,7 @@ struct PetEditor: View {
         original.map { store.petMemberIDs(for: $0.id).count > 1 } ?? false
     }
     private var families: [PetFamilyCandidate] { store.petFamilies(for: personID) }
+    private var sharingChoices: [Person] { store.petSharingChoices(for: personID, families: families) }
     private var ownerName: String { store.people.first(where: { $0.id == personID })?.displayName ?? "This person" }
     private var members: [Person] { store.people.filter { memberIDs.contains($0.id) } }
     private var membershipLabel: String {
@@ -325,7 +326,8 @@ struct PetEditor: View {
     }
 
     @ViewBuilder private var ownership: some View {
-        if store.people.count > 1 {
+        let choices = sharingChoices
+        if choices.count > 1 || memberIDs != [personID] {
             Menu {
                 Button { chooseMembers([personID]) } label: {
                     Label(ownerName, systemImage: memberIDs == [personID] ? "checkmark" : "person")
@@ -351,10 +353,12 @@ struct PetEditor: View {
                         .font(.footnote).foregroundStyle(KinTheme.secondary)
                 }
             }
-            NavigationLink("Edit who shares this pet") {
-                PetSharingPeople(people: store.people, selection: Binding(
-                    get: { memberIDs }, set: { chooseMembers($0) }))
-            }.accessibilityIdentifier("pet-edit-sharing")
+            if choices.count > 1 {
+                NavigationLink("Edit who shares this pet") {
+                    PetSharingPeople(people: choices, selection: Binding(
+                        get: { memberIDs }, set: { chooseMembers($0) }))
+                }.accessibilityIdentifier("pet-edit-sharing")
+            }
         }
     }
 
@@ -419,7 +423,10 @@ private struct PetSharingPeople: View {
                     .accessibilityIdentifier("pet-shares-with-" + person.id.uuidString)
                 }
             } footer: {
-                Text("Choose who should see this pet on their profile. Changes aren’t saved until you tap Save in the pet editor.")
+                Text("Choose from this person’s family relationships. Changes aren’t saved until you tap Save in the pet editor.")
+                if !selection.isSubset(of: Set(people.map(\.id))) {
+                    Text("Existing sharing outside these relationships stays unchanged here.")
+                }
             }
         }
         .kinForm()

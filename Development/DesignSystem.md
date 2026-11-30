@@ -11,7 +11,7 @@ action users should see without mistaking it for the primary next step.
 | Secondary action within a grouped form | Same component with `inFormGroup: true` | Keep the current group’s surface instead of breaking the card around the button |
 | Profile or relationship action | `RelationshipProfileAction`; `ProfileRowEditAction` for a separate pencil beside a navigation link | Add child, Add pet, Edit relationship, Edit pet |
 | Modal navigation-bar actions | `SheetEditActions` | Native glass Cancel; Kin confirmation for Save, Done, or Import |
-| Destructive action | Native `Button(role: .destructive)` with `.kinDestructiveText()` where needed | Delete all people, Remove relationship. Keep a separate confirmation for irreversible actions. |
+| Destructive action below form fields | `KinFormAction(role: .destructive)` in a separate section with explanatory footer | Remove relationship; keep a native destructive confirmation for irreversible actions. |
 | Pet species badge | `PetBadge` | Use the brown gradient, rim, and avatar shadow on both Main list and profile pet rows. Read the adjacent species text, not the decorative icon. |
 | Link in explanatory text | Native SwiftUI `Text` with a link attribute, tint, and underline | Settings in Contacts permission help |
 

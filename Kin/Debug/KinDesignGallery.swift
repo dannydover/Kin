@@ -41,8 +41,7 @@ struct KinDesignGallery: View {
                     KinSectionHeading(text: "Pet badges")
                 }
                 Section {
-                    Button("Remove relationship", role: .destructive) { showDestructiveAlert = true }
-                        .kinDestructiveText()
+                    KinFormAction(title: "Remove relationship", role: .destructive) { showDestructiveAlert = true }
                 } header: {
                     KinSectionHeading(text: "Destructive actions")
                 }

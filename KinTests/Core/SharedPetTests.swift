@@ -95,6 +95,35 @@ import Testing
         #expect(Set(options.map(\.id)).count == 2)
     }
 
+    @Test("Only direct family or household links appear in the manual chooser; saved sharing is preserved")
+    func manualChoices() throws {
+        let store = try KinStore(inMemory: true)
+        let person = Person(firstName: "Synthetic Person", lastName: "Test")
+        let parent = Person(firstName: "Synthetic Parent")
+        let sibling = Person(firstName: "Synthetic Sibling")
+        let current = Person(firstName: "Synthetic Current Partner")
+        let former = Person(firstName: "Synthetic Former Partner")
+        let otherParent = Person(firstName: "Synthetic Other Parent")
+        let child = Person(firstName: "Synthetic Child")
+        let unrelated = Person(firstName: "Synthetic Unrelated", lastName: "Test", connections: [.family])
+        for record in [person, parent, sibling, current, former, otherParent, child, unrelated] {
+            try store.savePerson(record)
+        }
+        try store.saveParentLink(ParentLink(parentID: parent.id, childID: person.id))
+        try store.saveParentLink(ParentLink(parentID: parent.id, childID: sibling.id))
+        try store.savePartnerLink(PartnerLink(firstID: person.id, secondID: current.id, status: .current))
+        try store.savePartnerLink(PartnerLink(firstID: person.id, secondID: former.id, status: .former))
+        try store.saveParentLink(ParentLink(parentID: person.id, childID: child.id))
+        try store.saveParentLink(ParentLink(parentID: otherParent.id, childID: child.id))
+        let choices = store.petSharingChoices(for: person.id, families: store.petFamilies(for: person.id))
+        #expect(Set(choices.map(\.id)) == [person.id, parent.id, sibling.id, current.id, child.id])
+
+        let dog = Pet(name: "Biscuit", species: .dog)
+        try store.savePet(dog, on: person.id, members: [person.id, former.id])
+        _ = store.petSharingChoices(for: person.id, families: store.petFamilies(for: person.id))
+        #expect(store.petMemberIDs(for: dog.id) == [person.id, former.id])
+    }
+
     @Test("A failed ownership move preserves both profiles and rejects nonexistent members")
     func atomicMove() throws {
         let store = try KinStore(inMemory: true, saveContext: { context in

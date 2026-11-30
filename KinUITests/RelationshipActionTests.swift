@@ -3,6 +3,52 @@ import XCTest
 /// In-memory synthetic profiles only; never opens saved phone data or Contacts.
 final class RelationshipActionTests: XCTestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
+    @MainActor func testRemoveRelationshipIsASeparateActionAndKeepsConfirmation() {
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for large in [false, true] {
+            app.launchArguments = ["--kin-preview", "relationship-actions", "-UIPreferredContentSizeCategoryName",
+                                   large ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL"]
+            app.launch()
+            let source = app.staticTexts["Synthetic Source"]
+            XCTAssertTrue(source.waitForExistence(timeout: 10))
+            source.tap()
+            let pencil = app.buttons["Edit relationship with Synthetic Casey Example"]
+            reveal(pencil, in: app)
+            pencil.tap()
+            let editor = app.navigationBars["Edit relationship"]
+            XCTAssertTrue(editor.waitForExistence(timeout: 5))
+            let action = app.buttons["Remove relationship"]
+            reveal(action, in: app)
+            XCTAssertGreaterThanOrEqual(action.frame.height, 44)
+            let explanation = app.staticTexts["Removes only this relationship. Both people and their details stay."]
+            reveal(explanation, in: app)
+            XCTAssertGreaterThanOrEqual(explanation.frame.minY, action.frame.maxY)
+            XCTAssertTrue(action.isHittable)
+            capture(large ? "Remove relationship - largest text" : "Remove relationship - standard text", in: app)
+            action.tap()
+            let alert = app.alerts["Remove relationship?"]
+            XCTAssertTrue(alert.waitForExistence(timeout: 5))
+            alert.buttons["Cancel"].tap()
+            XCTAssertTrue(editor.waitForExistence(timeout: 5))
+            editor.buttons["Cancel"].tap()
+            XCTAssertTrue(pencil.waitForExistence(timeout: 5))
+            app.terminate()
+        }
+    }
+
+    @MainActor private func reveal(_ control: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<14 where !control.isHittable { app.swipeUp() }
+        XCTAssertTrue(control.isHittable)
+    }
+
+    @MainActor private func capture(_ name: String, in app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     @MainActor func testRelationshipActionsAtStandardSize() throws { try verify(large: false) }
     @MainActor func testRelationshipActionsAtLargestSize() throws { try verify(large: true) }
 

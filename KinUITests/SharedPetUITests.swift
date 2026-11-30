@@ -35,13 +35,17 @@ final class SharedPetUITests: XCTestCase {
         editMembers.tap()
         let shareBar = app.navigationBars["Who shares this pet?"]
         XCTAssertTrue(shareBar.waitForExistence(timeout: 5))
-        let partner = app.switches["Synthetic Partner"]
-        XCTAssertEqual(partner.value as? String, "0")
-        partner.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
-        XCTAssertEqual(partner.value as? String, "1")
+        XCTAssertFalse(app.switches["Synthetic Partner"].exists, "A parent’s partner without a direct or household link is not offered")
+        XCTAssertTrue(app.switches[parentName].exists)
+        let sibling = app.switches["Synthetic Riley"]
+        XCTAssertEqual(sibling.value as? String, "1")
+        sibling.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        XCTAssertEqual(sibling.value as? String, "0")
+        sibling.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        XCTAssertEqual(sibling.value as? String, "1")
         shareBar.buttons["Add pet"].tap()
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
-        XCTAssertTrue(members.label.contains("Synthetic Partner"), members.label)
+        XCTAssertTrue(members.label.contains("Synthetic Riley"), members.label)
 
         let name = app.textFields["pet-name"]
         name.tap()
