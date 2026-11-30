@@ -4,7 +4,6 @@ struct ContactExportView: View {
     let store: KinStore
     let personID: UUID
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var requesting = false
     @State private var started = false
@@ -53,9 +52,7 @@ struct ContactExportView: View {
             if started && !access {
                 Section {
                     Text("Allow Kin to access Contacts in Settings, then try again.")
-                    Button("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    }
+                    OpenKinContactSettings()
                 }
             }
             Section {
@@ -70,6 +67,24 @@ struct ContactExportView: View {
                 }
             }
         }
+    }
+}
+
+private struct OpenKinContactSettings: View {
+    private var appName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Kin"
+    }
+
+    var body: some View {
+        Button("Open Settings") {
+            guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+            UIApplication.shared.open(url)
+        }
+        .accessibilityIdentifier("contact-export-open-settings")
+        .accessibilityHint("Opens Settings so you can manage Contacts access.")
+        Text("If Settings opens at its main screen, go to Apps → \(appName) → Contacts.")
+            .font(.footnote)
+            .foregroundStyle(KinTheme.secondary)
     }
 }
 
@@ -98,6 +113,7 @@ private struct ContactExportPersonReview: View {
     let store: KinStore
     let contacts: ContactExportStore
     @Binding var result: String?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var fields: Set<ContactExportField> = [.firstName, .lastName]
     @State private var nameQuery = ""
     @State private var matches: [ContactExportDestination] = []
@@ -113,10 +129,19 @@ private struct ContactExportPersonReview: View {
     private var selected: Set<ContactExportField> { fields.intersection(values.available) }
 
     var body: some View {
-        if let plan {
-            preview(plan)
-        } else {
-            selection
+        Group {
+            if let plan {
+                preview(plan)
+            } else {
+                selection
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Limited-to-limited access changes can still change the search results.
+            if phase == .active, plan == nil, searched {
+                matches = []; searched = false
+                if contacts.hasAccess { search() }
+            }
         }
     }
 
@@ -157,8 +182,9 @@ private struct ContactExportPersonReview: View {
             Section {
                 Text("Choose the exact contact to update. Kin never matches people by name alone.")
                 if contacts.isLimited {
-                    Text("Only contacts shared with Kin are searchable. To see more, change Contacts access for Kin in Settings.")
+                    Text("Only contacts shared with Kin are searchable. To see more, open Settings and tap Contacts.")
                         .foregroundStyle(KinTheme.secondary)
+                    OpenKinContactSettings()
                 }
                 TextField("Contact name", text: $nameQuery)
                     .onChange(of: nameQuery) { matches = []; searched = false }
