@@ -113,7 +113,7 @@ struct ContactExportView: View {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
                 }
-                Button("Review selected people") {
+                Button {
                     requesting = true
                     Task { @MainActor in
                         defer { requesting = false }
@@ -123,7 +123,15 @@ struct ContactExportView: View {
                         pending = orderedPeople.map(\.id).filter { selected.contains($0) }
                         reviewing = !pending.isEmpty
                     }
-                }.disabled(requesting || selected.isEmpty)
+                } label: {
+                    ConfirmationLabel(title: "Review selected people", fillsWidth: true)
+                        .multilineTextAlignment(.center)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .opacity(requesting || selected.isEmpty ? 0.45 : 1)
+                .disabled(requesting || selected.isEmpty)
+                .listRowBackground(Color.clear)
             }
         }
     }
