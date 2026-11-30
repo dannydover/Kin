@@ -281,8 +281,8 @@ struct FamilyIndexRow: View {
                     KinTitle(text: person.displayName)
                         .foregroundStyle(KinTheme.text)
                         .background(KinTheme.surface)
-                    if !partners.isEmpty {
-                        Text((partners.count == 1 ? "Partner · " : "Partners · ") + partners.map(\.displayName).joined(separator: ", "))
+                    if let partnerSummary {
+                        Text(verbatim: partnerSummary)
                             .font(.subheadline).foregroundStyle(KinTheme.secondary)
                     } else if children.isEmpty {
                         Text("No children added yet").font(.subheadline).foregroundStyle(KinTheme.secondary)
