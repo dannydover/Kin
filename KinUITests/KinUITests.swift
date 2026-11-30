@@ -874,9 +874,15 @@ final class KinUITests: XCTestCase {
         let lastName = app.textFields["Last name (optional)"]
         reveal(lastName, in: app, requireHittable: true)
         lastName.tap()
-        lastName.typeText("Discarded")
+        lastName.typeText("Discarded\n")
         let remove = app.buttons["Remove photo"]
-        reveal(remove, in: app, requireHittable: true)
+        // Short drags above the keyboard avoid skipping Photo after the
+        // expanding Notes field, especially at the largest text size.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.48))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.32))
+        for _ in 0..<22 where !remove.isHittable {
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
         XCTAssertTrue(remove.isHittable)
         remove.tap()
         let alert = app.alerts["Remove photo?"]
