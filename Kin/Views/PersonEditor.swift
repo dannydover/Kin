@@ -61,19 +61,33 @@ struct PersonEditor: View {
     private var needsRemoval: Bool { ageInputValid && original?.photo != nil && original?.birthday != birthday && !photoAllowed }
     var body: some View {
         Form {
+            if isNew { contactsSection }
             Group {
-                if isNew { contactsSection }
                 ChildParentsReview(relationship: relationship, people: store.people)
                 nameSection
                 ageSection
                 photoSection
-                if !isNew { contactsSection }
+            }.listRowBackground(KinTheme.editableFormRow)
+            if photoAllowed && draft.photo != nil {
+                Section {
+                    KinFormAction(title: "Remove photo", role: .destructive) {
+                        photoGeneration = UUID()
+                        pickedPhoto = nil
+                        photoLoading = false
+                        draft.photo = nil
+                    }
+                } footer: {
+                    Text("The photo is removed when you save.")
+                }
+            }
+            if !isNew { contactsSection }
+            Group {
                 notesSection
                 connectionSection
-                if showsAllergyEditor {
-                    ChildAllergyField(allergies: $draft.allergies)
-                }
             }.listRowBackground(KinTheme.editableFormRow)
+            if showsAllergyEditor {
+                ChildAllergyField(allergies: $draft.allergies)
+            }
         }
         .listSectionSpacing(.custom(KinTheme.editorSectionSpacing))
         .environment(\.calendar, CivilDate.pickerCalendar).environment(\.timeZone, CivilDate.pickerCalendar.timeZone)
@@ -145,9 +159,9 @@ struct PersonEditor: View {
     }
     private var contactsSection: some View {
         Section {
-            Button("Import from Contacts") { pendingContact = nil; pickingContact = true }
+            KinFormAction(title: "Import from Contacts", primary: false) { pendingContact = nil; pickingContact = true }
             if !isNew {
-                Button("Export to Contacts") { exportingContact = true }
+                KinFormAction(title: "Export to Contacts", primary: false) { exportingContact = true }
             }
         } header: {
             if !isNew { KinSectionHeading(text: "Import & Export") }
@@ -224,7 +238,6 @@ struct PersonEditor: View {
                 InitialAvatar(first: draft.firstName ?? "?", last: draft.lastName ?? "", photo: draft.photo, gender: draft.gender, size: 64)
                 PhotosPicker(selection: $pickedPhoto, matching: .images) { Label(title, systemImage: "photo") }
                 if photoLoading { ProgressView("Loading photo") }
-                if draft.photo != nil { Button("Remove photo", role: .destructive) { photoGeneration = UUID(); pickedPhoto = nil; photoLoading = false; draft.photo = nil }.kinDestructiveText() }
             } else {
                 Text(needsRemoval ? "You’ll need to remove the saved photo before saving this age." : "Photos are only available when we can be sure this person is at least 18. For an estimate, even the youngest possible age must be 18 or older.")
             }
@@ -367,19 +380,29 @@ private func isChildEntry(_ relationship: NewRelationship?) -> Bool {
 
 private struct ChildAllergyField: View {
     @Binding var allergies: String?
+    private var hasAllergies: Bool { !(allergies ?? "").isEmpty }
+
     var body: some View {
         Section {
             TextField("Allergies (optional)", text: Binding(get: { allergies ?? "" }, set: { allergies = $0 }), axis: .vertical)
                 .lineLimit(2...5)
                 .accessibilityIdentifier("person-allergies-input")
-            if let allergies, !allergies.isEmpty {
-                Button("Clear allergies") { self.allergies = nil }
-                    .accessibilityIdentifier("clear-person-allergies")
-            }
         } header: {
             KinSectionHeading(text: "Allergies")
         } footer: {
-            Text("A blank field means no allergy information was entered.")
+            if !hasAllergies {
+                Text("A blank field means no allergy information was entered.")
+            }
+        }
+        .listRowBackground(KinTheme.editableFormRow)
+
+        if hasAllergies {
+            Section {
+                KinFormAction(title: "Clear allergies", primary: false) { allergies = nil }
+                    .accessibilityIdentifier("clear-person-allergies")
+            } footer: {
+                Text("Clears this field when you save.")
+            }
         }
     }
 }
@@ -584,10 +607,13 @@ private struct ContactBirthInformationView: View {
                             .accessibilityIdentifier("contact-photo-preview-empty")
                     }
                 }
-                Section {
-                    Button(isNew ? "Import and Save without photo" : "Continue without importing photo") { confirmImport(withoutPhoto: true) }.disabled(!valid)
-                } footer: { Text(isNew ? "Save the reviewed details without keeping a Contacts photo." : "Copy the name and use the reviewed birth information. A missing or incomplete birthday keeps your current information unless you change it here. Remove the photo already on this screen without keeping the Contacts photo.") }
             }.listRowBackground(KinTheme.editableFormRow)
+            Section {
+                KinFormAction(title: isNew ? "Import and Save without photo" : "Continue without importing photo",
+                              primary: false, isDisabled: !valid) { confirmImport(withoutPhoto: true) }
+            } footer: {
+                Text(isNew ? "Save the reviewed details without keeping a Contacts photo." : "Copy the name and use the reviewed birth information. A missing or incomplete birthday keeps your current information unless you change it here. Remove the photo already on this screen without keeping the Contacts photo.")
+            }
         }
         .environment(\.calendar, CivilDate.pickerCalendar).environment(\.timeZone, CivilDate.pickerCalendar.timeZone)
         .onAppear { refreshPhoto() }

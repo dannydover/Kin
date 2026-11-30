@@ -255,6 +255,33 @@ final class DesignFlowTests: XCTestCase {
         }
     }
 
+    @MainActor func testNewContactCanSaveWithStandaloneNoPhotoButtonAtLargestText() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-preview", "empty", "--kin-ui-synthetic-contact-with-photo",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        defer { app.terminate() }
+        let add = app.buttons["Add person"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        add.tap()
+        let importAction = app.buttons["Import from Contacts"]
+        XCTAssertTrue(importAction.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Export to Contacts"].exists)
+        XCTAssertGreaterThanOrEqual(importAction.frame.height, 44)
+        importAction.tap()
+        let fixture = app.buttons["synthetic-contact-with-photo-selection"]
+        XCTAssertTrue(fixture.waitForExistence(timeout: 5))
+        fixture.tap()
+        let action = app.buttons["Import and Save without photo"]
+        for _ in 0..<14 where !action.isHittable { app.swipeUp() }
+        XCTAssertTrue(action.isHittable)
+        XCTAssertGreaterThanOrEqual(action.frame.height, 44)
+        capture("Save without photo - largest text")
+        action.tap()
+        XCTAssertTrue(app.navigationBars["Synthetic No Birthday"].waitForExistence(timeout: 10))
+    }
+
     @MainActor func testEditorSectionSpacingWithFootersAtBothTextSizes() {
         continueAfterFailure = false
         let app = XCUIApplication()

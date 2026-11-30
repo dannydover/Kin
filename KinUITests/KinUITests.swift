@@ -811,6 +811,49 @@ final class KinUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Change photo"].exists)
         capture(app, "Visible Cancel preserves saved photo and age after relaunch")
     }
+    @MainActor func testPhotoDraftRemovalCancelsAndNoPhotoImportRemainsReachable() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture",
+                               "estimated-contact-photo", "--kin-ui-synthetic-contact-with-photo"]
+        app.launch()
+        defer { app.terminate() }
+        openEstimatedAdultFixture(app, name: "Synthetic Existing Draft")
+        let edit = app.navigationBars.buttons["Edit"]
+        edit.tap()
+        let remove = app.buttons["Remove photo"]
+        reveal(remove, in: app, requireHittable: true)
+        XCTAssertGreaterThanOrEqual(remove.frame.height, 44)
+        capture(app, "Standalone remove photo")
+        remove.tap()
+        XCTAssertTrue(app.buttons["Add photo"].exists)
+        let editor = app.navigationBars["Edit person"]
+        editor.buttons["Cancel"].tap()
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        edit.tap()
+        reveal(remove, in: app, requireHittable: true)
+        XCTAssertTrue(app.buttons["Change photo"].exists, "Cancel leaves the stored photo intact")
+
+        let importAction = app.buttons["Import from Contacts"]
+        reveal(importAction, in: app, requireHittable: true)
+        importAction.tap()
+        let sample = app.buttons["synthetic-contact-with-photo-selection"]
+        XCTAssertTrue(sample.waitForExistence(timeout: 5))
+        sample.tap()
+        let withoutPhoto = app.buttons["Continue without importing photo"]
+        reveal(withoutPhoto, in: app, requireHittable: true)
+        XCTAssertGreaterThanOrEqual(withoutPhoto.frame.height, 44)
+        capture(app, "Standalone existing-person import without photo")
+        withoutPhoto.tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["First name (optional)"].value as? String, "Synthetic No Birthday")
+        editor.buttons["Save"].tap()
+        XCTAssertTrue(app.navigationBars["Synthetic No Birthday"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["Edit"].tap()
+        reveal(app.buttons["Add photo"], in: app, requireHittable: true)
+        XCTAssertFalse(remove.exists, "Saving the photo-free import removes the previous photo")
+    }
+
     private enum MissingBirthdayScenario {
         case reviewCancel, unknownCancel, realPhotoSave
     }
