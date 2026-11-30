@@ -62,26 +62,17 @@ struct PersonEditor: View {
     var body: some View {
         Form {
             Group {
-                Section {
-                    Button("Import from Contacts") { pendingContact = nil; pickingContact = true }
-                    if original != nil {
-                        Button("Export to Contacts") { exportingContact = true }
-                    }
-                } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Choose a contact to copy their name and birthday. Kin only imports their photo when we can be sure they’re at least 18.")
-                        if original != nil { Text("Export uses this person’s saved details. Save any edits first if you want to export them.") }
-                    }
-                }
+                if isNew { contactsSection }
                 ChildParentsReview(relationship: relationship, people: store.people)
                 nameSection
                 ageSection
                 photoSection
+                if !isNew { contactsSection }
+                notesSection
                 connectionSection
                 if showsAllergyEditor {
                     ChildAllergyField(allergies: $draft.allergies)
                 }
-                Section { TextField("The little things to remember", text: $draft.notes, axis: .vertical).lineLimit(4...10) } header: { KinSectionHeading(text: "Notes") }
             }.listRowBackground(KinTheme.editableFormRow)
         }
         .environment(\.calendar, CivilDate.pickerCalendar).environment(\.timeZone, CivilDate.pickerCalendar.timeZone)
@@ -151,6 +142,21 @@ struct PersonEditor: View {
         .onDisappear { photoGeneration = UUID(); photoLoading = false }
         .kinError($error).notebookAvailability(store)
     }
+    private var contactsSection: some View {
+        Section {
+            Button("Import from Contacts") { pendingContact = nil; pickingContact = true }
+            if !isNew {
+                Button("Export to Contacts") { exportingContact = true }
+            }
+        } header: {
+            if !isNew { KinSectionHeading(text: "Import & Export") }
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Choose a contact to copy their name and birthday. Kin only imports their photo when we can be sure they’re at least 18.")
+                if !isNew { Text("Export uses this person’s saved details. Save any edits first if you want to export them.") }
+            }
+        }
+    }
     private var nameSection: some View {
         Section {
             TextField("First name (optional)", text: Binding(get: { draft.firstName ?? "" }, set: { name in
@@ -165,6 +171,13 @@ struct PersonEditor: View {
             GenderChoice(value: draft.gender) { gender in genderDefault.choose(gender); draft.gender = gender }
         } header: { KinSectionHeading(text: "Name") } footer: {
             if isNew { Text("Names and gender are optional. A name-based gender suggestion can always be changed.") }
+        }
+    }
+    private var notesSection: some View {
+        Section {
+            TextField("The little things to remember", text: $draft.notes, axis: .vertical).lineLimit(4...10)
+        } header: {
+            KinSectionHeading(text: "Notes")
         }
     }
     private var connectionSection: some View {

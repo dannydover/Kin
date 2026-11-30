@@ -36,8 +36,10 @@ final class ContactExportUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 10))
         func openExport() throws {
             try tap(app.navigationBars.buttons["Edit"], in: app)
+            let export = app.buttons["Export to Contacts"]
+            for _ in 0..<6 where !export.isHittable { app.swipeUp() }
             XCTAssertTrue(app.buttons["Import from Contacts"].exists)
-            try tap(app.buttons["Export to Contacts"], in: app)
+            try tap(export, in: app)
             try tap(app.buttons["Review contact"], in: app)
         }
 
@@ -66,6 +68,62 @@ final class ContactExportUITests: XCTestCase {
         #else
         throw XCTSkip("Native Contacts writes require an isolated synthetic-only simulator.")
         #endif
+    }
+
+    @MainActor func testSavedEditorGroupsContactsBelowPhotoAtBothTextSizes() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for large in [false, true] {
+            app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "named-friend"]
+            if large {
+                app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+            }
+            app.launch()
+            try tap(app.staticTexts["Synthetic Named"], in: app)
+            try tap(app.navigationBars.buttons["Edit"], in: app)
+            let photo = app.staticTexts["Photo"]
+            let heading = app.staticTexts["Import & Export"]
+            var sawPhoto = false
+            var sawHeading = false
+            for _ in 0..<12 {
+                if photo.isHittable { sawPhoto = true }
+                if heading.isHittable {
+                    XCTAssertTrue(sawPhoto, "The Contacts group should follow Photo")
+                    sawHeading = true
+                    break
+                }
+                app.swipeUp()
+            }
+            XCTAssertTrue(sawHeading)
+            let importButton = app.buttons["Import from Contacts"]
+            let exportButton = app.buttons["Export to Contacts"]
+            for _ in 0..<4 where !exportButton.isHittable { app.swipeUp() }
+            XCTAssertTrue(importButton.exists)
+            XCTAssertTrue(exportButton.isHittable)
+            XCTAssertLessThan(importButton.frame.minY, exportButton.frame.minY)
+            try tap(exportButton, in: app)
+            let export = app.navigationBars["Export to Contacts"]
+            XCTAssertTrue(export.waitForExistence(timeout: 5))
+            export.buttons["Cancel"].tap()
+            XCTAssertTrue(app.navigationBars["Edit person"].waitForExistence(timeout: 5))
+
+            let notes = app.staticTexts["Notes"]
+            let connection = app.staticTexts["Your connection"]
+            var sawNotes = false
+            var sawConnection = false
+            for _ in 0..<14 {
+                if notes.isHittable { sawNotes = true }
+                if connection.isHittable {
+                    XCTAssertTrue(sawNotes, "Notes should be encountered before Your connection")
+                    sawConnection = true
+                    break
+                }
+                app.swipeUp()
+            }
+            XCTAssertTrue(sawConnection)
+            app.terminate()
+        }
     }
 
     @MainActor func testFindExistingContactsActionIsDistinctAndSearches() throws {
