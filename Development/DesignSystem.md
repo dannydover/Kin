@@ -7,13 +7,29 @@ action users should see without mistaking it for the primary next step.
 | Intent | Use | Examples |
 | --- | --- | --- |
 | Primary next step in a form | `KinFormAction` | Review contact, Confirm and create contact |
-| Secondary action in a form | `KinFormAction(primary: false)` | Find existing contacts, Back to fields |
-| Secondary action within a grouped form | Same component with `inFormGroup: true` | Keep the current group’s surface instead of breaking the card around the button |
+| Secondary command below form content | `KinFormAction(primary: false)` in its own action section | Find existing contacts, Clear allergies, Import from Contacts, Export to Contacts, Continue without importing photo |
+| Secondary button that must stay inside a grouped form | Same component with `inFormGroup: true` | Keep a button visibly styled when it intentionally stays in its group; never substitute a plain text row |
 | Profile or relationship action | `RelationshipProfileAction`; `ProfileRowEditAction` for a separate pencil beside a navigation link | Add child, Add pet, Edit relationship, Edit pet |
 | Modal navigation-bar actions | `SheetEditActions` | Native glass Cancel; Kin confirmation for Save, Done, or Import |
-| Destructive action below form fields | `KinFormAction(role: .destructive)` in a separate section with explanatory footer | Remove relationship; keep a native destructive confirmation for irreversible actions. |
+| Destructive command below form content | `KinFormAction(role: .destructive)` in its own action section | Remove relationship, Delete person, Remove pet, Remove photo, Delete all people |
 | Pet species badge | `PetBadge` | Use the brown gradient, rim, and avatar shadow on both Main list and profile pet rows. Read the adjacent species text, not the decorative icon. |
 | Link in explanatory text | Native SwiftUI `Text` with a link attribute, tint, and underline | Settings in Contacts permission help |
+
+### Keep commands distinct from fields
+
+- Use a full-width Kin button in a separate action section, outside the
+  surrounding field group’s row background. Use form rows for values, native
+  pickers, and navigation. For ordinary commands and alternate save paths, use
+  the secondary button so the primary action remains obvious.
+- Put short helper text under a specific action or the small group of actions
+  it describes. Say whether it changes the draft or commits immediately.
+  Clear allergies and Remove photo only take effect when the person is saved;
+  don’t introduce a confirmation dialog for a draft-only change.
+- Use the destructive button for removing or deleting an item. Keep native
+  confirmation and Cancel for immediate irreversible actions. Put the scope
+  and warning *before* a bulk-delete button, then confirm separately.
+- Check long labels wrap, disabled actions stay disabled, and the full button
+  remains reachable at both standard and largest accessibility text sizes.
 
 `KinFormAction`, `SheetEditActions`, and the shared label and palette are in
 [`Kin/Views/Theme.swift`](../Kin/Views/Theme.swift). Use `KinTheme` and its named
