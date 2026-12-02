@@ -267,11 +267,23 @@ struct SheetEditActions: ToolbarContent {
     var body: some ToolbarContent {
         if let cancel {
             ToolbarItem(placement: .cancellationAction) {
-                // Keep the native navigation-bar glass, like the system Back control.
-                Button("Cancel", action: cancel)
-                    .tint(KinTheme.text)
-                    .accessibilityIdentifier(cancelIdentifier ?? "Cancel")
-            }.sharedBackgroundVisibility(.visible)
+                // Size the native glass to the label, independent of the
+                // system toolbar button style's compressed visual bounds.
+                Button(action: cancel) {
+                    Text("Cancel")
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .foregroundStyle(KinTheme.text)
+                        .padding(.horizontal, 12)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .glassEffect(.regular.interactive())
+                        // Hold the whole capsule at its natural width, like Save.
+                        .fixedSize(horizontal: true, vertical: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(cancelIdentifier ?? "Cancel")
+            }.sharedBackgroundVisibility(.hidden)
         }
         if let confirm {
             ToolbarItem(placement: .confirmationAction) {

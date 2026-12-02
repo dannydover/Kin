@@ -23,7 +23,9 @@ final class RelationshipActionTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(action.frame.height, 44)
             let explanation = app.staticTexts["Removes only this relationship. Both people and their details stay."]
             reveal(explanation, in: app)
-            XCTAssertGreaterThanOrEqual(explanation.frame.minY, action.frame.maxY)
+            // XCTest can calculate the same shared edge two ways. Allow
+            // only floating-point noise, not visible overlap.
+            XCTAssertGreaterThanOrEqual(explanation.frame.minY + 0.000001, action.frame.maxY)
             XCTAssertTrue(action.isHittable)
             capture(large ? "Remove relationship - largest text" : "Remove relationship - standard text", in: app)
             action.tap()

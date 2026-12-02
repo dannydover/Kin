@@ -278,9 +278,14 @@ final class DesignFlowTests: XCTestCase {
             app.launchArguments = ["--kin-preview", "index-alignment", "-UIPreferredContentSizeCategoryName",
                                    large ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL"]
             app.launch()
-            let parent = app.staticTexts["Synthetic Index Parent"]
-            XCTAssertTrue(parent.waitForExistence(timeout: 10))
-            parent.tap()
+            // Open the same real child editor via All people. This test
+            // checks editor section spacing, not the index/profile row layout.
+            let mainMenu = app.buttons["people-menu"]
+            XCTAssertTrue(mainMenu.waitForExistence(timeout: 10))
+            mainMenu.tap()
+            let allPeople = app.buttons["All people"]
+            XCTAssertTrue(allPeople.isHittable)
+            allPeople.tap()
             let child = app.staticTexts["Synthetic Avery"]
             for _ in 0..<10 where !child.isHittable { app.swipeUp() }
             XCTAssertTrue(child.isHittable)
