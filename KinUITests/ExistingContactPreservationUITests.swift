@@ -127,12 +127,20 @@ final class ExistingContactPreservationUITests: XCTestCase {
             if index == 0 {
                 app.buttons["contact-cancel"].tap()
                 requireDismissal(app.navigationBars["Contact birth information"], destination: app.navigationBars["Edit person"].buttons["Cancel"])
-                XCTAssertEqual(app.textFields["First name (optional)"].value as? String,originals[index])
+                let name = app.textFields["First name (optional)"]
+                for _ in 0..<12 where !name.isHittable { app.swipeDown() }
+                _ = try XCTUnwrap(name.isHittable ? name : nil, "Scroll back to the preserved name.")
+                XCTAssertEqual(name.value as? String, originals[index])
                 try select(fixtures[index])
                 let noPhoto = app.buttons["Continue without importing photo"]; reveal(noPhoto,in: app); noPhoto.tap()
             } else { app.buttons["contact-import"].tap() }
             XCTAssertTrue(app.navigationBars["Edit person"].waitForExistence(timeout: 5))
-            let kept = app.buttons["birth-information"]; reveal(kept,in: app); XCTAssertTrue(kept.label.contains(kinds[index]))
+            requireDismissal(app.navigationBars["Contact birth information"], destination: app.navigationBars["Edit person"].buttons["Cancel"])
+            let kept = app.buttons["birth-information"]
+            for _ in 0..<12 where !kept.exists { app.swipeDown() }
+            reveal(kept, in: app)
+            _ = try XCTUnwrap(kept.isHittable ? kept : nil, "Reveal the retained birthday after the import review closes.")
+            XCTAssertTrue(kept.label.contains(kinds[index]))
             app.navigationBars["Edit person"].buttons["Save"].tap()
             XCTAssertTrue(app.navigationBars[fixtures[index]].waitForExistence(timeout: 5))
             XCTAssertTrue(app.buttons[identities[index]].exists)

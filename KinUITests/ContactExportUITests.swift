@@ -154,7 +154,11 @@ final class ContactExportUITests: XCTestCase {
         XCTAssertFalse(find.isEnabled)
         name.typeText("Kin Fixture No Match " + UUID().uuidString.prefix(8))
         XCTAssertTrue(find.isEnabled)
-        try tap(find, in: app)
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.exists, "Verify the search action with the software keyboard open")
+        XCTAssertTrue(find.isHittable, "Find must be tappable without dismissing the keyboard")
+        XCTAssertLessThanOrEqual(find.frame.maxY, keyboard.frame.minY)
+        find.tap()
         let empty = app.staticTexts["No accessible contacts match that search."]
         for _ in 0..<3 where !empty.isHittable { app.swipeUp() }
         XCTAssertTrue(empty.isHittable)

@@ -216,8 +216,13 @@ final class NextVersionUITests: XCTestCase {
         XCTAssertTrue(cancel.frame.contains(word))
         XCTAssertFalse(cancel.frame.intersects(save.frame))
         XCTAssertTrue(cancel.isHittable && save.isHittable)
-        cancel.tap()
+        // Check a real tap near the edge after scrolling, not just the center
+        // that already worked when the native control was undersized.
+        let edge = cancel.frame.midY + (large ? -20.0 : 20.0)
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: cancel.frame.midX, dy: edge)).tap()
         XCTAssertTrue(app.navigationBars[personName].waitForExistence(timeout: 5))
+        XCTAssertFalse(bar.exists)
     }
 
     @MainActor func testFeatureReferencesReadAsOneSentenceAtStandardText() { verifyFeatureReferences(large: false) }
@@ -234,16 +239,18 @@ final class NextVersionUITests: XCTestCase {
         XCTAssertTrue(addChild.isHittable)
         addChild.tap()
         let guidance = app.staticTexts["linked-person-guidance"]
+        for _ in 0..<12 {
+            if guidance.exists && guidance.isHittable && guidance.frame.minY >= app.navigationBars["Add child"].frame.maxY && guidance.frame.maxY < app.frame.maxY - 32 { break }
+            let scrollStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5,dy: 0.68))
+            let scrollEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5,dy: 0.50))
+            scrollStart.press(forDuration: 0.05, thenDragTo: scrollEnd)
+        }
+        XCTAssertTrue(guidance.isHittable)
+        XCTAssertLessThanOrEqual(guidance.frame.maxY,app.frame.maxY - 32)
         XCTAssertTrue(guidance.waitForExistence(timeout: 5))
         let expected = "After saving, find them in All people or in linked profiles. Turn on Show on main list to also include them on the Main list."
         XCTAssertEqual(guidance.label,expected,"Styled references must keep one plain accessibility reading order")
         XCTAssertFalse(guidance.label.contains("**")); XCTAssertFalse(guidance.label.contains("<b>"))
-        for _ in 0..<12 {
-            if guidance.isHittable && guidance.frame.minY >= app.navigationBars["Add child"].frame.maxY && guidance.frame.maxY < app.frame.maxY - 32 { break }
-            app.swipeUp()
-        }
-        XCTAssertTrue(guidance.isHittable)
-        XCTAssertLessThanOrEqual(guidance.frame.maxY,app.frame.maxY - 32)
         capture(app,large ? "Semibold feature references largest - synthetic" : "Semibold feature references standard - synthetic")
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.navigationBars["Synthetic Source"].waitForExistence(timeout: 5))

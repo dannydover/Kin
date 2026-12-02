@@ -14,23 +14,25 @@ struct ContactExportView: View {
     private var person: Person? { store.people.first { $0.id == personID } }
 
     var body: some View {
-        Form {
-            if let result {
-                Section {
-                    Text(verbatim: result)
-                } header: { KinSectionHeading(text: "Export result") }
-            } else if let person {
-                if started && access {
-                    ContactExportPersonReview(person: person, personLabel: person.displayName,
-                                              store: store, contacts: contacts, result: $result)
-                } else {
-                    introduction(for: person)
-                }
+        Group {
+            if let person, result == nil, started && access {
+                ContactExportPersonReview(person: person, personLabel: person.displayName,
+                                          store: store, contacts: contacts, result: $result)
             } else {
-                Text("This person is no longer in your notebook.")
+                Form {
+                    if let result {
+                        Section {
+                            Text(verbatim: result)
+                        } header: { KinSectionHeading(text: "Export result") }
+                    } else if let person {
+                        introduction(for: person)
+                    } else {
+                        Text("This person is no longer in your notebook.")
+                    }
+                }
+                .kinForm()
             }
         }
-        .kinForm()
         .navigationTitle("Export to Contacts").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if result != nil { SheetEditActions(confirmTitle: "Done", confirm: { dismiss() }) }
@@ -126,11 +128,20 @@ private struct ContactExportPersonReview: View {
     }
 
     var body: some View {
-        Group {
+        Form {
             if let plan {
                 preview(plan)
             } else {
                 selection
+            }
+        }
+        .kinForm()
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if searchingContactName && plan == nil {
+                searchAction(inForm: false)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 8)
+                    .background(KinTheme.background)
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -140,6 +151,11 @@ private struct ContactExportPersonReview: View {
                 if contacts.hasAccess { search() }
             }
         }
+    }
+
+    private func searchAction(inForm: Bool) -> some View {
+        KinFormAction(title: "Find existing contacts", primary: false, isDisabled: !canSearch,
+                      inFormGroup: inForm, action: findContacts)
     }
 
     private var selection: some View {
@@ -186,9 +202,9 @@ private struct ContactExportPersonReview: View {
                     .onChange(of: nameQuery) { matches = []; searched = false }
                     .submitLabel(.search)
                     .onSubmit(findContacts)
-                KinFormAction(title: "Find existing contacts", primary: false, isDisabled: !canSearch,
-                                    inFormGroup: true, action: findContacts)
-                    .listRowSeparator(.hidden)
+                if !searchingContactName {
+                    searchAction(inForm: true).listRowSeparator(.hidden)
+                }
                 if searched && matches.isEmpty { Text("No accessible contacts match that search.") }
                 ForEach(matches) { match in
                     let ambiguous = matches.filter { $0.distinguishingLabel == match.distinguishingLabel }.count > 1

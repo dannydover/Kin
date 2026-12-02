@@ -587,7 +587,7 @@ final class KinUITests: XCTestCase {
             let policy: XCUIElement
             if #available(iOS 27, *) { policy = app.links["about-privacy-policy"] }
             else { policy = app.buttons["about-privacy-policy"] }
-            let developer = app.staticTexts["Made by an indie developer"]
+            let developer = app.staticTexts["Made by an indie developer, coded by AIs"]
             let top = app.navigationBars["About Kin"].frame.maxY + 4
             let bottom = app.frame.maxY - 20
             for _ in 0..<12 {
@@ -956,6 +956,14 @@ final class KinUITests: XCTestCase {
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"),object: app.buttons["Save"])
         XCTAssertEqual(XCTWaiter.wait(for: [ready],timeout: 10),.completed); app.buttons["Save"].tap()
         app.navigationBars.buttons["Edit"].tap()
+        func expectEditorName(_ expected: String) throws {
+            let name = app.textFields["First name (optional)"]
+            // The Contacts action sits below Photo. Lazy form rows can go
+            // out of the accessibility tree when that action is on screen.
+            for _ in 0..<12 where !name.isHittable { app.swipeDown() }
+            _ = try XCTUnwrap(name.isHittable ? name : nil, "Scroll back to the person name in the editor.")
+            XCTAssertEqual(name.value as? String, expected)
+        }
         func selectSample() throws {
             let editor = app.navigationBars["Edit person"]
             guard requireTestState(app, "Contacts import editor ready", {
@@ -963,11 +971,11 @@ final class KinUITests: XCTestCase {
                     && !app.navigationBars["Photos"].exists
                     && !app.navigationBars["Contact birth information"].exists
             }) else { return }
+            try expectEditorName("Synthetic Existing Draft")
             let importButton = app.buttons["Import from Contacts"]
             reveal(importButton, in: app, requireHittable: true)
-            guard requireTestState(app, "Contacts import draft and button ready", {
+            guard requireTestState(app, "Contacts import button ready", {
                 importButton.isHittable
-                    && app.textFields["First name (optional)"].value as? String == "Synthetic Existing Draft"
             }) else { return }
             importButton.tap()
             if scenario == .unknownCancel {
@@ -997,7 +1005,7 @@ final class KinUITests: XCTestCase {
             XCTAssertTrue(app.buttons["Unknown"].exists); app.buttons["Unknown"].tap()
             app.buttons["contact-cancel"].tap()
             requireDismissal(app.navigationBars["Contact birth information"], destination: app.navigationBars["Edit person"].buttons["Cancel"])
-            XCTAssertEqual(app.textFields["First name (optional)"].value as? String,"Synthetic Existing Draft")
+            try expectEditorName("Synthetic Existing Draft")
         }
         if scenario == .reviewCancel { return }
         if scenario == .unknownCancel {
@@ -1009,7 +1017,7 @@ final class KinUITests: XCTestCase {
             reveal(app.buttons["Continue without importing photo"],in: app)
             app.buttons["Continue without importing photo"].tap()
             requireDismissal(app.navigationBars["Contact birth information"], destination: app.navigationBars["Edit person"].buttons["Cancel"])
-            XCTAssertEqual(app.textFields["First name (optional)"].value as? String,"Synthetic No Birthday")
+            try expectEditorName("Synthetic No Birthday")
             let unknownBirth = editorBirthInformation(app, expected: "Birth information, Unknown")
             unknownBirth.tap(); app.buttons["Estimated age"].tap()
             XCTAssertTrue(app.navigationBars["Age in years"].waitForExistence(timeout: 5))
@@ -1421,7 +1429,10 @@ final class KinUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: targetFrame.midX,dy: targetFrame.midY)).tap()
     }
     @MainActor private func chooseExistingPerson(_ app: XCUIApplication,name: String) {
-        app.buttons["Link an existing person"].tap()
+        let link = app.buttons["Link an existing person"]
+        reveal(link, in: app, requireHittable: true)
+        XCTAssertTrue(link.isHittable)
+        link.tap()
         XCTAssertTrue(app.navigationBars["Choose a person"].waitForExistence(timeout: 5))
         let choice = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@","existing-person-",name)).firstMatch
         reveal(choice,in: app,requireHittable: true); choice.tap()
