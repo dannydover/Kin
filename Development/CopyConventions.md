@@ -22,7 +22,7 @@ Nonvisual accessibility hints use the same clear names and context without raw
 formatting markers. Plain-string errors may use ordinary explanatory wording
 when they do not need to name a specific feature.
 
-Canonical references include People and All people (screens), Show on main list
+Canonical references include Main list and All people (screens), Show on main list
 (setting), Friend/Family/Colleague (optional categories), and exact action names
 such as Save, Cancel, Import, Import and Save, and Clear search and filters.
 

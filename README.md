@@ -3,6 +3,9 @@
 Kin is a local notebook for remembering your people: names, ages, relationships,
 and the little details worth keeping.
 
+For contributors and coding assistants, start with [AGENTS.md](AGENTS.md) and the
+[cross-agent contributor guide](Development/ContributorHandoff.md).
+
 ## Requirements
 
 This checkout contains the family notebook implementation, its shared Xcode
@@ -17,7 +20,7 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
   Optional connection labels are independent of the explicit Show on main list choice.
   Direct additions start listed; relationship-based additions start unlisted. All people,
   available from the navigation menu, provides searchable recovery for unlisted
-  entries and disconnected profiles. People is the default menu view; About
+  entries and disconnected profiles. Main list is the default menu view; About
   is available in the same menu.
 - Explicit parent links (biological, adoptive, step, unspecified) and mutual partner
   links (current, former, unknown), with reuse of existing people or atomic create/link.

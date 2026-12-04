@@ -1,16 +1,35 @@
 # Kin contributor instructions
 
-- For UI changes, read [Kin’s design guide](Development/DesignSystem.md) first.
-- Reuse the existing Kin component for the same kind of action. If no existing
-  style fits, show Danny the proposed variant and get approval before adding it.
-  Don’t add one-off colors, padding, borders, or control styles at call sites.
-- A form command should look like a button, not another input or text row.
-  Use a standalone, full-width `KinFormAction` below its related fields:
-  secondary for alternatives, draft resets, and Contacts actions; destructive
-  for deletion and removal. Keep its explanation next to it, and put the
-  warning before any bulk-delete action. Keep native pickers and navigation
-  rows for selecting a value or navigating.
-- Preserve system behavior and roles, including destructive confirmations,
-  keyboard interaction, and VoiceOver. Check changed controls at standard and
-  largest accessibility text sizes. If a shared component changes, update its
-  gallery example and check its existing callers rather than restyling one screen.
+This is the shared source of truth for coding agents. Claude Code loads it
+through the root `CLAUDE.md`. Keep project rules here rather than maintaining a
+second copy or relying on a previous chat.
+
+- Start from the current reviewed `main` or the owner's named branch. Check
+  status first, preserve existing edits, and keep each change scoped to the
+  agreed issue. An open issue is not approval to implement it. When switching
+  agents, resume the same PR and record scope, decisions, exact commit, test
+  results and the next step there.
+- Read [Working on Kin with any coding agent](Development/ContributorHandoff.md) for the code
+  map and verification commands. For UI work, read the
+  [design guide](Development/DesignSystem.md) and
+  [copy conventions](Development/CopyConventions.md) first.
+- Reuse the shared Kin component for the same kind of action. No one-off
+  button colors, padding, borders, or styles at call sites. If no component
+  fits, show the owner the proposed variant before introducing it.
+- Form commands should look like buttons. Use a full-width `KinFormAction`
+  below its related fields: secondary for alternatives, draft resets, and
+  Contacts actions; destructive for deletion or removal. Keep explanations
+  adjacent and put warnings before bulk-delete actions. Keep native pickers
+  and navigation rows for value selection and navigation.
+- Preserve native roles, destructive confirmation, keyboard, VoiceOver, and
+  Cancel behavior. Check affected UI at standard and largest accessibility
+  sizes. When changing a shared component, update its Design Gallery example
+  and check representative callers.
+- Use synthetic data only. Keep notebook/Contacts data, signing materials,
+  real screenshots, archives, logs, and local assistant settings out of Git.
+  Do not change existing storage/identity, permissions, or privacy promises as
+  part of unrelated work.
+- Local checks, merges, installs, TestFlight, production upload, App Review,
+  and publication are separate steps. Do not infer approval from a checklist,
+  repository access, prior release, or instructions for another assistant.
+  Follow the [release protocol](Development/ReleaseProtocol.md).

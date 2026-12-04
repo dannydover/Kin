@@ -25,7 +25,8 @@ APPROVED_FONT = {
 }
 FONT_LICENSE = 'Kin/DesignResources/LibreBaskerville-LICENSE.txt'
 APPROVED_PLISTS = {'Development/Kin-Info.plist', 'Development/KinDev-Info.plist'}
-ROOT_FILES = {'.gitignore', 'LICENSE', 'README.md', 'SECURITY.md', 'Package.swift', 'AGENTS.md'}
+ROOT_FILES = {'.gitignore', 'LICENSE', 'README.md', 'SECURITY.md', 'Package.swift', 'AGENTS.md', 'CLAUDE.md',
+              '.github/pull_request_template.md'}
 TEXT_SUFFIXES = {'.entitlements', '.swift', '.json', '.svg', '.py', '.sh', '.pbxproj', '.xcscheme', '.xcworkspacedata', '.xcprivacy', '.md', '.yml'}
 PREFIXES = ('Development/', 'Kin/', 'KinTests/', 'KinUITests/', 'Kin.xcodeproj/', 'scripts/', '.github/workflows/')
 BLOCKED_PARTS = {'xcuserdata', '__pycache__', '.build', 'DerivedData', 'evidence', '.swiftpm'}

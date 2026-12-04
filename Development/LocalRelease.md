@@ -10,8 +10,8 @@ not establish that intermittent simulator or Friend behavior was fixed.
 1. Freeze and review the candidate. After approved merge, check out the exact
    `main` commit, confirm `git status --porcelain` is empty and record `git rev-parse
    HEAD`, the source tree, Xcode version and build, installed SDK/runtime,
-   scheme, version and build. Confirm build availability in App Store Connect;
-   build 7 was only provisional. Do not override the checked-in version locally.
+   scheme, version and build. Confirm the proposed build number in App Store Connect. Do not override the
+   checked-in version locally.
 2. On an isolated, fresh simulator with synthetic fixtures, run the full iOS
    unit/integration and UI suites for the relevant schemes using Xcode's Test
    action or the commands in the README. Record the selected tests, completed
@@ -67,8 +67,8 @@ not establish that intermittent simulator or Friend behavior was fixed.
    cannot be checked, report availability as unverified.
 
    Install the available Kin Dev build via TestFlight and complete
-   [Kin Dev manual QA](QA-NextRelease.md), including the required Friend-on,
-   save and relaunch persistence check. Document the result against the exact
+   the candidate-specific numbered Kin Dev QA plan. Include persistence and
+   regression checks where relevant. Document the result against the exact
    build. Dev QA does not establish production Release signing, existing-data
    upgrade or the final production binary's behavior.
 6. For production, separately archive the reviewed exact-main Release source,
@@ -88,7 +88,9 @@ The retired hosted signing workflows must be absent from merged main before any
 later decision to delete their GitHub environment or secrets. This document does
 not authorize deleting them or change the required GitHub branch protections.
 
-## Kin 2.0 launch checklist
+## Historical Kin 2.0 launch checklist
+
+For reference only. Do not reuse these checkboxes as current release instructions.
 
 - [x] **VoiceOver QA.** The owner reported passing the common-task pass using
   VoiceOver alone on iPhone. Simulator tests also verify that the family-card

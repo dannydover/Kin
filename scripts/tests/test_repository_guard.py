@@ -42,6 +42,12 @@ class RepositoryGuardTests(unittest.TestCase):
             self.assertEqual(guard.inspect(name, Path(name).read_bytes()), [])
             self.assertTrue(guard.inspect(name, Path(name).read_bytes() + b'changed'))
 
+    def test_shared_agent_instructions_do_not_allow_local_settings(self):
+        self.assertEqual(guard.inspect("CLAUDE.md", b"@AGENTS.md\n"), [])
+        self.assertEqual(guard.inspect(".github/pull_request_template.md", b"## Verification"), [])
+        for name in ("CLAUDE.local.md", ".claude/settings.json", ".claude/settings.local.json", ".github/private-notes.md"):
+            self.assertTrue(guard.inspect(name, b"{}"))
+
     def test_source_and_empty_team_are_allowed(self):
         self.assertEqual(guard.inspect('Kin/Core/Example.swift', b'let id = UUID()'), [])
         self.assertEqual(guard.inspect('Kin.xcodeproj/project.pbxproj',

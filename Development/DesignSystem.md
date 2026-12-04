@@ -40,6 +40,11 @@ color assets rather than choosing colors or remaking a button in a screen. Add
 shared styles only after reviewing the proposed variant. Keep interactions
 native and use `ButtonStyle` if a reusable style is the right abstraction.
 
+Profile and row actions live in [PersonDetail.swift](../Kin/Views/PersonDetail.swift);
+pet badges live in [PetSpeciesGlyph.swift](../Kin/Views/PetSpeciesGlyph.swift).
+Use [Copy conventions](CopyConventions.md) for on-screen terminology. The
+**Main list** and **All people** are distinct screens.
+
 ## See the real components
 
 In Xcode select **Kin Design Gallery**, choose an iPhone simulator, and Run.
