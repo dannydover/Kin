@@ -45,6 +45,15 @@ pet badges live in [PetSpeciesGlyph.swift](../Kin/Views/PetSpeciesGlyph.swift).
 Use [Copy conventions](CopyConventions.md) for on-screen terminology. The
 **Main list** and **All people** are distinct screens.
 
+## Visual system
+
+Use `KinTheme` for warm dark surfaces, text colors, gradients and shared
+spacing. Use `KinTitle` and the established text styles for brand typography.
+Lead with the person's name on family cards. Keep child and pet names
+emphasized, not ages or grades. Align their badges and text, let long names
+wrap, and omit empty child rows and unknown pet ages. Check populated cards
+and actual flows, not just examples in the gallery.
+
 ## See the real components
 
 In Xcode select **Kin Design Gallery**, choose an iPhone simulator, and Run.

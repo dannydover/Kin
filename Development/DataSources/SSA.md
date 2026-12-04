@@ -31,13 +31,11 @@ Its expected output is 13,373 M-associated and 22,486 F-associated spellings,
 If the official snapshot changes, report its actual hash and differences before
 replacing a released resource.
 
-## Verified snapshot
+## Runtime and verification
 
-The approved Library transfer was independently checked on the Mac: 7,860,026
-readable bytes with the SHA-256 above. Running the generator on those actual ZIP
-bytes produced exactly 13,373 M-associated and 22,486 F-associated spellings,
-35,859 total. The generated resource is tracked; the raw ZIP is kept in ignored
-local evidence. Runtime lookup trims outer whitespace and matches case only;
+The verified source ZIP is 7,860,026 bytes. Track the generated resource, not
+the raw download. This dataset applies to people, not the separately maintained
+pet-name suggestions. Runtime lookup trims outer whitespace and matches case only;
 case-fold collisions with conflicting associations fail closed to Unspecified.
 
 Synthetic tests separately cover integer thresholds, annual pooling, year limits,

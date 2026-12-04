@@ -4,8 +4,8 @@ GitHub's required `validate` check covers the repository/privacy guard, Python
 script tests and simulator-free Swift Core tests. It does not run the iOS
 simulator suites or compile a Release app. Run those checks on Mac Studio for
 the exact candidate source and record their results before device QA or release.
-Earlier hosted failures and passes remain historical evidence; this cutover does
-not establish that intermittent simulator or Friend behavior was fixed.
+A smaller passing gate does not invalidate prior failures or establish native
+UI behavior. See [Device QA](DeviceQA.md) for checks that need a device.
 
 1. Freeze and review the candidate. After approved merge, check out the exact
    `main` commit, confirm `git status --porcelain` is empty and record `git rev-parse
@@ -46,9 +46,8 @@ not establish that intermittent simulator or Friend behavior was fixed.
    its separate sandbox; never install a Dev artifact over production Kin. Keep
    the archive and dSYMs privately, together with a short record binding exact
    source SHA/tree, Xcode, scheme, bundle, version/build and validation results.
-   Existing signing access and actual archive/export still require verification;
-   this local process does not resolve the earlier keychain failure. Upload
-   requires the separately applicable approval and TestFlight settings review.
+   Verify existing signing access and the signed archive. Upload requires separate
+   approval and review of internal TestFlight settings.
 
    The App Store distribution signature has debugging disabled and may contain
    Apple's `beta-reports-active` entitlement. Validate its signed entitlements
@@ -67,7 +66,7 @@ not establish that intermittent simulator or Friend behavior was fixed.
    cannot be checked, report availability as unverified.
 
    Install the available Kin Dev build via TestFlight and complete
-   the candidate-specific numbered Kin Dev QA plan. Include persistence and
+   the candidate-specific numbered [Kin Dev QA plan](DeviceQA.md). Include persistence and
    regression checks where relevant. Document the result against the exact
    build. Dev QA does not establish production Release signing, existing-data
    upgrade or the final production binary's behavior.
@@ -83,27 +82,3 @@ not establish that intermittent simulator or Friend behavior was fixed.
    of the intended build. TestFlight, processing and submission are not store
    distribution. Only then prepare/publish the GitHub release using
    [RELEASING.md](../scripts/RELEASING.md).
-
-The retired hosted signing workflows must be absent from merged main before any
-later decision to delete their GitHub environment or secrets. This document does
-not authorize deleting them or change the required GitHub branch protections.
-
-## Historical Kin 2.0 launch checklist
-
-For reference only. Do not reuse these checkboxes as current release instructions.
-
-- [x] **VoiceOver QA.** The owner reported passing the common-task pass using
-  VoiceOver alone on iPhone. Simulator tests also verify that the family-card
-  label includes each visible child's name, age, and grade when available.
-- [x] **Larger Text QA.** The owner accepted the existing automated coverage.
-  Local Xcode UI tests exercise search and filters, the person editor, the age
-  picker, relationships, and Contacts review at AX5. The dedicated populated
-  family-card and All people layout tests use AX1. GitHub's required check runs
-  simulator-free Core tests.
-- [x] **Dark Interface QA.** The owner reported that cold launch, sheet
-  transitions, and the native Contacts and Photos pickers stayed dark without
-  bright flashes while the iPhone was set to Light appearance.
-- [ ] **Publish iPhone accessibility labels.** After Kin 2.0 is live on the
-  App Store, select **VoiceOver**, **Larger Text**, and **Dark Interface** as
-  supported under App Store Connect → App Accessibility → iPhone, then publish
-  all three labels.

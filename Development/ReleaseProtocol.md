@@ -21,9 +21,12 @@ Never put signing materials, device identifiers or personal notebook data in a P
    Validation, upload, submission and release are distinct operations.
 5. Verify that storefront metadata, screenshots, and captions match the final
    candidate. Refresh stale screenshots from the candidate using only fictional
-   data; review image order and the App Store Connect previews before submission.
-   Keep raw captures out of the source repo. Obtain the owner's final go/no-go identifying the build, public notes and
-   release choice. Submit only within that approval. Verify actual store
+   data. Check Apple’s current [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)
+   for applicable display sizes, then review image order and the App Store
+   Connect previews before submission.
+   Keep raw captures out of the source repo. Follow [device QA](DeviceQA.md)
+   for accessibility and native-flow checks. Obtain the owner's final go/no-go
+   identifying the build, public notes and release choice. Submit only within that approval. Verify actual store
    availability separately from submission, approval or processing status.
 6. Only after App Store approval and actual public distribution are verified, prepare
    and publish the GitHub release from verified shipped provenance using
