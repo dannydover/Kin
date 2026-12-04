@@ -1,4 +1,16 @@
-# Kin Dev
+# Kin development
+
+- [Contributor handoff](ContributorHandoff.md): working across agents and PRs.
+- [Design system](DesignSystem.md) and [copy conventions](CopyConventions.md): UI rules.
+- [Contacts export](ContactsExport.md) and [SSA provenance](DataSources/SSA.md): integration and data.
+- [Local validation](LocalRelease.md), [device QA](DeviceQA.md), and [release protocol](ReleaseProtocol.md): testing and shipping.
+- [Icon source and license](IconDesign/README.md): artwork and reproduction.
+
+The two Info.plists and KinDev.entitlements are inputs referenced by the Xcode
+project, not notes. See [GitHub Releases](https://github.com/dannydover/Kin/releases)
+for prior releases.
+
+## Kin Dev
 
 Select the shared **Kin Dev** scheme and **Dev** configuration. This uses
 `com.intriguingideas.Kin.dev`, display name **Kin Dev**, and a separate blue
@@ -45,7 +57,7 @@ Do not enable automatic provisioning or create credentials, App IDs, profiles,
 new access, trust settings or Developer Mode without specific approval.
 A profile for `com.intriguingideas.Kin` cannot sign this separate identifier.
 
-Before any installation, verify the compiled signed app:
+For a direct development install, verify the compiled signed app:
 
 ```sh
 python3 scripts/check-dev-app.py --require-signed \
@@ -59,5 +71,5 @@ separately. Never uninstall or replace the App Store Kin.
 
 The development icon is a native SVG blueprint interpretation of the same
 outlined two-disc K design used by the production icon. See
-[icon provenance and preparation](DevIcon.md). Icon sources and flat fallback
+[icon provenance and preparation](IconDesign/README.md#development-artwork). Icon sources and flat fallback
 assets are separate from screenshots and personal data.

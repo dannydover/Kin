@@ -60,7 +60,7 @@ Suggested kickoff for any agent:
   `git diff --cached --check`. The privacy guard reads the index.
 - For UI changes, use an isolated iPhone simulator with synthetic fixtures.
   Follow the [README](../README.md#open-build-and-test) and
-  [local release validation](LocalRelease.md). GitHub's `validate` does not
+  [local release validation](LocalRelease.md) and [device QA](DeviceQA.md). GitHub's `validate` does not
   establish simulator, TestFlight or physical iPhone QA. Report checks that
   passed, failed, were skipped or were not run as distinct results.
 - Update the same PR using the [PR template](../.github/pull_request_template.md).

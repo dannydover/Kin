@@ -1,6 +1,6 @@
 # Export to Apple Contacts
 
-Open a saved person, tap **Edit → Export to Contacts**, then tap **Review contact**. Select fields, choose to create a contact or select an exact existing contact, then review the destination account and confirm. Export uses saved Kin details, not unsaved editor changes. The button isn’t shown when adding a person. Canceling before confirmation does not write a contact; closing the sheet after confirming does not undo the write.
+Open a saved person, tap **Edit person → Import & Export → Export to Contacts**, then tap **Review contact**. Select fields, choose to create a contact or select an exact existing contact, then review the destination account and confirm. Export uses saved Kin details, not unsaved editor changes. The button isn’t shown when adding a person. Canceling before confirmation does not write a contact; closing the sheet after confirming does not undo the write.
 
 ## Field and account rules
 
@@ -16,4 +16,4 @@ Open a saved person, tap **Edit → Export to Contacts**, then tap **Review cont
 
 Apple's [native new-contact sheet](https://developer.apple.com/documentation/contactsui/cncontactviewcontroller/init(fornewcontact:)) offers system-controlled review but does not give Kin consistent field-by-field conflict review or batch outcomes. A vCard handoff is portable but cannot reliably confirm the target account, the selected existing card, or what actually saved. Kin uses a native [Contacts store save request](https://developer.apple.com/documentation/contacts/cnsaverequest) behind a Kin-owned explicit review, and only fetches matching cards when the user searches or opens an already linked card. No Contacts notes entitlement is requested: safe read/compare is not available without [restricted entitlement](https://developer.apple.com/documentation/contacts/cncontact/note), so notes are not offered for creation or update.
 
-QA uses synthetic people and simulator Contacts only. Before release, verify denied and limited access, an account change, save restrictions, an interrupted create, and visible focus order and correct image handling on a physical iPhone with synthetic contacts.
+Use synthetic people and Contacts on isolated simulators and test devices. See [device QA](DeviceQA.md). Before release, verify denied and limited access, an account change, save restrictions, an interrupted create, and visible focus order and correct image handling on a physical iPhone with synthetic contacts.

@@ -44,11 +44,24 @@ format normalization. It is not an Apple icon copy. Dev selects its separate
 [AppIconDev](../../Kin/Assets.xcassets/AppIconDev.appiconset/AppIcon.png) catalog;
 its flat graphic retains the fine blueprint linework.
 
+To prepare the reviewed Dev PNG, use the format-only normalizer from the repo root:
+
+```sh
+swift Development/normalize-dev-icon.swift approved-square.png \
+  Kin/Assets.xcassets/AppIconDev.appiconset/AppIcon.png
+```
+
+It normalizes the sRGB canvas and removes the EXIF block without redrawing
+the artwork. Review the image, metadata and guard hash after an intentional
+change. iOS applies the corner mask.
+
 ## Typeface license
 
 The outlined K uses Libre Baskerville at weight 700, from the
 [Google Fonts source](https://github.com/google/fonts/tree/main/ofl/librebaskerville).
 Core Text created the outline directly from the project-local variable font at
-that weight; no font is installed or required at runtime. The font's
-[SIL Open Font License](FontLicense.md) and copyright notice are retained.
+that weight; the SVG requires no installed font. Kin also bundles Libre
+Baskerville for its in-app title treatment. The [bundled SIL Open Font License
+and copyright notice](../../Kin/DesignResources/LibreBaskerville-LICENSE.txt)
+are retained.
 The About screen uses the same approved flat production artwork.

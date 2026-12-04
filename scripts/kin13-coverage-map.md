@@ -332,7 +332,7 @@ Layer key: **native** = real platform integration; **app UI** = navigation, inte
 ## Release gate and acceptance
 
 - The required `validate` check includes core, the complete iOS unit/integration target, the four exact essential UI smoke tests, and Release validation. Retain finalized results, exact smoke identities and mandatory cleanup; do not skip, retry to green, or report a failed test as passing.
-- The full UI suite, including real Contacts and Photos, is an explicitly dispatched manual diagnostic and is not run automatically on PRs or included in `validate`. Its separate failures remain visible. This intentionally reduces automated end-to-end assurance. When affected picker, permissions, import, or photo features change, complete the documented manual release-device checks. See [the layered plan and checklist](../Development/Kin13LayeredValidation.md) for the current coverage and remaining obligations.
+- The former hosted broad UI run was separate from the required gate. Current iOS simulator validation is local and is not part of GitHub's `validate` job. See [local validation](../Development/LocalRelease.md) and [device QA](../Development/DeviceQA.md) for native-picker and device checks.
 - Validate replacement coverage and changes on the exact commit. Assess bounded repeatability and genuinely observed order variation where the mechanism supports it, retaining every result. A single green run is not a reliability guarantee.
 - Historical native focus, picker readiness, Friend switch, Clear restoration and accessibility query stalls remain unresolved. Resource free/inactive counters are not a direct memory-pressure measurement.
 
