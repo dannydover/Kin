@@ -19,7 +19,10 @@ Never put signing materials, device identifiers or personal notebook data in a P
 4. Validate with Apple, then upload only after the relevant authorization. Wait
    for processing and verify the selected build and metadata in App Store Connect.
    Validation, upload, submission and release are distinct operations.
-5. Obtain the owner's final go/no-go identifying the build, public notes and
+5. Verify that storefront metadata, screenshots, and captions match the final
+   candidate. Refresh stale screenshots from the candidate using only fictional
+   data; review image order and the App Store Connect previews before submission.
+   Keep raw captures out of the source repo. Obtain the owner's final go/no-go identifying the build, public notes and
    release choice. Submit only within that approval. Verify actual store
    availability separately from submission, approval or processing status.
 6. Only after App Store approval and actual public distribution are verified, prepare

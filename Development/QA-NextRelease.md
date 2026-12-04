@@ -1,4 +1,6 @@
-# Focused next-release QA plan
+# Historical QA plan: Kin Dev 1.2 and 1.3
+
+For reference only. Use a candidate-specific QA plan following [Local release validation](LocalRelease.md).
 
 Use synthetic people and photos only. Preserve existing notebook data; do not
 reset, uninstall, or use Delete All as part of this plan.

@@ -1,4 +1,6 @@
-# Next release draft: 1.2.0
+# Historical release draft: 1.2.0
+
+For reference only. For current work, see [Contributor handoff](ContributorHandoff.md).
 
 Local branch `feature/kin-1.2-improvements` starts from the exact validated 1.1
 source. The submitted source/archive remain separate. Source metadata is 1.2.0,
