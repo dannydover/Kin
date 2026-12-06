@@ -8,6 +8,8 @@ struct PersonDetail: View {
     let store: KinStore
     let personID: UUID
     let today: Date
+    var open: (KinRoute) -> Void = { _ in }
+    @State private var replacingSelf = false
     @State private var sheet: DetailSheet?
     @State private var parentEdit: ParentLink?
     @State private var partnerEdit: PartnerLink?
@@ -77,11 +79,27 @@ struct PersonDetail: View {
                     }
                     RelationshipProfileAction(title: "Add parent", systemImage: "plus") { sheet = .parent }
                 } header: { KinSectionHeading(text: "Parents") }
+                DerivedKinshipSection(store: store, personID: personID, today: today, open: open)
                 PetProfileSection(store: store, personID: person.id) { petSheet = $0 }
                 if !person.notes.isEmpty {
                     Section { Text(person.notes) } header: { KinSectionHeading(text: "Notes") }
                 }
             }.listRowBackground(KinTheme.editableFormRow)
+            Section {
+                KinFormAction(title: person.isSelf ? "This isn’t me" : "This is me", primary: false) {
+                    if person.isSelf { setSelf(nil) }
+                    else if store.selfID != nil { replacingSelf = true }
+                    else { setSelf(personID) }
+                }
+            } footer: {
+                Group {
+                    if person.isSelf {
+                        Text("This entry is marked as you. The \(FeatureReference.familyTree) opens on you, and other entries show how they’re related to you.")
+                    } else {
+                        Text("Marks this entry as you, so the \(FeatureReference.familyTree) opens on you and other entries show how they’re related to you. This saves right away and changes nothing else.")
+                    }
+                }.foregroundStyle(KinTheme.helperText)
+            }
             Section {
                 KinFormAction(title: "Delete person", role: .destructive) { deleting = true }
             } footer: {
@@ -95,10 +113,28 @@ struct PersonDetail: View {
                 }.kinDestructiveText().accessibilityIdentifier("confirm-delete-person")
                 Button("Cancel", role: .cancel) { }
             } message: { Text("Deletes this person’s details, photo, and relationships. Shared pets stay on their other profiles. Other people are still in \(FeatureReference.allPeople).") }
+            .alert("Change who you are in Kin?", isPresented: $replacingSelf) {
+                Button("This is me") { setSelf(personID) }.accessibilityIdentifier("confirm-this-is-me")
+                Button("Cancel", role: .cancel) { }
+            } message: {
+                Text("\(store.selfID.flatMap { id in store.people.first { $0.id == id } }?.displayName ?? "Another entry") is currently marked as you. Only one entry can be you.")
+            }
+    }
+    private func setSelf(_ id: UUID?) {
+        do { try store.setSelf(id) } catch { self.error = UserFacingError.message(error) }
+    }
+    @ViewBuilder private func relationshipToSelf(_ person: Person) -> some View {
+        if let selfID = store.selfID, selfID != person.id {
+            Button { open(.kinship(subject: person.id, relative: selfID)) } label: {
+                profileFact("Relationship to you", value: Text(verbatim: KinshipLabel.text(person.id, to: selfID, in: store) ?? "No recorded connection")
+                    .underline().foregroundStyle(KinTheme.accent))
+            }.buttonStyle(.plain).accessibilityHint("Shows how this was worked out.")
+                .accessibilityIdentifier("relationship-to-you")
+        }
     }
     private func profileSummary(_ person: Person) -> some View {
         let rules = AgeRules(calendar: .current)
-        let connections = person.connections.map { $0.rawValue.capitalized }.sorted()
+        let connections = (person.isSelf ? ["You"] : []) + person.connections.map { $0.rawValue.capitalized }.sorted()
         return VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .center, spacing: 12) {
                 PersonAvatar(person: person, today: today)
@@ -119,6 +155,7 @@ struct PersonDetail: View {
                     profileVisibility(person)
                 }
             }
+            relationshipToSelf(person)
             if case .exact(let date) = person.birthday { profileFact("Birthday", value: Text(verbatim: date.formatted())) }
             if case .estimated(let age, let reference) = person.birthday {
                 profileFact("Age estimate", value: Text(verbatim: "Estimated \(age) as of \(reference.formatted())"))

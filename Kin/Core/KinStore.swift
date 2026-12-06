@@ -14,6 +14,11 @@ enum NewRelationship: Equatable {
     private(set) var parentLinks: [ParentLink] = []
     private(set) var partnerLinks: [PartnerLink] = []
     private var petsByPerson: [UUID: [Pet]] = [:]
+    /// Derived from the saved links on every reload, never stored: adding, editing
+    /// or removing a link can't leave a stale kinship result behind.
+    private(set) var kinship = KinshipGraph()
+    /// The user's own entry, when they have chosen one.
+    var selfID: UUID? { people.first(where: \.isSelf)?.id }
     private(set) var isReady = false
     private(set) var recoveryError: String?
     @ObservationIgnored private let inMemory: Bool
@@ -195,7 +200,7 @@ enum NewRelationship: Equatable {
     func close() throws {
         isReady = false
         try detach()
-        people = []; parentLinks = []; partnerLinks = []; petsByPerson = [:]
+        people = []; parentLinks = []; partnerLinks = []; petsByPerson = [:]; kinship = KinshipGraph()
     }
 
     func reload() throws {
@@ -212,6 +217,7 @@ enum NewRelationship: Equatable {
             }
         }
         petsByPerson = indexed
+        kinship = KinshipGraph(people: people, parentLinks: parentLinks, partnerLinks: partnerLinks)
     }
     private func readSnapshot(from readContext: NSManagedObjectContext, includePhotos: Bool = true) throws
         -> (people: [Person], parents: [ParentLink], partners: [PartnerLink]) {
@@ -247,7 +253,8 @@ enum NewRelationship: Equatable {
                   next > (decoded.map(\.reference).max() ?? 0), next < Int.max else { throw KinError.invalidData }
         }
         let ids = Set(decoded.map(\.id))
-        guard ids.count == decoded.count, Set(decoded.map(\.reference)).count == decoded.count else { throw KinError.invalidData }
+        guard ids.count == decoded.count, Set(decoded.map(\.reference)).count == decoded.count,
+              decoded.filter(\.isSelf).count <= 1 else { throw KinError.invalidData }
         guard Set(decoded.flatMap(\.pets).map(\.id)).count == decoded.reduce(0, { $0 + $1.pets.count }) else {
             throw KinError.invalidData
         }
@@ -282,6 +289,7 @@ enum NewRelationship: Equatable {
         // Export bookkeeping is independent of the person editor.
         value.contactExportLink = old?.contactExportLink
         value.pets = old?.pets ?? []
+        value.isSelf = old?.isSelf ?? false
         value.isListed = draft.indexInclusion ?? old?.isListed ?? draft.isListed
         guard old != nil || draft.revision == 0 else { throw KinError.missingPerson }
         if let old {
@@ -472,6 +480,20 @@ enum NewRelationship: Equatable {
         guard saved.photo != nil else { return saved.revision }
         try transaction { try writePersonHeader(saved, clearingPhoto: true) }
         return saved.revision + 1
+    }
+
+    /// Marks one saved person as the user, or no one. Only this flag changes;
+    /// every other field, photo and relationship is preserved.
+    func setSelf(_ id: UUID?) throws {
+        if let id { _ = try person(id) } else { try requireAccess() }
+        let changed = people.filter { $0.isSelf != ($0.id == id) }
+        guard !changed.isEmpty else { return }
+        try transaction {
+            for var person in changed {
+                person.isSelf = person.id == id
+                try writePersonHeader(person)
+            }
+        }
     }
 
     private func writePersonHeader(_ profile: Person, clearingPhoto: Bool = false) throws {

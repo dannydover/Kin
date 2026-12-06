@@ -61,6 +61,13 @@ struct Person: Identifiable, Codable, Equatable, Sendable {
     var hasValidPets: Bool {
         Set(pets.map(\.id)).count == pets.count && pets.allSatisfy(\.isStructurallyValid)
     }
+    // Absent in older notebooks and on everyone but the user's own entry. The
+    // store keeps at most one, and only `setSelf` changes it.
+    private var savedIsSelf: Bool?
+    var isSelf: Bool {
+        get { savedIsSelf ?? false }
+        set { savedIsSelf = newValue ? true : nil }
+    }
     // Assigned once by the store. A label describes the original entry context,
     // never birth order, legal name, gender, or inferred kinship.
     var revision = 0

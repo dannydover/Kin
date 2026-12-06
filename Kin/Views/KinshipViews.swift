@@ -1,0 +1,207 @@
+import SwiftUI
+
+/// Screens reached from the main navigation stack besides a person's entry.
+enum KinRoute: Hashable {
+    /// No center opens on the user's own entry, or asks who to center on.
+    case familyTree(center: UUID?)
+    case kinship(subject: UUID, relative: UUID)
+    case compareKinship(with: UUID)
+}
+
+/// Shared wording for a relationship between two saved people.
+@MainActor enum KinshipLabel {
+    /// What `subjectID` is to `relativeID`: derived kinship first, then a recorded partner link.
+    static func text(_ subjectID: UUID, to relativeID: UUID, in store: KinStore) -> String? {
+        guard let subject = store.people.first(where: { $0.id == subjectID }) else { return nil }
+        let result = store.kinship.result(between: subjectID, and: relativeID)
+        if !result.conflicts.isEmpty { return "Needs review" }
+        if !result.findings.isEmpty { return titles(result.findings, gender: subject.gender) }
+        return result.partnerLink.map { partner($0.status) }
+    }
+    static func titles(_ findings: [KinshipFinding], gender: Gender) -> String {
+        findings.map { KinshipWording.title($0.kind, gender: gender) }.joined(separator: " · ")
+    }
+    static func partner(_ status: PartnerStatus) -> String {
+        status == .unknown ? "Partner (status unknown)" : "\(status.rawValue.capitalized) partner"
+    }
+    static func parent(_ parentage: Parentage) -> String {
+        parentage == .unspecified ? "type unspecified" : parentage.rawValue
+    }
+}
+
+/// Derived relatives on a profile. Recorded parents, children and partners
+/// keep their own sections, so recorded and derived never share a row.
+struct DerivedKinshipSection: View {
+    let store: KinStore
+    let personID: UUID
+    let today: Date
+    let open: (KinRoute) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let relatives = store.kinship.derivedRelatives(of: personID)
+        Section {
+            ForEach(relatives) { relative in
+                if let person = store.people.first(where: { $0.id == relative.personID }) { row(person, relative.findings) }
+            }
+            RelationshipProfileAction(title: "Compare with someone", systemImage: "arrow.left.arrow.right") {
+                open(.compareKinship(with: personID))
+            }
+            RelationshipProfileAction(title: "View family tree", systemImage: "tree") {
+                open(.familyTree(center: personID))
+            }
+        } header: { KinSectionHeading(text: "Derived relatives") } footer: {
+            Text(relatives.isEmpty
+                 ? "Kin works out relatives such as siblings, grandparents and cousins from recorded parent links. None are established yet."
+                 : "Worked out from recorded parent links and updated whenever those links change. Open one to see how.")
+                .foregroundStyle(KinTheme.helperText)
+        }
+    }
+
+    private func row(_ person: Person, _ findings: [KinshipFinding]) -> some View {
+        let review = findings.contains(where: \.needsReview)
+        return NavigationLink(value: KinRoute.kinship(subject: person.id, relative: personID)) {
+            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7)) :
+                AnyLayout(HStackLayout(spacing: 10))) {
+                PersonAvatar(person: person, today: today, size: 38).frame(width: 38)
+                VStack(alignment: .leading, spacing: 2) {
+                    KinTitle(text: person.displayName, size: 14)
+                    Text(verbatim: KinshipLabel.titles(findings, gender: person.gender))
+                        .font(.caption).foregroundStyle(KinTheme.secondary)
+                    if review { Text("Needs review").font(.caption.weight(.semibold)) }
+                }
+            }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        }
+        .accessibilityHint("Shows how this was worked out.")
+        .accessibilityIdentifier("derived-relative-" + person.id.uuidString)
+    }
+}
+
+/// Explains every recorded and derived relationship between two people through
+/// the links that support it, and lets the user correct those source links.
+struct KinshipExplanationView: View {
+    let store: KinStore
+    let subjectID: UUID
+    let relativeID: UUID
+    let today: Date
+    @State private var parentEdit: ParentLink?
+    @State private var partnerEdit: PartnerLink?
+
+    private func person(_ id: UUID) -> Person? { store.people.first { $0.id == id } }
+    private func name(_ id: UUID) -> String { person(id)?.displayName ?? "Person unavailable" }
+
+    var body: some View {
+        Group {
+            if let subject = person(subjectID), let relative = person(relativeID) {
+                explanation(subject, relative, store.kinship.result(between: subjectID, and: relativeID))
+            } else { ContentUnavailableView("Person unavailable", systemImage: "person.crop.circle.badge.questionmark") }
+        }
+        .kinForm().navigationTitle("Kinship").navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $parentEdit) { link in NavigationStack { RelationshipEditor(store: store, parent: link) } }
+        .sheet(item: $partnerEdit) { link in NavigationStack { RelationshipEditor(store: store, partner: link) } }
+        .notebookAvailability(store)
+    }
+
+    private func explanation(_ subject: Person, _ relative: Person, _ result: KinshipResult) -> some View {
+        List {
+            Group {
+                Section {
+                    ForEach([subject, relative]) { person in
+                        NavigationLink(value: person.id) { PersonRow(person: person, today: today, showsAge: false) }
+                    }
+                }
+                if !result.conflicts.isEmpty {
+                    Section {
+                        ForEach(result.conflicts, id: \.self) { conflict in
+                            Text(verbatim: KinshipWording.conflict(conflict, name: name)).fixedSize(horizontal: false, vertical: true)
+                        }
+                    } header: { KinSectionHeading(text: "Needs review") } footer: {
+                        Text("These records disagree. Kin hasn’t changed anything you entered. Correct the links below, or the birthdays on each profile.")
+                            .foregroundStyle(KinTheme.helperText)
+                    }
+                }
+                if let link = result.partnerLink {
+                    Section {
+                        step(Text("\(subject.displayName) and \(relative.displayName) are recorded as partners. Status: \(link.status.rawValue)."),
+                             between: link.firstID, and: link.secondID) { partnerEdit = link }
+                    } header: { KinSectionHeading(text: "Recorded by you") }
+                }
+                ForEach(result.findings) { finding in
+                    Section {
+                        Text(verbatim: KinshipWording.summary(finding, subject: subject, relative: relative))
+                            .font(.headline).fixedSize(horizontal: false, vertical: true)
+                        if let note = KinshipWording.note(finding) {
+                            Text(verbatim: note).font(.subheadline).foregroundStyle(KinTheme.secondary)
+                        }
+                        ForEach(Array(finding.paths.enumerated()), id: \.offset) { index, path in
+                            if finding.paths.count > 1 { SectionLabel(text: "Path \(index + 1)") }
+                            ForEach(path) { link in
+                                if let parent = person(link.parentID), let child = person(link.childID) {
+                                    step(Text(verbatim: KinshipWording.step(link, parent: parent, child: child)),
+                                         between: link.parentID, and: link.childID) { parentEdit = link }
+                                }
+                            }
+                        }
+                    } header: {
+                        KinSectionHeading(text: finding.kind.isRecordedLink ? "Recorded by you" : "Derived from recorded links")
+                    }
+                }
+                if !result.hasRecordedConnection {
+                    Section {
+                        Text("No connection is recorded between \(subject.displayName) and \(relative.displayName). That doesn’t mean they’re unrelated: add parent links on their profiles and Kin will work out the rest.")
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }.listRowBackground(KinTheme.editableFormRow)
+        }.listStyle(.insetGrouped)
+    }
+
+    private func step(_ text: Text, between first: UUID, and second: UUID, edit: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            text.font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ProfileRowEditAction(title: "Edit relationship",
+                                 label: Text("Edit relationship between \(name(first)) and \(name(second))"),
+                                 hint: Text("Opens relationship details."), action: edit)
+        }
+    }
+}
+
+/// Picks one saved person. Choosing never changes the notebook.
+struct PersonChooser: View {
+    let store: KinStore
+    var excluding: UUID?
+    let title: String
+    let guidance: Text
+    let onChoose: (UUID) -> Void
+    @State private var query = ""
+
+    private var choices: [Person] {
+        PeopleIndex.results(store.people, query: query, includeUnlisted: true).filter { $0.id != excluding }
+    }
+    var body: some View {
+        List {
+            Section {
+                ForEach(choices) { person in
+                    Button { onChoose(person.id) } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(verbatim: person.displayName + (person.isSelf ? " · You" : "")).foregroundStyle(KinTheme.text)
+                            if ExistingPersonChoices.needsReference(for: person, in: choices) {
+                                Text("Notebook reference \(person.reference)").font(.caption).foregroundStyle(KinTheme.secondary)
+                            }
+                        }.fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }.accessibilityIdentifier("choose-person-" + person.id.uuidString)
+                }
+            } header: { guidance.textCase(nil).foregroundStyle(KinTheme.helperText) }
+                .listRowBackground(KinTheme.editableFormRow)
+            if choices.isEmpty {
+                ContentUnavailableView(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "No other people yet" : "No matches",
+                                       systemImage: "person.crop.circle.badge.questionmark")
+                    .listRowBackground(KinTheme.background)
+            }
+        }.kinForm().navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a person")
+            .notebookAvailability(store)
+    }
+}

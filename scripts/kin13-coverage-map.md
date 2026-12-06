@@ -488,6 +488,10 @@ Run 42050345797 also ended with UI-3 cancelled and no retained result or simulat
 | `PetProfileUITests.testPetPickerPresetsAndCustomSpecies` | app UI | Pet presets and custom species remain editable. |
 | `RelationshipActionTests.testRemoveRelationshipIsASeparateActionAndKeepsConfirmation` | app UI | Standalone removal keeps a native confirmation and Cancel. |
 | `RelationshipActionTests.testStandaloneDestructiveActionsAtLargestText` | app UI | Destructive person and pet actions remain reachable at largest text. |
+| `FamilyTreeUITests.testTreeOpensOnYouShowsRecordedLinksAndOpensExistingEntries` | app UI | Tree opens on the “you” entry, labels recorded and derived links, opens existing entries, keeps context on return, and offers the list alternative. |
+| `FamilyTreeUITests.testDerivedKinshipIsExplainedAndFollowsLinkEdits` | app UI | Profile kinship label, explanation path, and recomputation after removing a supporting link. |
+| `FamilyTreeUITests.testLargestTextDefaultsToListAndKeepsActionsReachable` | app UI | List default and reachable This is me action with confirmation at largest text. |
+| `FamilyTreeUITests.testQuickEntryBuildsPartnerAndChildrenFromAnEmptyNotebook` | app UI | Quick entry creates a person, an unnamed partner and two children without assuming link types or list membership. |
 | `SharedPetUITests.testDefaultFamilyPetIsSharedAndEditsReachParent` | app UI | Default family membership and edits made through a linked parent. |
 | `SharedPetUITests.testFamilyPetAppearsOnNewParentAndPartnerProfiles` | app UI | Newly linked parents and current partners inherit the same shared pet. |
 | `SharedPetUITests.testFirstFamilyPetCanStayPersonalAtLargestText` | app UI | An individually owned pet is still an option at largest text. |
