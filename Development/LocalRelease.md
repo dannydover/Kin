@@ -57,41 +57,40 @@ the production archive in step 6.
    synthetic Contacts cleanup must also complete. Retain the finalized result
    bundle privately. The README contains example `xcodebuild` commands.
 
-   The single serial command in the README takes about an hour for the UI
-   suite. To shorten it without dropping tests, build once and run the groups
-   from `scripts/ci-test-shards.py` (`unit`, `ui-0` to `ui-3`) two at a time,
-   each on its own fresh simulator prepared as above:
+   The single serial command in the README takes over an hour for the UI
+   suite. For a Kin Dev candidate, `scripts/dev-qa.py` runs the same tests in
+   about 25 minutes without dropping any:
 
    ```sh
-   xcodebuild -project Kin.xcodeproj -scheme 'Kin Dev' -configuration Dev \
-     -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData \
-     build-for-testing CODE_SIGNING_ALLOWED=NO
-
-   # For each group, with RUNFILE set to the .xctestrun in DerivedData/Build/Products:
-   xcodebuild -xctestrun "$RUNFILE" \
-     -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
-     -parallel-testing-enabled NO -collect-test-diagnostics never \
-     -resultBundlePath "$RESULTS/$GROUP.xcresult" \
-     $(python3 scripts/ci-test-shards.py "$GROUP") test-without-building
+   scripts/dev-qa.py                 # full Kin Dev gate on the clean candidate commit
+   scripts/dev-qa.py --only KinUITests/FamilyTreeUITests/testName   # focused pass
    ```
 
-   Keep Xcode's own parallel testing off; the parallelism is separate commands
-   on separate simulators. The four UI groups together must equal the full UI
-   test inventory, and each finalized result bundle must contain exactly the
-   selected tests: check both, for example with
-   `scripts/ci-test-shards.py <group> <summary.json> <tests.json>`. Run the
-   groups one at a time if fixtures interfere. A sharded run counts as the full
-   suite only when every group finished; report a missing group as not run.
+   It builds Kin Dev once, then runs the groups from
+   `scripts/ci-test-shards.py` (`unit`, `ui-0` to `ui-3`) on four fresh
+   simulators at a time, each seeded and granted as above and deleted
+   afterwards. It checks that the UI groups equal the full UI test inventory
+   and that each finalized result bundle contains exactly the selected tests,
+   runs the unsigned Release build and `check-release.py` from step 3 alongside,
+   and writes `summary.md` with passed, failed, skipped and not-run results
+   kept separate. Results go to `~/Library/Developer/KinQA`, outside the
+   repository. It never signs, archives, installs or uploads. Use `--jobs` to
+   lower the number of simulators, and `--repo` to test another checkout.
 
-   `testDeniedOrLimitedAccessLinksToKinSettings` skips where Contacts is
-   granted. Run it by itself on a fresh simulator without the Contacts grant
-   and record that result in place of the skip.
+   `testDeniedOrLimitedAccessLinksToKinSettings` skips unless Contacts is
+   denied for the app and the runner has `KIN_TEST_CONTACT_SETTINGS=denied`.
+   The script runs it that way on its own simulator (`simctl privacy revoke`
+   and `TEST_RUNNER_KIN_TEST_CONTACT_SETTINGS`), so its one skip in the full
+   groups is covered by that result.
 
-   While iterating on a PR, a focused pass with `-only-testing` on the tests
-   for the changed area is enough between builds. Record it as a selected-test
-   run, with the tests not selected listed as not run. Run the full Kin Dev
-   suite on the final candidate commit before the build that goes to the
-   owner's iPhone QA.
+   Some UI tests are sensitive to machine load. If a test fails in the full
+   run, rerun it by itself with `--only` on the candidate and on `main`, and
+   report all of those results; a pass on rerun does not erase the failure.
+
+   While iterating on a PR, a focused pass on the tests for the changed area is
+   enough between builds. Record it as a selected-test run, with the tests not
+   selected listed as not run. Run the full Kin Dev gate on the final candidate
+   commit before the build that goes to the owner's iPhone QA.
 3. Build and validate the unsigned Release device app on Mac Studio using
    `scripts/build-unsigned-device.sh` and `scripts/check-release.py`. For a
    production candidate, also run the `Kin` scheme's simulator tests locally;
