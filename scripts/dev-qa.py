@@ -96,34 +96,40 @@ def simulator_exists(udid):
 
 def run_group(group, selection, grant_contacts, options, runfile, photo, out):
     """Create a fresh simulator, run one selection on it, then delete only that simulator."""
-    log = out / f'{group}.log'
     udid = output(['xcrun', 'simctl', 'create', f'KinDevQA-{options.tag}-{group}',
                    options.device_type, options.runtime])
     record = {'group': group, 'simulator': udid, 'selected': selection}
     try:
-        run(['xcrun', 'simctl', 'bootstatus', udid, '-b'], log=log)
-        run(['xcrun', 'simctl', 'addmedia', udid, str(photo)], log=log)
-        env = None
-        if grant_contacts:
-            run(['xcrun', 'simctl', 'privacy', udid, 'grant', 'contacts', DEV_UI_RUNNER], log=log)
-        else:
-            # The denied-Contacts test skips unless the app is denied and the runner is told so.
-            run(['xcrun', 'simctl', 'privacy', udid, 'revoke', 'contacts', options.app_bundle], log=log)
-            env = dict(os.environ, TEST_RUNNER_KIN_TEST_CONTACT_SETTINGS='denied')
-        say(f'{group}: testing on {udid}')
-        done = run(['xcodebuild', '-xctestrun', str(runfile),
-                    '-destination', f'platform=iOS Simulator,id={udid}',
-                    '-parallel-testing-enabled', 'NO', '-collect-test-diagnostics', 'never',
-                    '-resultBundlePath', str(out / f'{group}.xcresult'),
-                    *[f'-only-testing:{item}' for item in selection],
-                    'test-without-building'], log=log, check=False, env=env)
-        record['xcodebuild_exit'] = done.returncode
+        record.update(test_group(group, selection, grant_contacts, options, runfile, photo, out, udid))
+    except RuntimeError as error:
+        record['problem'] = str(error)
     finally:
         run(['xcrun', 'simctl', 'shutdown', udid], check=False)
         run(['xcrun', 'simctl', 'delete', udid], check=False)
         record['simulator_deleted'] = not simulator_exists(udid)
-    say(f"{group}: finished, xcodebuild exit {record.get('xcodebuild_exit')}")
+    say(f"{group}: finished, xcodebuild exit {record.get('xcodebuild_exit', 'none: ' + record.get('problem', ''))}")
     return record
+
+
+def test_group(group, selection, grant_contacts, options, runfile, photo, out, udid):
+    log = out / f'{group}.log'
+    run(['xcrun', 'simctl', 'bootstatus', udid, '-b'], log=log)
+    run(['xcrun', 'simctl', 'addmedia', udid, str(photo)], log=log)
+    env = None
+    if grant_contacts:
+        run(['xcrun', 'simctl', 'privacy', udid, 'grant', 'contacts', DEV_UI_RUNNER], log=log)
+    else:
+        # The denied-Contacts test skips unless the app is denied and the runner is told so.
+        run(['xcrun', 'simctl', 'privacy', udid, 'revoke', 'contacts', options.app_bundle], log=log)
+        env = dict(os.environ, TEST_RUNNER_KIN_TEST_CONTACT_SETTINGS='denied')
+    say(f'{group}: testing on {udid}')
+    done = run(['xcodebuild', '-xctestrun', str(runfile),
+                '-destination', f'platform=iOS Simulator,id={udid}',
+                '-parallel-testing-enabled', 'NO', '-collect-test-diagnostics', 'never',
+                '-resultBundlePath', str(out / f'{group}.xcresult'),
+                *[f'-only-testing:{item}' for item in selection],
+                'test-without-building'], log=log, check=False, env=env)
+    return {'xcodebuild_exit': done.returncode}
 
 
 def finalize(record, out, shards):
@@ -139,10 +145,10 @@ def finalize(record, out, shards):
         counts, others, identifiers = tally(tests)
         if sum(counts.values()) != summary.get('totalTestCount'):
             raise ValueError('Test tree and summary counts disagree')
-        if group != 'unit':
+        if not identifiers:
+            raise ValueError('No tests ran')
+        if all(item.count('/') == 2 and item.startswith('KinUITests/') for item in record['selected']):
             shards.verify_test_ids(tests, record['selected'])
-        elif not identifiers:
-            raise ValueError('No unit tests ran')
         record.update(counts=counts, others=others, complete=True)
     except (RuntimeError, ValueError, KeyError) as error:
         record.update(complete=False, problem=str(error))
@@ -249,7 +255,7 @@ def main():
         unknown = [item for item in options.only if item.startswith('KinUITests/') and item not in known]
         if unknown:
             sys.exit(f'Unknown UI test: {", ".join(unknown)}')
-        plan = [('focused', options.only, True)]
+        plan = [('focused', options.only, options.only != [DENIED_TEST])]
     else:
         plan = [(group, shards.selections(group), True) for group in FULL_GROUPS]
         union = sorted(item for group, selection, _ in plan if group != 'unit' for item in selection)
