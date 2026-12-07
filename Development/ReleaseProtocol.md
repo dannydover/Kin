@@ -5,21 +5,28 @@ New separately from private App Review notes and private verification evidence.
 Never put signing materials, device identifiers or personal notebook data in a PR.
 
 1. Develop on a feature branch and open a draft PR early once publication is
-   authorized. Run automated checks and record the owner's Kin Dev QA against an
-   identified source revision and build. Deferred checks remain explicitly deferred.
-2. Freeze code, assets, version/build and the reviewed notes. Merge only after
-   approval and required checks, without bypassing branch protections. Recheck
+   authorized. Run automated checks on the PR's candidate commit.
+2. For changes that affect the app, build Kin Dev from that candidate commit
+   before merging, send it to internal TestFlight, and have the owner run
+   iPhone QA on it, following
+   [local release validation](LocalRelease.md) and [device QA](DeviceQA.md).
+   Record the result against the exact commit and Kin Dev version/build. The
+   owner uses this QA to decide whether the PR is ready to merge. Deferred
+   checks remain explicitly deferred. Docs-only PRs can skip this step, not
+   review or required checks.
+3. Freeze code, assets, version/build and the reviewed notes. Merge only after
+   the owner's approval and required checks, without bypassing branch protections. Recheck
    the resulting main commit: a squash merge creates a different SHA from the
    feature branch and from any archive built before that merge.
-3. Archive a clean checkout of that exact main SHA using existing authorized
+4. Archive a clean checkout of that exact main SHA for production Kin using existing authorized
    signing. Verify the archive's actual bundle identity, version/build, icon,
    privacy/entitlements and dSYM identity. Preserve the archive, dSYMs and a private
    build manifest binding source SHA/tree, toolchain, settings, artifact hashes,
    tests and any limitations. Do not substitute branch or squash SHAs in the record.
-4. Validate with Apple, then upload only after the relevant authorization. Wait
+5. Validate with Apple, then upload only after the relevant authorization. Wait
    for processing and verify the selected build and metadata in App Store Connect.
    Validation, upload, submission and release are distinct operations.
-5. Verify that storefront metadata, screenshots, and captions match the final
+6. Verify that storefront metadata, screenshots, and captions match the final
    candidate. Refresh stale screenshots from the candidate using only fictional
    data. Check Apple’s current [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)
    for applicable display sizes, then review image order and the App Store
@@ -28,7 +35,7 @@ Never put signing materials, device identifiers or personal notebook data in a P
    for accessibility and native-flow checks. Obtain the owner's final go/no-go
    identifying the build, public notes and release choice. Submit only within that approval. Verify actual store
    availability separately from submission, approval or processing status.
-6. Only after App Store approval and actual public distribution are verified, prepare
+7. Only after App Store approval and actual public distribution are verified, prepare
    and publish the GitHub release from verified shipped provenance using
    [the repository release instructions](../scripts/RELEASING.md). Never infer a
    shipped archive SHA solely from the current main branch or version number.

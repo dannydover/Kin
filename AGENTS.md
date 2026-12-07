@@ -33,3 +33,7 @@ second copy or relying on a previous chat.
   and publication are separate steps. Do not infer approval from a checklist,
   repository access, prior release, or instructions for another assistant.
   Follow the [release protocol](Development/ReleaseProtocol.md).
+- For PRs that affect the app, iPhone QA runs before merge on a Kin Dev
+  internal TestFlight build from the PR's candidate commit. The owner's QA
+  result informs the merge decision. Docs-only PRs don't need a TestFlight build. See
+  [How QA works](Development/ContributorHandoff.md#how-qa-works).

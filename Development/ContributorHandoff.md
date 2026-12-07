@@ -52,6 +52,29 @@ Suggested kickoff for any agent:
 | Shared UI and gallery | [Theme](../Kin/Views/Theme.swift), [Design Gallery](../Kin/Debug/KinDesignGallery.swift) |
 | Tests | [KinTests](../KinTests/), [KinUITests](../KinUITests/), [script tests](../scripts/tests/) |
 
+## How QA works
+
+For PRs that affect the app, iPhone QA happens on **Kin Dev**, not on Kin,
+before the PR merges to `main`. Docs-only PRs don't need a TestFlight build or
+device QA; review the diff and let required checks pass.
+
+1. Finish the PR's automated and simulator checks and record the exact
+   candidate commit on the PR.
+2. Build Kin Dev from that candidate commit and send it to internal TestFlight.
+   Archiving, signing and upload each need the owner's approval; see
+   [local release validation](LocalRelease.md).
+3. The owner installs that Kin Dev build from TestFlight on an iPhone and runs
+   the [device QA](DeviceQA.md) plan for the candidate.
+4. The owner's QA result decides whether the PR is ready to merge. Record the
+   Kin Dev version and build, the commit it was built from, and the result on
+   the PR. A result covers only the commit that was built: if the PR changes
+   afterwards, say so and ask the owner whether a new build is needed.
+
+Kin Dev has its own bundle identifier, icon and data sandbox, so this QA never
+touches a production notebook. It also means Kin Dev QA does not verify the
+production binary or an upgrade over existing data. Those checks belong to the
+production release steps, which start from the merged `main` commit.
+
 ## Verify and hand back
 
 - For Core or repository changes, run `scripts/test-core.sh` and
@@ -68,7 +91,8 @@ Suggested kickoff for any agent:
   remaining work. Push only reviewed public-safe changes to the authorized
   branch. Don't replace the PR with a new branch for each tool. Leave one
   explicit next step; do not rely on chat history for design decisions.
-- Follow the [release protocol](ReleaseProtocol.md) for every version. Keep
-  Kin Dev internal TestFlight separate from production Kin. Treat installation,
-  signing, upload, submission and publication as separate steps, and confirm
-  which ones are authorized for this release.
+- Follow the [release protocol](ReleaseProtocol.md) for every version. Kin Dev
+  internal TestFlight is the pre-merge QA build; production Kin is archived
+  separately from the merged `main` commit. Treat installation, signing,
+  upload, submission and publication as separate steps, and confirm which ones
+  are authorized for this release.
