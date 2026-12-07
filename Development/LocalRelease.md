@@ -7,14 +7,33 @@ the exact candidate source and record their results before device QA or release.
 A smaller passing gate does not invalidate prior failures or establish native
 UI behavior. See [Device QA](DeviceQA.md) for checks that need a device.
 
+## Which simulator suites to run
+
+The UI suite runs serially and takes about an hour per scheme on Mac Studio, so
+run only the scheme that matches the build being produced.
+
+| Candidate | Full unit and UI suites | Not required |
+| --- | --- | --- |
+| Kin Dev QA build for a PR, before merge | `Kin Dev` scheme only | `Kin` scheme suites |
+| Production candidate on exact `main` | `Kin` scheme | — |
+
+For a Kin Dev QA iteration, use the PR head the owner named in place of the
+exact `main` commit in step 1, and record the `Kin` scheme suites as **not
+run**, not as passed. The unsigned Release build and `check-release.py` in step
+3 still apply to every iteration; they take minutes. A Dev-only run does not
+establish the production scheme's behavior: the `Kin` scheme suites must pass on
+the exact `main` commit before the production archive in step 6.
+
+## Steps
+
 1. Freeze and review the candidate. After approved merge, check out the exact
    `main` commit, confirm `git status --porcelain` is empty and record `git rev-parse
    HEAD`, the source tree, Xcode version and build, installed SDK/runtime,
    scheme, version and build. Confirm the proposed build number in App Store Connect. Do not override the
    checked-in version locally.
 2. On an isolated, fresh simulator with synthetic fixtures, run the full iOS
-   unit/integration and UI suites for the relevant schemes using Xcode's Test
-   action or the commands in the README. Record the selected tests, completed
+   unit/integration and UI suites for the scheme chosen in the table above,
+   using Xcode's Test action or the commands in the README. Record the selected tests, completed
    result counts, failures, skips and simulator cleanup. A missing, partial,
    failed or skipped required result is not a pass. Prepare synthetic Contacts
    and Photos fixtures as the tests require; preserve all real user data. Native
@@ -37,9 +56,9 @@ UI behavior. See [Device QA](DeviceQA.md) for checks that need a device.
    synthetic Contacts cleanup must also complete. Retain the finalized result
    bundle privately. The README contains example `xcodebuild` commands.
 3. Build and validate the unsigned Release device app on Mac Studio using
-   `scripts/build-unsigned-device.sh` and `scripts/check-release.py`. Run the
-   Release scheme's applicable simulator tests locally. Record the outcome and
-   toolchain. Keep all test results and build products private.
+   `scripts/build-unsigned-device.sh` and `scripts/check-release.py`. For a
+   production candidate, also run the `Kin` scheme's simulator tests locally;
+   skip them for a Kin Dev QA iteration. Record the outcome and toolchain. Keep all test results and build products private.
 4. First archive **Kin Dev** for TestFlight using the ordinary Xcode Archive
    action and Organizer, with its separate Dev bundle identifier and authorized
    Dev distribution profile. Verify signed identity and entitlements preserve
