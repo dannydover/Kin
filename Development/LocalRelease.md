@@ -13,14 +13,28 @@ Kin Dev internal TestFlight build that the owner tests on an iPhone to decide
 whether the PR is ready to merge. Step 6 is the production build, and runs only
 after that merge, from the exact `main` commit.
 
+The UI suite runs serially and takes about an hour per scheme on Mac Studio, so
+run only the scheme that matches the build being produced:
+
+| Candidate | Full unit and UI suites | Not required |
+| --- | --- | --- |
+| Kin Dev QA build for a PR, before merge | `Kin Dev` scheme only | `Kin` scheme suites |
+| Production candidate on exact `main` | `Kin` scheme | — |
+
+For a Kin Dev QA build, record the `Kin` scheme suites as **not run**, not as
+passed. The unsigned Release build and `check-release.py` in step 3 still apply;
+they take minutes. A Dev-only run does not establish the production scheme's
+behavior: the `Kin` scheme suites must pass on the exact `main` commit before
+the production archive in step 6.
+
 1. Freeze and review the candidate. Check out the PR's exact candidate commit,
    confirm `git status --porcelain` is empty and record `git rev-parse
    HEAD`, the source tree, Xcode version and build, installed SDK/runtime,
    scheme, version and build. Confirm the proposed build number in App Store Connect. Do not override the
    checked-in version locally.
 2. On an isolated, fresh simulator with synthetic fixtures, run the full iOS
-   unit/integration and UI suites for the relevant schemes using Xcode's Test
-   action or the commands in the README. Record the selected tests, completed
+   unit/integration and UI suites for the scheme chosen in the table above,
+   using Xcode's Test action or the commands in the README. Record the selected tests, completed
    result counts, failures, skips and simulator cleanup. A missing, partial,
    failed or skipped required result is not a pass. Prepare synthetic Contacts
    and Photos fixtures as the tests require; preserve all real user data. Native
@@ -28,24 +42,65 @@ after that merge, from the exact `main` commit.
    flows. Do not claim physical device behavior from simulator results.
 
    For a newly created and booted synthetic-only simulator, seed its photo and
-   grant Contacts only to the relevant UI test runner before the suite:
+   grant Contacts to the relevant UI test runner and to the app under test
+   before the suite. The runner creates the synthetic contacts; the app asks
+   for Contacts access when an export reaches review, and without the grant
+   that system prompt fails the Contacts export tests:
 
    ```sh
    python3 scripts/create-simulator-photo.py "$TMPDIR/kin-synthetic-photo.png"
    xcrun simctl addmedia "$SIMULATOR_ID" "$TMPDIR/kin-synthetic-photo.png"
+   # Kin scheme:
    xcrun simctl privacy "$SIMULATOR_ID" grant contacts com.intriguingideas.KinUITests.xctrunner
-   # For the separate Kin Dev UI runner, use:
+   xcrun simctl privacy "$SIMULATOR_ID" grant contacts com.intriguingideas.Kin
+   # Kin Dev scheme:
    xcrun simctl privacy "$SIMULATOR_ID" grant contacts com.intriguingideas.Kin.dev.uitests.xctrunner
+   xcrun simctl privacy "$SIMULATOR_ID" grant contacts com.intriguingideas.Kin.dev
    ```
 
    Set `SIMULATOR_ID` to the UUID of the isolated simulator you created; delete
    only that simulator after the run and verify it is absent. The test runner's
    synthetic Contacts cleanup must also complete. Retain the finalized result
    bundle privately. The README contains example `xcodebuild` commands.
+
+   The single serial command in the README takes over an hour for the UI
+   suite. For a Kin Dev candidate, `scripts/dev-qa.py` runs the same tests in
+   about 25 minutes without dropping any:
+
+   ```sh
+   scripts/dev-qa.py                 # full Kin Dev gate on the clean candidate commit
+   scripts/dev-qa.py --only KinUITests/FamilyTreeUITests/testName   # focused pass
+   ```
+
+   It builds Kin Dev once, then runs the groups from
+   `scripts/ci-test-shards.py` (`unit`, `ui-0` to `ui-3`) on four fresh
+   simulators at a time, each seeded and granted as above and deleted
+   afterwards. It checks that the UI groups equal the full UI test inventory
+   and that each finalized result bundle contains exactly the selected tests,
+   runs the unsigned Release build and `check-release.py` from step 3 alongside,
+   and writes `summary.md` with passed, failed, skipped and not-run results
+   kept separate. Results go to `~/Library/Developer/KinQA`, outside the
+   repository. It never signs, archives, installs or uploads. Use `--jobs` to
+   lower the number of simulators, and `--repo` to test another checkout.
+
+   `testDeniedOrLimitedAccessLinksToKinSettings` skips unless Contacts is
+   denied for the app and the runner has `KIN_TEST_CONTACT_SETTINGS=denied`.
+   The script runs it that way on its own simulator (`simctl privacy revoke`
+   and `TEST_RUNNER_KIN_TEST_CONTACT_SETTINGS`), so its one skip in the full
+   groups is covered by that result.
+
+   Some UI tests are sensitive to machine load. If a test fails in the full
+   run, rerun it by itself with `--only` on the candidate and on `main`, and
+   report all of those results; a pass on rerun does not erase the failure.
+
+   While iterating on a PR, a focused pass on the tests for the changed area is
+   enough between builds. Record it as a selected-test run, with the tests not
+   selected listed as not run. Run the full Kin Dev gate on the final candidate
+   commit before the build that goes to the owner's iPhone QA.
 3. Build and validate the unsigned Release device app on Mac Studio using
-   `scripts/build-unsigned-device.sh` and `scripts/check-release.py`. Run the
-   Release scheme's applicable simulator tests locally. Record the outcome and
-   toolchain. Keep all test results and build products private.
+   `scripts/build-unsigned-device.sh` and `scripts/check-release.py`. For a
+   production candidate, also run the `Kin` scheme's simulator tests locally;
+   skip them for a Kin Dev QA build. Record the outcome and toolchain. Keep all test results and build products private.
 4. Archive **Kin Dev** from that candidate commit for TestFlight using the ordinary Xcode Archive
    action and Organizer, with its separate Dev bundle identifier and authorized
    Dev distribution profile. Verify signed identity and entitlements preserve
