@@ -117,7 +117,10 @@ def test_group(group, selection, grant_contacts, options, runfile, photo, out, u
     run(['xcrun', 'simctl', 'addmedia', udid, str(photo)], log=log)
     env = None
     if grant_contacts:
-        run(['xcrun', 'simctl', 'privacy', udid, 'grant', 'contacts', DEV_UI_RUNNER], log=log)
+        # The runner creates synthetic contacts; Kin Dev asks for access at export review,
+        # and a system prompt there would block the Contacts export tests.
+        for bundle in (DEV_UI_RUNNER, options.app_bundle):
+            run(['xcrun', 'simctl', 'privacy', udid, 'grant', 'contacts', bundle], log=log)
     else:
         # The denied-Contacts test skips unless the app is denied and the runner is told so.
         run(['xcrun', 'simctl', 'privacy', udid, 'revoke', 'contacts', options.app_bundle], log=log)

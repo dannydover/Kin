@@ -42,14 +42,20 @@ the production archive in step 6.
    flows. Do not claim physical device behavior from simulator results.
 
    For a newly created and booted synthetic-only simulator, seed its photo and
-   grant Contacts only to the relevant UI test runner before the suite:
+   grant Contacts to the relevant UI test runner and to the app under test
+   before the suite. The runner creates the synthetic contacts; the app asks
+   for Contacts access when an export reaches review, and without the grant
+   that system prompt fails the Contacts export tests:
 
    ```sh
    python3 scripts/create-simulator-photo.py "$TMPDIR/kin-synthetic-photo.png"
    xcrun simctl addmedia "$SIMULATOR_ID" "$TMPDIR/kin-synthetic-photo.png"
+   # Kin scheme:
    xcrun simctl privacy "$SIMULATOR_ID" grant contacts com.intriguingideas.KinUITests.xctrunner
-   # For the separate Kin Dev UI runner, use:
+   xcrun simctl privacy "$SIMULATOR_ID" grant contacts com.intriguingideas.Kin
+   # Kin Dev scheme:
    xcrun simctl privacy "$SIMULATOR_ID" grant contacts com.intriguingideas.Kin.dev.uitests.xctrunner
+   xcrun simctl privacy "$SIMULATOR_ID" grant contacts com.intriguingideas.Kin.dev
    ```
 
    Set `SIMULATOR_ID` to the UUID of the isolated simulator you created; delete

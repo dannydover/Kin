@@ -184,11 +184,14 @@ persisted test notebook; relaunching with the same token reuses only that test s
 Both routes are omitted from Release. Run tests in a fresh isolated simulator;
 never use a real notebook for automated or destructive testing.
 
-Before the full suite, allow only the UI test runner to create synthetic Contacts
-in that isolated simulator:
-`xcrun simctl privacy <simulator-id> grant contacts com.intriguingideas.KinUITests.xctrunner`.
-Kin itself retains selection-only picker access and does not request address-book
-permission. The runner creates and removes its own adult, minor, and birthday-free
+Before the full suite, grant Contacts in that isolated simulator to the UI test
+runner, which creates the synthetic Contacts, and to Kin, so the export tests are
+not stopped by the system permission prompt:
+`xcrun simctl privacy <simulator-id> grant contacts com.intriguingideas.KinUITests.xctrunner`
+and `xcrun simctl privacy <simulator-id> grant contacts com.intriguingideas.Kin`.
+Importing uses the selection-only picker and needs no permission; Kin asks for
+Contacts access only when an [export](Development/ContactsExport.md) reaches
+review. The runner creates and removes its own adult, minor, and birthday-free
 cards; never grant this fixture access against a personal Contacts store.
 
 ## Separate Kin Dev app
@@ -226,8 +229,9 @@ python3 -m unittest discover -s scripts/tests -v
 python3 scripts/check-repository.py
 ```
 
-For Dev fixture setup, the Contacts permission belongs only to the runner
-`com.intriguingideas.Kin.dev.uitests.xctrunner`, not Kin Dev itself. Seed a synthetic
+For Dev fixture setup, grant Contacts to the runner
+`com.intriguingideas.Kin.dev.uitests.xctrunner` and to Kin Dev,
+`com.intriguingideas.Kin.dev`; `scripts/dev-qa.py` does both. Seed a synthetic
 Photos fixture with `scripts/create-simulator-photo.py` and `xcrun simctl addmedia`
 on the isolated simulator as described in [local validation](Development/LocalRelease.md).
 
