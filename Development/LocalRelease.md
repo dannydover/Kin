@@ -7,8 +7,14 @@ the exact candidate source and record their results before device QA or release.
 A smaller passing gate does not invalidate prior failures or establish native
 UI behavior. See [Device QA](DeviceQA.md) for checks that need a device.
 
-1. Freeze and review the candidate. After approved merge, check out the exact
-   `main` commit, confirm `git status --porcelain` is empty and record `git rev-parse
+For changes that affect the app, steps 1 to 5 run on the PR's candidate commit
+before it merges: they produce the
+Kin Dev internal TestFlight build that the owner tests on an iPhone to decide
+whether the PR is ready to merge. Step 6 is the production build, and runs only
+after that merge, from the exact `main` commit.
+
+1. Freeze and review the candidate. Check out the PR's exact candidate commit,
+   confirm `git status --porcelain` is empty and record `git rev-parse
    HEAD`, the source tree, Xcode version and build, installed SDK/runtime,
    scheme, version and build. Confirm the proposed build number in App Store Connect. Do not override the
    checked-in version locally.
@@ -40,7 +46,7 @@ UI behavior. See [Device QA](DeviceQA.md) for checks that need a device.
    `scripts/build-unsigned-device.sh` and `scripts/check-release.py`. Run the
    Release scheme's applicable simulator tests locally. Record the outcome and
    toolchain. Keep all test results and build products private.
-4. First archive **Kin Dev** for TestFlight using the ordinary Xcode Archive
+4. Archive **Kin Dev** from that candidate commit for TestFlight using the ordinary Xcode Archive
    action and Organizer, with its separate Dev bundle identifier and authorized
    Dev distribution profile. Verify signed identity and entitlements preserve
    its separate sandbox; never install a Dev artifact over production Kin. Keep
@@ -68,9 +74,13 @@ UI behavior. See [Device QA](DeviceQA.md) for checks that need a device.
    Install the available Kin Dev build via TestFlight and complete
    the candidate-specific numbered [Kin Dev QA plan](DeviceQA.md). Include persistence and
    regression checks where relevant. Document the result against the exact
-   build. Dev QA does not establish production Release signing, existing-data
+   commit and build on the PR. The owner decides from this QA whether the PR is
+   ready to merge. Dev QA does not establish production Release signing, existing-data
    upgrade or the final production binary's behavior.
-6. For production, separately archive the reviewed exact-main Release source,
+6. For production, after the PR has merged, check out the exact `main` commit.
+   A squash merge creates a different SHA from the commit Kin Dev was built
+   from, so recheck it as the [release protocol](ReleaseProtocol.md) requires.
+   Separately archive the reviewed exact-main Release source,
    preserve its archive/dSYMs and evidence, verify identity, version/build and
    upgrade/device behavior, and obtain applicable approval before upload,
    submission and release. Before upload, verify that the app and its dependencies
