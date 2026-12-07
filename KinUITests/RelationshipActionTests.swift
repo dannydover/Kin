@@ -136,8 +136,11 @@ final class RelationshipActionTests: XCTestCase {
             }
             XCTAssertTrue(action.isHittable)
             let actionFrame = action.frame
-            XCTAssertGreaterThanOrEqual(actionFrame.height,44)
-            XCTAssertGreaterThanOrEqual(actionFrame.width,44)
+            // Accessibility frames are converted between coordinate spaces and can
+            // report a 44-point control as 43.99999999999994. Allow for that
+            // rounding only; a genuinely shorter target still fails.
+            XCTAssertGreaterThanOrEqual(actionFrame.height,44 - 0.01)
+            XCTAssertGreaterThanOrEqual(actionFrame.width,44 - 0.01)
             XCTAssertGreaterThanOrEqual(actionFrame.minX,0)
             XCTAssertLessThanOrEqual(actionFrame.maxX,app.frame.maxX)
             if large { XCTAssertGreaterThan(actionFrame.height,44) }
