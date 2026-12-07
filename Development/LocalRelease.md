@@ -7,7 +7,8 @@ the exact candidate source and record their results before device QA or release.
 A smaller passing gate does not invalidate prior failures or establish native
 UI behavior. See [Device QA](DeviceQA.md) for checks that need a device.
 
-Steps 1 to 5 run on the PR's candidate commit before it merges: they produce the
+For changes that affect the app, steps 1 to 5 run on the PR's candidate commit
+before it merges: they produce the
 Kin Dev internal TestFlight build that the owner tests on an iPhone to decide
 whether the PR is ready to merge. Step 6 is the production build, and runs only
 after that merge, from the exact `main` commit.

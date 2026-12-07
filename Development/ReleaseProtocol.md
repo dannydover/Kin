@@ -6,12 +6,14 @@ Never put signing materials, device identifiers or personal notebook data in a P
 
 1. Develop on a feature branch and open a draft PR early once publication is
    authorized. Run automated checks on the PR's candidate commit.
-2. Before merging, build Kin Dev from that candidate commit, send it to internal
-   TestFlight, and have the owner run iPhone QA on it, following
+2. For changes that affect the app, build Kin Dev from that candidate commit
+   before merging, send it to internal TestFlight, and have the owner run
+   iPhone QA on it, following
    [local release validation](LocalRelease.md) and [device QA](DeviceQA.md).
    Record the result against the exact commit and Kin Dev version/build. The
    owner uses this QA to decide whether the PR is ready to merge. Deferred
-   checks remain explicitly deferred.
+   checks remain explicitly deferred. Docs-only PRs can skip this step, not
+   review or required checks.
 3. Freeze code, assets, version/build and the reviewed notes. Merge only after
    the owner's approval and required checks, without bypassing branch protections. Recheck
    the resulting main commit: a squash merge creates a different SHA from the

@@ -54,8 +54,9 @@ Suggested kickoff for any agent:
 
 ## How QA works
 
-iPhone QA happens on **Kin Dev**, not on Kin, and it happens before the PR
-merges to `main`.
+For PRs that affect the app, iPhone QA happens on **Kin Dev**, not on Kin,
+before the PR merges to `main`. Docs-only PRs don't need a TestFlight build or
+device QA; review the diff and let required checks pass.
 
 1. Finish the PR's automated and simulator checks and record the exact
    candidate commit on the PR.

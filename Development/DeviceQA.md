@@ -1,6 +1,7 @@
 # Device QA for a Kin release candidate
 
-Run this QA on **Kin Dev**, installed from internal TestFlight and built from
+For changes that affect the app, run this QA on **Kin Dev**, installed from
+internal TestFlight and built from
 the PR's candidate commit, before that PR merges to `main`. The result decides
 whether the PR is ready to merge. Checks that need the production app, such as
 upgrading an existing notebook, are called out below and run on the production
