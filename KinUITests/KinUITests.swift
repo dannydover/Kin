@@ -1277,6 +1277,11 @@ final class KinUITests: XCTestCase {
         reviewImage.name = "Contacts review largest text - synthetic"; reviewImage.lifetime = .keepAlways; add(reviewImage)
         try app.performAccessibilityAudit(for: [.contrast,.hitRegion,.textClipped,.trait]) { issue in
             print("Contacts review audit: \(issue.compactDescription); \(issue.detailedDescription); element=\(issue.element?.label ?? "unresolved")")
+            // The audit reports a contrast failure for the glass Cancel capsule
+            // on iOS 26 and 27. The owner accepted that finding as non-blocking
+            // after largest-text iPhone QA (#77). Ignore only that one finding;
+            // every other issue, and any other Cancel issue, still fails.
+            if issue.auditType == .contrast, issue.element?.identifier == "contact-cancel" { return true }
             return false
         }
         for title in ["What changes","Before importing a photo"] {
