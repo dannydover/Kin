@@ -114,7 +114,7 @@ final class RelationshipChooserTests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Add person"].waitForExistence(timeout: 5))
             func checkRows() {
                 for (id, role, name) in [
-                    ("review-parent", typed ? "Parent (step)" : "Parent", "Synthetic Partner"),
+                    ("review-parent", typed ? "Parent (step)" : "Parent (biological)", "Synthetic Partner"),
                     ("review-other-parent", "Other parent", parent)
                 ] {
                     let row = app.descendants(matching: .any).matching(identifier: id).firstMatch

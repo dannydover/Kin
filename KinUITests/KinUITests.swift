@@ -344,7 +344,7 @@ final class KinUITests: XCTestCase {
         try selectSample(); reveal(app.buttons["Import and Save without photo"],in: app)
         app.buttons["Import and Save without photo"].tap()
         XCTAssertTrue(app.staticTexts["John Appleseed"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Unspecified parent"].exists)
+        XCTAssertTrue(app.staticTexts["Biological parent"].exists)
         app.staticTexts["John Appleseed"].tap()
         XCTAssertTrue(app.navigationBars["John Appleseed"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Gender"].exists)
@@ -1159,7 +1159,7 @@ final class KinUITests: XCTestCase {
         XCTAssertEqual(surname.value as? String,"Last name")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Child 2"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Unspecified parentage"].exists)
+        XCTAssertTrue(app.staticTexts["Biological parentage"].exists)
         app.navigationBars.buttons["Main list"].tap()
         let unknown = app.staticTexts["Age unknown"].firstMatch
         XCTAssertTrue(unknown.exists)

@@ -488,10 +488,12 @@ Run 42050345797 also ended with UI-3 cancelled and no retained result or simulat
 | `PetProfileUITests.testPetPickerPresetsAndCustomSpecies` | app UI | Pet presets and custom species remain editable. |
 | `RelationshipActionTests.testRemoveRelationshipIsASeparateActionAndKeepsConfirmation` | app UI | Standalone removal keeps a native confirmation and Cancel. |
 | `RelationshipActionTests.testStandaloneDestructiveActionsAtLargestText` | app UI | Destructive person and pet actions remain reachable at largest text. |
-| `FamilyTreeUITests.testTreeOpensOnYouShowsRecordedLinksAndOpensExistingEntries` | app UI | Tree opens on the “you” entry, labels recorded and derived links, opens existing entries, keeps context on return, and offers the list alternative. |
+| `FamilyTreeUITests.testTreeOpensOnYouShowsRecordedLinksAndOpensExistingEntries` | app UI | Tree opens on the “you” entry, labels recorded and derived links, opens existing entries, keeps context on return, opens the line key from Tree options, and offers the list alternative. |
 | `FamilyTreeUITests.testDerivedKinshipIsExplainedAndFollowsLinkEdits` | app UI | Profile kinship label, explanation path, and recomputation after removing a supporting link. |
-| `FamilyTreeUITests.testLargestTextDefaultsToListAndKeepsActionsReachable` | app UI | List default and reachable This is me action with confirmation at largest text. |
-| `FamilyTreeUITests.testQuickEntryBuildsPartnerAndChildrenFromAnEmptyNotebook` | app UI | Quick entry creates a person, an unnamed partner and two children without assuming link types or list membership. |
+| `FamilyTreeUITests.testLargestTextDefaultsToListAndKeepsActionsReachable` | app UI | List default, and a reachable This is me action in Edit person with confirmation at largest text. |
+| `FamilyTreeUITests.testQuickEntryBuildsPartnerAndChildrenFromAnEmptyNotebook` | app UI | Quick entry creates a person, an unnamed partner and two children with biological parentage by default, without assuming partner status or list membership. |
+| `FamilyTreeUITests.testThreeBiologicalParentsAreAllListedForReview` | app UI | A third biological parent is flagged on the Kinship screen, which lists all three conflicting parent links for editing. |
+| `FamilyTreeUITests.testYoungerParentShowsBothBirthdaysForReview` | app UI | A parent who isn't older than their child is flagged with both people's birthdays and ages and the parent link, each editable from the Kinship screen. |
 | `SharedPetUITests.testDefaultFamilyPetIsSharedAndEditsReachParent` | app UI | Default family membership and edits made through a linked parent. |
 | `SharedPetUITests.testFamilyPetAppearsOnNewParentAndPartnerProfiles` | app UI | Newly linked parents and current partners inherit the same shared pet. |
 | `SharedPetUITests.testFirstFamilyPetCanStayPersonalAtLargestText` | app UI | An individually owned pet is still an option at largest text. |

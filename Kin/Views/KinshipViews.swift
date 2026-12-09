@@ -86,7 +86,9 @@ struct KinshipExplanationView: View {
     let today: Date
     @State private var parentEdit: ParentLink?
     @State private var partnerEdit: PartnerLink?
+    @State private var personEdit: PersonEditRoute?
 
+    private struct PersonEditRoute: Identifiable { let id: UUID }
     private func person(_ id: UUID) -> Person? { store.people.first { $0.id == id } }
     private func name(_ id: UUID) -> String { person(id)?.displayName ?? "Person unavailable" }
 
@@ -99,6 +101,9 @@ struct KinshipExplanationView: View {
         .kinForm().navigationTitle("Kinship").navigationBarTitleDisplayMode(.inline)
         .sheet(item: $parentEdit) { link in NavigationStack { RelationshipEditor(store: store, parent: link) } }
         .sheet(item: $partnerEdit) { link in NavigationStack { RelationshipEditor(store: store, partner: link) } }
+        .sheet(item: $personEdit) { route in
+            NavigationStack { if let person = person(route.id) { PersonEditor(store: store, person: person) } }
+        }
         .notebookAvailability(store)
     }
 
@@ -114,9 +119,17 @@ struct KinshipExplanationView: View {
                     Section {
                         ForEach(result.conflicts, id: \.self) { conflict in
                             Text(verbatim: KinshipWording.conflict(conflict, name: name)).fixedSize(horizontal: false, vertical: true)
+                            // Every record behind the problem, including links not on a derived path,
+                            // each with its own edit action.
+                            ForEach(conflict.peopleToCheck, id: \.self) { id in birthdayFact(id) }
+                            ForEach(conflict.parentLinks(in: store.parentLinks)) { link in parentStep(link) }
+                            if let link = conflict.partnerLink(in: store.partnerLinks) {
+                                step(Text("\(name(link.firstID)) and \(name(link.secondID)) are recorded as partners. Status: \(link.status.rawValue)."),
+                                     between: link.firstID, and: link.secondID) { partnerEdit = link }
+                            }
                         }
                     } header: { KinSectionHeading(text: "Needs review") } footer: {
-                        Text("These records disagree. Kin hasn’t changed anything you entered. Correct the links below, or the birthdays on each profile.")
+                        Text("These records disagree. Kin hasn’t changed anything you entered. Edit the links listed here, or the birthdays on each profile.")
                             .foregroundStyle(KinTheme.helperText)
                     }
                 }
@@ -135,12 +148,7 @@ struct KinshipExplanationView: View {
                         }
                         ForEach(Array(finding.paths.enumerated()), id: \.offset) { index, path in
                             if finding.paths.count > 1 { SectionLabel(text: "Path \(index + 1)") }
-                            ForEach(path) { link in
-                                if let parent = person(link.parentID), let child = person(link.childID) {
-                                    step(Text(verbatim: KinshipWording.step(link, parent: parent, child: child)),
-                                         between: link.parentID, and: link.childID) { parentEdit = link }
-                                }
-                            }
+                            ForEach(path) { link in parentStep(link) }
                         }
                     } header: {
                         KinSectionHeading(text: finding.kind.isRecordedLink ? "Recorded by you" : "Derived from recorded links")
@@ -156,6 +164,34 @@ struct KinshipExplanationView: View {
         }.listStyle(.insetGrouped)
     }
 
+    /// A person's recorded birthday and age, for conflicts about who is older.
+    @ViewBuilder private func birthdayFact(_ id: UUID) -> some View {
+        if let person = person(id) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: person.displayName).font(.subheadline.weight(.semibold))
+                    Text(verbatim: birthdayDescription(person)).font(.subheadline).foregroundStyle(KinTheme.secondary)
+                }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                ProfileRowEditAction(title: "Edit person",
+                                     label: Text("Edit \(person.displayName)’s birthday"),
+                                     hint: Text("Opens their details."), action: { personEdit = PersonEditRoute(id: id) })
+            }.accessibilityIdentifier("conflict-birthday-" + id.uuidString)
+        }
+    }
+    private func birthdayDescription(_ person: Person) -> String {
+        let age = AgeRules(calendar: .current).displayAge(for: person.birthday, on: today)
+        switch person.birthday {
+        case .unknown: return "No birthday recorded"
+        case .exact(let date): return "Born \(date.formatted()) · \(age)"
+        case .estimated(let estimate, let reference): return "Estimated \(estimate) as of \(reference.formatted()) · \(age)"
+        }
+    }
+    @ViewBuilder private func parentStep(_ link: ParentLink) -> some View {
+        if let parent = person(link.parentID), let child = person(link.childID) {
+            step(Text(verbatim: KinshipWording.step(link, parent: parent, child: child)),
+                 between: link.parentID, and: link.childID) { parentEdit = link }
+        }
+    }
     private func step(_ text: Text, between first: UUID, and second: UUID, edit: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
             text.font(.subheadline).fixedSize(horizontal: false, vertical: true)

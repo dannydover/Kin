@@ -14,7 +14,7 @@ action users should see without mistaking it for the primary next step.
 | Modal navigation-bar actions | `SheetEditActions` | Native glass Cancel; Kin confirmation for Save, Done, or Import |
 | Destructive command below form content | `KinFormAction(role: .destructive)` in its own action section | Remove relationship, Delete person, Remove pet, Remove photo, Clear allergies, Delete all people |
 | Pet species badge | `PetBadge` | Use the brown gradient, rim, and avatar shadow on both Main list and profile pet rows. Read the adjacent species text, not the decorative icon. |
-| Person in the family tree | `FamilyTreeNode` | One tappable card per person; the center has the accent border. Line styles are explained above the tree and repeated in words in the List view. |
+| Person in the family tree | `FamilyTreeNode` | One tappable card per person; the center has the accent border. Line styles come from `FamilyTreeLineStyle`, which the tree and its line key (`FamilyTreeKey`, opened from the link above the tree or Tree options) share. The List view repeats links in words. |
 | Link in explanatory text | Native SwiftUI `Text` with a link attribute, tint, and underline | Settings in Contacts permission help |
 
 ### Keep commands distinct from fields

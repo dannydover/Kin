@@ -139,15 +139,23 @@ import Testing
         #expect(siblings.findings.map(\.kind) == [.sibling(.unspecified)])
         #expect(siblings.conflicts == [.moreThanTwoBiologicalParents(childID: a)])
         #expect(siblings.findings[0].needsReview)
+        // The review lists every biological parent link behind the conflict, not only those on a path.
+        #expect(Set(siblings.conflicts[0].parentLinks(in: parents).map(\.parentID)) == [p1, p2, p3])
+        link(p3, b, .step)
+        #expect(siblings.conflicts[0].parentLinks(in: parents).count == 3)
 
         let old = person("Old", born: 2000), young = person("Young", born: 1990)
         link(old, young)
         #expect(graph.result(between: old, and: young).conflicts == [.parentNotOlderThanChild(parentID: old, childID: young)])
+        #expect(KinshipConflict.parentNotOlderThanChild(parentID: old, childID: young).parentLinks(in: parents).map(\.parentID) == [old])
+        #expect(KinshipConflict.parentNotOlderThanChild(parentID: old, childID: young).peopleToCheck == [old, young])
+        #expect(KinshipConflict.moreThanTwoBiologicalParents(childID: a).peopleToCheck.isEmpty)
 
         // A recorded partner link stays visible beside the derived result.
         partners.append(PartnerLink(firstID: a, secondID: b, status: .current))
         let both = graph.result(between: b, and: a)
         #expect(both.partnerLink == partners[0])
+        #expect(KinshipConflict.partnersAreCloseKin(firstID: b, secondID: a).partnerLink(in: partners) == partners[0])
         #expect(both.conflicts.contains(.partnersAreCloseKin(firstID: b, secondID: a)))
         #expect(!both.findings.isEmpty)
     }

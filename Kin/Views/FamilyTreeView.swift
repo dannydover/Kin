@@ -44,6 +44,7 @@ struct FamilyTreeView: View {
     @State private var centeredOn: UUID?
     @State private var quickAdd: QuickAddRoute?
     @State private var choosingRelative = false
+    @State private var showingKey = false
     @Environment(\.dynamicTypeSize) private var typeSize
     // Fixed-size nodes can't hold the largest text, so the list is the default there.
     private var mode: Mode { chosenMode ?? (typeSize.isAccessibilitySize ? .list : .tree) }
@@ -85,6 +86,7 @@ struct FamilyTreeView: View {
                     if !store.people.isEmpty { Button("Change center", systemImage: "scope") { choosing = true } }
                     Button("Add new person", systemImage: "person.badge.plus") { quickAdd = QuickAddRoute(sourceID: nil, kind: nil) }
                     if showsCanvas {
+                        Button("Line key", systemImage: "info.circle") { showingKey = true }
                         Button("Zoom in", systemImage: "plus.magnifyingglass") { setZoom(zoom * 1.25) }.disabled(zoom >= zoomRange.upperBound)
                         Button("Zoom out", systemImage: "minus.magnifyingglass") { setZoom(zoom / 1.25) }.disabled(zoom <= zoomRange.lowerBound)
                     }
@@ -98,6 +100,7 @@ struct FamilyTreeView: View {
                 QuickAddPersonView(store: store, route: route) { if route.sourceID == nil { centerID = $0 } }
             }
         }
+        .sheet(isPresented: $showingKey) { NavigationStack { FamilyTreeKey() } }
         .sheet(isPresented: $choosing) {
             NavigationStack {
                 PersonChooser(store: store, title: "Center tree on", guidance: chooserGuidance) { centerID = $0; choosing = false }
@@ -117,19 +120,40 @@ struct FamilyTreeView: View {
                 Picker("View", selection: Binding(get: { mode }, set: { chosenMode = $0 })) {
                     ForEach(Mode.allCases) { Text($0.rawValue).tag($0) }
                 }.pickerStyle(.segmented).accessibilityIdentifier("family-tree-mode")
+                if !listScrollsEverything { intro(center, tree) }
+            }.padding(.horizontal, 16).padding(.vertical, 10)
+            if mode == .tree { canvas(tree) } else { list(tree, center: center) }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !listScrollsEverything { addActions(center) } }
+    }
+
+    /// At accessibility text sizes the intro and add actions would fill the screen
+    /// around the list, so in List view they scroll with the people instead.
+    private var listScrollsEverything: Bool { mode == .list && typeSize.isAccessibilitySize }
+
+    private func intro(_ center: Person, _ tree: FamilyTree) -> some View {
                 Group {
                     if tree.nodes.count == 1 {
                         Text("No parents, partners or children are recorded for \(center.displayName) yet. Add them from their entry.")
                     } else if mode == .tree {
-                        Text("Lines show recorded parent links: solid is biological, dashed is adoptive, dotted is step. Partners are joined in clay; dashed is former. A question mark means the type or status isn’t specified. A short stub above someone means no parents are recorded.")
+                        Text("Lines show parents, children and partners. \(keyLink)")
+                            .environment(\.openURL, OpenURLAction { url in
+                                guard url == Self.keyURL else { return .systemAction }
+                                showingKey = true
+                                return .handled
+                            })
                     } else {
                         Text("Everyone connected to \(center.displayName) through recorded parent and partner links, by generation.")
                     }
                 }.font(.footnote).foregroundStyle(KinTheme.helperText).fixedSize(horizontal: false, vertical: true)
-            }.padding(.horizontal, 16).padding(.vertical, 10)
-            if mode == .tree { canvas(tree) } else { list(tree) }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) { addActions(center) }
+    }
+
+    private static let keyURL = URL(string: "kin-family-tree:line-key")!
+    private var keyLink: Text {
+        var label = AttributedString(String(localized: "See the line key"))
+        label.link = Self.keyURL
+        label.underlineStyle = .single
+        return Text(label)
     }
 
     private var showsCanvas: Bool {
@@ -259,17 +283,11 @@ struct FamilyTreeView: View {
     }
 
     private func drawLinks(_ tree: FamilyTree, in context: inout GraphicsContext) {
-        func marker(at point: CGPoint) {
-            let circle = CGRect(x: point.x - 8, y: point.y - 8, width: 16, height: 16)
-            context.fill(Path(ellipseIn: circle), with: .color(KinTheme.background))
-            context.stroke(Path(ellipseIn: circle), with: .color(KinTheme.secondary), lineWidth: 1)
-            context.draw(Text(verbatim: "?").font(.caption2.weight(.bold)).foregroundStyle(KinTheme.secondary), at: point)
-        }
         for node in tree.nodes where !node.hasRecordedParents {
             guard let box = frame(node.id, in: tree) else { continue }
             var stub = Path()
             stub.move(to: CGPoint(x: box.midX, y: box.minY)); stub.addLine(to: CGPoint(x: box.midX, y: box.minY - 16))
-            context.stroke(stub, with: .color(KinTheme.secondary.opacity(0.6)), style: StrokeStyle(lineWidth: 1.5, dash: [2, 4]))
+            FamilyTreeLineStyle.noParents.draw(stub, in: &context)
         }
         for link in tree.partnerLinks {
             guard let first = frame(link.firstID, in: tree), let second = frame(link.secondID, in: tree) else { continue }
@@ -284,9 +302,7 @@ struct FamilyTreeView: View {
                 middle = CGPoint(x: (from.x + to.x) / 2, y: min(from.y, to.y) - 22)
                 path.move(to: from); path.addQuadCurve(to: to, control: CGPoint(x: middle.x, y: middle.y - 22))
             }
-            context.stroke(path, with: .color(KinTheme.accent),
-                           style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: link.status == .former ? [6, 5] : []))
-            if link.status == .unknown { marker(at: middle) }
+            FamilyTreeLineStyle.partner(link.status).draw(path, in: &context, markerAt: middle)
         }
         let incoming = Dictionary(grouping: tree.parentLinks, by: \.childID)
         for (childID, links) in incoming {
@@ -306,17 +322,18 @@ struct FamilyTreeView: View {
                     path.move(to: CGPoint(x: parent.midX, y: parent.midY)); path.addLine(to: arrival)
                     middle = CGPoint(x: (parent.midX + arrival.x) / 2, y: (parent.midY + arrival.y) / 2)
                 }
-                let dash: [CGFloat] = link.parentage == .adoptive ? [7, 5] : link.parentage == .step ? [1.5, 5] : []
-                context.stroke(path, with: .color(KinTheme.secondary), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: dash))
-                if link.parentage == .unspecified { marker(at: middle) }
+                FamilyTreeLineStyle.parent(link.parentage).draw(path, in: &context, markerAt: middle)
             }
         }
     }
 
     // MARK: List
 
-    private func list(_ tree: FamilyTree) -> some View {
+    private func list(_ tree: FamilyTree, center: Person) -> some View {
         List {
+            if listScrollsEverything {
+                Section { intro(center, tree) }.listRowBackground(Color.clear)
+            }
             ForEach(Array(tree.generations), id: \.self) { generation in
                 Section {
                     ForEach(tree.nodes.filter { $0.generation == generation }) { node in
@@ -342,6 +359,10 @@ struct FamilyTreeView: View {
                     }
                 } header: { KinSectionHeading(text: FamilyTree.generationTitle(generation)) }
             }.listRowBackground(KinTheme.editableFormRow)
+            if listScrollsEverything {
+                Section { addActions(center) }
+                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            }
         }.listStyle(.insetGrouped).scrollContentBackground(.hidden)
     }
 }

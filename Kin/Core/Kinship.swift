@@ -66,6 +66,29 @@ enum KinshipConflict: Hashable, Sendable {
     case moreThanTwoBiologicalParents(childID: UUID)
     case parentNotOlderThanChild(parentID: UUID, childID: UUID)
     case partnersAreCloseKin(firstID: UUID, secondID: UUID)
+
+    /// The recorded parent links this conflict is about, so all of them can be
+    /// shown and corrected together rather than only the one on a derived path.
+    func parentLinks(in links: [ParentLink]) -> [ParentLink] {
+        switch self {
+        case .moreThanTwoBiologicalParents(let child):
+            links.filter { $0.childID == child && $0.parentage == .biological }
+        case .parentNotOlderThanChild(let parent, let child):
+            links.filter { $0.parentID == parent && $0.childID == child }
+        case .partnersAreCloseKin:
+            []
+        }
+    }
+    /// People whose birthdays are part of the conflict, so their dates and ages can be shown and corrected.
+    var peopleToCheck: [UUID] {
+        guard case .parentNotOlderThanChild(let parent, let child) = self else { return [] }
+        return [parent, child]
+    }
+    /// The recorded partner link this conflict is about, if any.
+    func partnerLink(in links: [PartnerLink]) -> PartnerLink? {
+        guard case .partnersAreCloseKin(let first, let second) = self else { return nil }
+        return links.first { Set([$0.firstID, $0.secondID]) == Set([first, second]) }
+    }
 }
 
 /// One derived relationship with every recorded path that supports it. Each
