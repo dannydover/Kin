@@ -91,6 +91,11 @@ final class FamilyTreeUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["people-menu"].tap(); app.buttons["All people"].tap()
         app.staticTexts["Synthetic Aunt"].tap()
+        // "This is me" lives at the bottom of Edit person, not on the profile.
+        XCTAssertTrue(app.navigationBars["Synthetic Aunt"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["This is me"].exists)
+        app.navigationBars.buttons["Edit"].tap()
+        XCTAssertTrue(app.navigationBars["Edit person"].waitForExistence(timeout: 5))
         let action = app.buttons["This is me"]
         for _ in 0..<12 where !action.isHittable { app.swipeUp() }
         XCTAssertTrue(action.isHittable)
@@ -99,6 +104,7 @@ final class FamilyTreeUITests: XCTestCase {
         XCTAssertTrue(app.alerts["Change who you are in Kin?"].waitForExistence(timeout: 5))
         app.alerts.buttons["Cancel"].tap()
         XCTAssertTrue(action.exists)
+        XCTAssertTrue(app.navigationBars["Edit person"].exists)
     }
 
     @MainActor func testQuickEntryBuildsPartnerAndChildrenFromAnEmptyNotebook() {

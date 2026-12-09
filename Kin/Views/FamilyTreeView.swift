@@ -108,7 +108,7 @@ struct FamilyTreeView: View {
     }
 
     private var chooserGuidance: Text {
-        Text("Choose who the tree centers on. To open on yourself every time, open your own entry and tap \(FeatureReference.thisIsMe).")
+        Text("Choose who the tree centers on. To open on yourself every time, open your own entry, tap \(FeatureReference.edit), then tap \(FeatureReference.thisIsMe).")
     }
 
     private func content(_ center: Person, _ tree: FamilyTree) -> some View {

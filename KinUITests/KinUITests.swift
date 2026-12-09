@@ -449,10 +449,15 @@ final class KinUITests: XCTestCase {
         app.buttons.matching(identifier: "confirm-unlink").allElementsBoundByIndex.last!.tap()
         XCTAssertTrue(app.navigationBars["Synthetic A"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Synthetic B"].exists)
-        app.swipeUp()
-        app.buttons["Delete person"].tap()
+        // Deleting from Edit person closes the editor and leaves the deleted profile.
+        app.navigationBars.buttons["Edit"].tap()
+        XCTAssertTrue(app.navigationBars["Edit person"].waitForExistence(timeout: 5))
+        let delete = app.buttons["Delete person"]
+        reveal(delete, in: app, requireHittable: true)
+        delete.tap()
         app.buttons.matching(identifier: "confirm-delete-person").allElementsBoundByIndex.last!.tap()
         XCTAssertTrue(app.staticTexts["Synthetic B"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.navigationBars["Edit person"].exists)
         XCTAssertFalse(app.staticTexts["Synthetic A"].exists)
         app.terminate()
         // Reopen the same notebook without reseeding after deleting a fixture person.
@@ -716,15 +721,21 @@ final class KinUITests: XCTestCase {
         app.launch(); addTeardownBlock { app.terminate() }
         XCTAssertTrue(app.staticTexts["Synthetic Named"].waitForExistence(timeout: 5))
         app.staticTexts["Synthetic Named"].tap(); capture(app, "Profile grouped surfaces")
-        app.swipeUp(); XCTAssertTrue(app.buttons["Delete person"].isHittable)
-        capture(app, "Red delete person")
-        app.buttons["Delete person"].tap(); capture(app, "Delete person confirmation")
-        let deletion = app.alerts["Delete Synthetic Named?"]
-        XCTAssertTrue(deletion.buttons["Cancel"].isHittable); deletion.buttons["Cancel"].tap()
+        // The profile has no entry-level commands; they are at the bottom of Edit person.
+        app.swipeUp(); app.swipeUp()
+        XCTAssertFalse(app.buttons["Delete person"].exists); XCTAssertFalse(app.buttons["This is me"].exists)
         app.navigationBars.buttons["Edit"].tap()
         XCTAssertTrue(app.textFields["Last name (optional)"].isHittable)
         capture(app, "Editor adaptive row fill and placeholders")
         app.textFields["Last name (optional)"].tap(); capture(app, "Focused optional name field")
+        let delete = app.buttons["Delete person"]
+        reveal(delete, in: app, requireHittable: true)
+        XCTAssertTrue(app.buttons["This is me"].exists)
+        capture(app, "Edit person entry actions")
+        delete.tap(); capture(app, "Delete person confirmation")
+        let deletion = app.alerts["Delete Synthetic Named?"]
+        XCTAssertTrue(deletion.buttons["Cancel"].isHittable); deletion.buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["Edit person"].exists)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.navigationBars["Synthetic Named"].waitForExistence(timeout: 5))
     }

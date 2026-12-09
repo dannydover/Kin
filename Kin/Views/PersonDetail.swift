@@ -9,12 +9,11 @@ struct PersonDetail: View {
     let personID: UUID
     let today: Date
     var open: (KinRoute) -> Void = { _ in }
-    @State private var replacingSelf = false
     @State private var sheet: DetailSheet?
     @State private var parentEdit: ParentLink?
     @State private var partnerEdit: PartnerLink?
     @State private var petSheet: PetEditorRoute?
-    @State private var deleting = false
+    @State private var deletingAfterEdit = false
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -29,11 +28,12 @@ struct PersonDetail: View {
                 Button("Edit") { sheet = .edit }.accessibilityIdentifier("edit-person-" + personID.uuidString)
             }
         }
-        .sheet(item: $sheet) { route in
+        .sheet(item: $sheet, onDismiss: deleteAfterEditorCloses) { route in
             NavigationStack {
                 if let person = store.people.first(where: { $0.id == personID }) {
                     switch route {
-                    case .edit: PersonEditor(store: store, person: person)
+                    case .edit: PersonEditor(store: store, person: person,
+                                             onDelete: { deletingAfterEdit = true; sheet = nil })
                     case .parent: AddRelationshipView(store: store, sourceID: personID, kind: .parent)
                     case .child: AddRelationshipView(store: store, sourceID: personID, kind: .child)
                     case .partner: AddRelationshipView(store: store, sourceID: personID, kind: .partner)
@@ -85,43 +85,13 @@ struct PersonDetail: View {
                     Section { Text(person.notes) } header: { KinSectionHeading(text: "Notes") }
                 }
             }.listRowBackground(KinTheme.editableFormRow)
-            Section {
-                KinFormAction(title: person.isSelf ? "This isn’t me" : "This is me", primary: false) {
-                    if person.isSelf { setSelf(nil) }
-                    else if store.selfID != nil { replacingSelf = true }
-                    else { setSelf(personID) }
-                }
-            } footer: {
-                Group {
-                    if person.isSelf {
-                        Text("This entry is marked as you. The \(FeatureReference.familyTree) opens on you, and other entries show how they’re related to you.")
-                    } else {
-                        Text("Marks this entry as you, so the \(FeatureReference.familyTree) opens on you and other entries show how they’re related to you. This saves right away and changes nothing else.")
-                    }
-                }.foregroundStyle(KinTheme.helperText)
-            }
-            Section {
-                KinFormAction(title: "Delete person", role: .destructive) { deleting = true }
-            } footer: {
-                Text("Deletes this person and their relationships. Shared pets stay on other profiles.")
-                    .foregroundStyle(KinTheme.helperText)
-            }
         }.listStyle(.insetGrouped).kinForm().navigationTitle(person.displayName).navigationBarTitleDisplayMode(.inline)
-            .alert("Delete \(person.displayName)?", isPresented: $deleting) {
-                Button("Delete person", role: .destructive) {
-                    do { try store.deletePerson(personID); dismiss() } catch { self.error = UserFacingError.message(error) }
-                }.kinDestructiveText().accessibilityIdentifier("confirm-delete-person")
-                Button("Cancel", role: .cancel) { }
-            } message: { Text("Deletes this person’s details, photo, and relationships. Shared pets stay on their other profiles. Other people are still in \(FeatureReference.allPeople).") }
-            .alert("Change who you are in Kin?", isPresented: $replacingSelf) {
-                Button("This is me") { setSelf(personID) }.accessibilityIdentifier("confirm-this-is-me")
-                Button("Cancel", role: .cancel) { }
-            } message: {
-                Text("\(store.selfID.flatMap { id in store.people.first { $0.id == id } }?.displayName ?? "Another entry") is currently marked as you. Only one entry can be you.")
-            }
     }
-    private func setSelf(_ id: UUID?) {
-        do { try store.setSelf(id) } catch { self.error = UserFacingError.message(error) }
+    /// Delete only once the editor sheet has closed, then leave the deleted person's profile.
+    private func deleteAfterEditorCloses() {
+        guard deletingAfterEdit else { return }
+        deletingAfterEdit = false
+        do { try store.deletePerson(personID); dismiss() } catch { self.error = UserFacingError.message(error) }
     }
     @ViewBuilder private func relationshipToSelf(_ person: Person) -> some View {
         if let selfID = store.selfID, selfID != person.id {
