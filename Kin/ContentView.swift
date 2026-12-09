@@ -163,7 +163,7 @@ struct ContentView: View {
                     }.font(.body).foregroundStyle(KinTheme.secondary).multilineTextAlignment(.center)
                 }.fixedSize(horizontal: false, vertical: true)
                 if store.people.isEmpty {
-                    RelationshipProfileAction(title: "Add your first person", systemImage: "plus") { adding = true }
+                    KinFormAction(title: "Add your first person") { adding = true }
                 } else {
                     Button { switchScope(.all) } label: {
                         Label("Browse all people", systemImage: "person.3").frame(maxWidth: .infinity, minHeight: 44)

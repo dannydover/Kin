@@ -67,7 +67,7 @@ struct FamilyTreeView: View {
                 } description: {
                     Text("Add a person, then add their parents, partners and children here.")
                 } actions: {
-                    RelationshipProfileAction(title: "Add your first person", systemImage: "plus") {
+                    KinFormAction(title: "Add your first person") {
                         quickAdd = QuickAddRoute(sourceID: nil, kind: nil)
                     }
                 }
