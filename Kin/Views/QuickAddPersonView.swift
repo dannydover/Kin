@@ -18,7 +18,7 @@ struct QuickAddPersonView: View {
     @State private var draft = Person()
     @State private var genderDefault = DraftGenderDefault(isNew: true)
     // Never assume a biological parent or a current partner.
-    @State private var parentage: Parentage = .unspecified
+    @State private var parentage: Parentage = .biological
     @State private var status: PartnerStatus = .unknown
     @State private var otherParentID: UUID?
     @State private var added: [String] = []
@@ -32,7 +32,7 @@ struct QuickAddPersonView: View {
             let partners = ExistingPersonChoices.currentPartners(of: sourceID, in: store.partnerLinks)
             _otherParentID = State(initialValue: partners.count == 1 ? partners.first : nil)
         }
-        _draft = State(initialValue: PersonDraftDefaults.newPerson(relationship: Self.relationship(sourceID, kind, .unspecified, .unknown, nil), people: store.people))
+        _draft = State(initialValue: PersonDraftDefaults.newPerson(relationship: Self.relationship(sourceID, kind, .biological, .unknown, nil), people: store.people))
     }
 
     private static func relationship(_ sourceID: UUID?, _ kind: AddRelationshipKind?, _ parentage: Parentage,
@@ -81,7 +81,7 @@ struct QuickAddPersonView: View {
                         }
                     } header: { KinSectionHeading(text: "Relationship with \(sourceName)") } footer: {
                         Text(kind == .partner ? "Status stays unknown unless you choose one."
-                             : "Parentage stays unspecified unless you choose a type. A new other-parent link is also unspecified.")
+                             : "Parentage starts as biological. Choose Adoptive, Step or Unspecified if that’s more accurate. A new other-parent link has unspecified parentage.")
                     }
                 }
                 if !added.isEmpty {

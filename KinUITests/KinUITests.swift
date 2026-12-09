@@ -239,7 +239,7 @@ final class KinUITests: XCTestCase {
         return app
     }
     @MainActor private func linkExistingBiologicalParent(_ app: XCUIApplication) {
-        app.buttons["Add parent"].tap(); app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Unspecified"].tap(); app.buttons["Biological"].tap()
+        app.buttons["Add parent"].tap(); app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Biological"].tap(); app.buttons["Biological"].tap()
         chooseExistingPerson(app,name: "Synthetic Existing Parent"); app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Biological parent"].waitForExistence(timeout: 5))
     }
@@ -247,13 +247,13 @@ final class KinUITests: XCTestCase {
         let app = prepareYoungPersonAndExistingParent()
         app.buttons["Add parent"].tap()
         XCTAssertTrue(app.buttons["relationship-details"].exists)
-        XCTAssertFalse(app.buttons["Parent relationship, Unspecified"].exists)
+        XCTAssertFalse(app.buttons["Parent relationship, Biological"].exists)
         XCTAssertFalse(app.buttons["Synthetic Young"].exists)
         chooseExistingPerson(app,name: "Synthetic Existing Parent")
         try cancelRelationshipDraft(app, parent: "Synthetic Existing Parent", child: "Synthetic Young")
         app.navigationBars["Add parent"].buttons["Cancel"].tap()
         XCTAssertFalse(app.buttons["Edit relationship with Synthetic Existing Parent"].exists)
-        app.buttons["Add parent"].tap(); app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Unspecified"].tap(); app.buttons["Biological"].tap()
+        app.buttons["Add parent"].tap(); app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Biological"].tap(); app.buttons["Biological"].tap()
         chooseExistingPerson(app,name: "Synthetic Existing Parent"); app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Biological parent"].waitForExistence(timeout: 5))
     }
@@ -283,7 +283,7 @@ final class KinUITests: XCTestCase {
     @MainActor func testAddParentsCreatePersistNavigateAndUnlink() throws {
         let app = prepareYoungPersonAndExistingParent()
         linkExistingBiologicalParent(app)
-        app.buttons["Add parent"].tap(); app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Unspecified"].tap(); app.buttons["Step"].tap()
+        app.buttons["Add parent"].tap(); app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Biological"].tap(); app.buttons["Step"].tap()
         app.buttons["Create new person"].tap(); app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Parent 3"].waitForExistence(timeout: 5)); XCTAssertTrue(app.staticTexts["Step parent"].exists)
         capture(app,"Young profile with two explicitly added parents")
@@ -1106,7 +1106,7 @@ final class KinUITests: XCTestCase {
                 reveal(app.buttons[route],in: app); app.buttons[route].tap()
                 if index == 1 {
                     app.buttons["relationship-details"].tap()
-                    app.buttons["Parent relationship, Unspecified"].tap(); app.buttons["Step"].tap()
+                    app.buttons["Parent relationship, Biological"].tap(); app.buttons["Step"].tap()
                 }
                 app.buttons["Create new person"].tap()
             }

@@ -61,7 +61,7 @@ final class RelationshipChooserTests: XCTestCase {
     @MainActor func testSearchDuplicatesBackCancelAndRepeatedSelectionPreserveIdentityAndDetails() {
         let app = XCUIApplication(); addTeardownBlock { app.terminate() }
         launch(app); options(app,route: "Add child")
-        app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Unspecified"].tap(); app.buttons["Step"].tap()
+        app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Biological"].tap(); app.buttons["Step"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@","Relationship details (optional)")).firstMatch.tap()
         chooser(app)
         let choices = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@","Synthetic Alex Example"))
@@ -107,7 +107,7 @@ final class RelationshipChooserTests: XCTestCase {
             app.buttons["Add child"].tap()
             if typed {
                 app.buttons["relationship-details"].tap()
-                app.buttons["Parent relationship, Unspecified"].tap()
+                app.buttons["Parent relationship, Biological"].tap()
                 app.buttons["Step"].tap()
             }
             app.buttons["Create new person"].tap()

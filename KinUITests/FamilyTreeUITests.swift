@@ -132,7 +132,7 @@ final class FamilyTreeUITests: XCTestCase {
         first.tap(); first.typeText("Synthetic Kid B"); app.buttons["Save"].tap()
         let kid = element(app, "family-tree-node-", labelled: "Synthetic Kid A. Child")
         XCTAssertTrue(kid.waitForExistence(timeout: 5))
-        XCTAssertTrue(kid.label.contains("Parent (type unspecified): Synthetic Root"))
+        XCTAssertTrue(kid.label.contains("Parent (biological): Synthetic Root"))
         XCTAssertTrue(element(app, "family-tree-node-", labelled: "Synthetic Kid B. Child").exists)
         capture("Quick entry result", app)
 

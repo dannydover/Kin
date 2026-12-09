@@ -256,7 +256,7 @@ struct AddRelationshipView: View {
     let store: KinStore
     let sourceID: UUID
     let kind: AddRelationshipKind
-    @State private var parentage: Parentage = .unspecified
+    @State private var parentage: Parentage = .biological
     @State private var status: PartnerStatus = .current
     @Environment(\.dismiss) private var dismiss
     @State private var otherParentID: UUID?
