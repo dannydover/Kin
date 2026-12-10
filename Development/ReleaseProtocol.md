@@ -14,7 +14,15 @@ Never put signing materials, device identifiers or personal notebook data in a P
    owner uses this QA to decide whether the PR is ready to merge. Deferred
    checks remain explicitly deferred. Docs-only PRs can skip this step, not
    review or required checks.
-3. Freeze code, assets, version/build and the reviewed notes. Merge only after
+3. Freeze code, assets, version/build and the reviewed notes. Kin and Kin Dev
+   have separate version settings: setting Kin Dev's version/build for TestFlight
+   does not change the App Store app. Before the last PR for a release merges,
+   that PR (or a version-only PR merged before production testing) must set the
+   production `Kin` target's `MARKETING_VERSION` to the new release version and
+   `CURRENT_PROJECT_VERSION` to a build number App Store Connect has not used,
+   with the matching expectation in `scripts/tests/test_dev_identity.py`. See
+   [check the production version](LocalRelease.md#check-the-production-version).
+   Merge only after
    the owner's approval and required checks, without bypassing branch protections. Recheck
    the resulting main commit: a squash merge creates a different SHA from the
    feature branch and from any archive built before that merge.
