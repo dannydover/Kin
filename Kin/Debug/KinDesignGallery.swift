@@ -10,12 +10,13 @@ struct KinDesignGallery: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            Form { Group {
                 Section {
                     Toggle("Largest accessibility text", isOn: $largestText)
                 } footer: {
                     Text("These examples don’t change any saved data.")
                 }
+                KinGalleryFoundations()
                 Section {
                     KinFormAction(title: "Review contact") { lastAction = "Primary action" }
                     KinFormAction(title: "Find existing contacts", primary: false) { lastAction = "Secondary action" }
@@ -76,7 +77,7 @@ struct KinDesignGallery: View {
                         Text(verbatim: "Previewed: " + lastAction)
                     }
                 }
-            }
+            }.listRowBackground(KinTheme.editableFormRow) }
             .kinForm()
             .navigationTitle("Kin design gallery").navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $sheetPresented) {
@@ -107,6 +108,104 @@ struct KinDesignGallery: View {
     private func finishSheet(_ action: String) {
         lastAction = action
         sheetPresented = false
+    }
+}
+
+/// Live specimens of the tokens in Theme.swift, documented in Development/DesignSystem.md.
+private struct KinGalleryFoundations: View {
+    private let colors: [(String, AnyShapeStyle, String)] = [
+        ("background", AnyShapeStyle(KinTheme.background), "Screen base under the backdrop"),
+        ("surface", AnyShapeStyle(KinTheme.surface), "Form rows and panel start"),
+        ("field", AnyShapeStyle(KinTheme.field), "Inline fields and panel end"),
+        ("border", AnyShapeStyle(KinTheme.border), "Panel and card outlines"),
+        ("divider", AnyShapeStyle(KinTheme.divider), "Rules inside cards"),
+        ("text", AnyShapeStyle(KinTheme.text), "Primary ink"),
+        ("secondary", AnyShapeStyle(KinTheme.secondary), "Subtitles, ages, labels"),
+        ("helperText", AnyShapeStyle(KinTheme.helperText), "Footers and helper text"),
+        ("accent", AnyShapeStyle(KinTheme.accent), "Tint, links, selection, center node"),
+        ("destructive", AnyShapeStyle(KinTheme.destructive), "Delete and remove only"),
+        ("clay", AnyShapeStyle(KinTheme.clay), "Adult avatars and primary buttons"),
+        ("panel", AnyShapeStyle(KinTheme.panel), "kinPanel() and secondary buttons"),
+        ("petDisc", AnyShapeStyle(KinTheme.petDisc), "Pet badges")
+    ]
+    private let titleSizes: [(String, CGFloat)] = [
+        ("brand", KinTitleSize.brand), ("profile", KinTitleSize.profile), ("card", KinTitleSize.card),
+        ("row", KinTitleSize.row), ("section", KinTitleSize.section), ("compact", KinTitleSize.compact)
+    ]
+    private let spacing: [(String, CGFloat)] = [
+        ("xxs", KinSpacing.xxs), ("xs", KinSpacing.xs), ("s", KinSpacing.s), ("m", KinSpacing.m),
+        ("l", KinSpacing.l), ("xl", KinSpacing.xl), ("xxl", KinSpacing.xxl)
+    ]
+    private let radii: [(String, CGFloat)] = [
+        ("control", KinRadius.control), ("node", KinRadius.node), ("panel", KinRadius.panel), ("card", KinRadius.card)
+    ]
+
+    var body: some View {
+        Section {
+            ForEach(colors, id: \.0) { name, style, role in
+                HStack(spacing: KinSpacing.m) {
+                    RoundedRectangle(cornerRadius: KinRadius.control).fill(style)
+                        .overlay { RoundedRectangle(cornerRadius: KinRadius.control).strokeBorder(KinTheme.border) }
+                        .frame(width: KinSize.minimumTapTarget, height: KinSize.minimumTapTarget)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: KinSpacing.xxs) {
+                        Text(verbatim: "KinTheme." + name).font(.subheadline.weight(.semibold))
+                        Text(verbatim: role).font(.caption).foregroundStyle(KinTheme.secondary)
+                    }
+                }
+            }
+        } header: {
+            KinSectionHeading(text: "Color")
+        }
+        Section {
+            ForEach(titleSizes, id: \.0) { name, size in
+                VStack(alignment: .leading, spacing: KinSpacing.xxs) {
+                    KinTitle(text: "Synthetic Example", size: size)
+                    Text(verbatim: "KinTitleSize.\(name) · \(Int(size)) pt").font(.caption).foregroundStyle(KinTheme.secondary)
+                }
+            }
+            SectionLabel(text: "Section label")
+            Text(verbatim: "Body text uses the system font in KinTheme.text").font(.body)
+            Text(verbatim: "Subtitles use .subheadline or .caption in KinTheme.secondary")
+                .font(.subheadline).foregroundStyle(KinTheme.secondary)
+        } header: {
+            KinSectionHeading(text: "Type")
+        }
+        Section {
+            ForEach(spacing, id: \.0) { name, value in
+                HStack(spacing: KinSpacing.m) {
+                    Rectangle().fill(KinTheme.accent).frame(width: value, height: KinSpacing.l)
+                        .accessibilityHidden(true)
+                    Text(verbatim: "KinSpacing.\(name) · \(Int(value)) pt").font(.subheadline)
+                }
+            }
+        } header: {
+            KinSectionHeading(text: "Spacing")
+        }
+        Section {
+            ForEach(radii, id: \.0) { name, value in
+                HStack(spacing: KinSpacing.m) {
+                    Color.clear.frame(width: 64, height: KinSize.minimumTapTarget)
+                        .kinPanel(radius: value).accessibilityHidden(true)
+                    Text(verbatim: "KinRadius.\(name) · \(Int(value)) pt").font(.subheadline)
+                }
+            }
+        } header: {
+            KinSectionHeading(text: "Corner radius")
+        }
+        Section {
+            HStack(alignment: .bottom, spacing: KinSpacing.m) {
+                InitialAvatar(first: "Synthetic", last: "Adult", size: 48)
+                InitialAvatar(first: "Synthetic", last: "Girl", gender: .female, size: KinTheme.childDiscDiameter, isChild: true)
+                InitialAvatar(first: "Synthetic", last: "Boy", gender: .male, size: KinTheme.childDiscDiameter, isChild: true)
+                InitialAvatar(first: "Synthetic", last: "Child", size: KinTheme.childDiscDiameter, isChild: true)
+                PetBadge(preset: .cat)
+            }
+            Text("Adults use the clay disc; children use pink, blue or cream by gender; pets use the brown badge.")
+                .font(.caption).foregroundStyle(KinTheme.secondary)
+        } header: {
+            KinSectionHeading(text: "Avatars and badges")
+        }
     }
 }
 #endif

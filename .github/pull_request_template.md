@@ -5,6 +5,7 @@
 ## Code and design
 - Existing code or component reused, and where to compare it:
 - Design or behavior decisions to preserve (link approved examples if relevant):
+- For UI: shared components and `KinTheme`/`KinSpacing`/`KinRadius`/`KinTitleSize` tokens used per [the design system](https://github.com/dannydover/Kin/blob/main/Development/DesignSystem.md); `scripts/check-design.py` passes; new tokens or components approved and added to the Design Gallery:
 
 ## Verification
 - Checks run and outcomes:

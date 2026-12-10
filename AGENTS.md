@@ -16,6 +16,14 @@ second copy or relying on a previous chat.
 - Reuse the shared Kin component for the same kind of action. No one-off
   button colors, padding, borders, or styles at call sites. If no component
   fits, show the owner the proposed variant before introducing it.
+- Kin's [design system](Development/DesignSystem.md) is the source of truth for
+  UI. Take colors from `KinTheme`, names and headings from `KinTitle` with a
+  `KinTitleSize`, and spacing and corner radii from `KinSpacing` and
+  `KinRadius` (all in `Kin/Views/Theme.swift`). Use system text styles, never
+  fixed font sizes. Start a new screen from the closest recipe in that guide.
+  Run `python3 scripts/check-design.py` before handing back. Don't raise
+  `scripts/design-baseline.json` or add a `design-exception` without the
+  owner's design review.
 - Form commands should look like buttons. Use a full-width `KinFormAction`
   below its related fields: secondary for alternatives, draft resets, and
   Contacts actions; destructive for deletion or removal. Keep explanations

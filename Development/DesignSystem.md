@@ -1,21 +1,214 @@
-# Kin design guide
+# Kin design system
 
-Use native SwiftUI controls for interaction and accessibility. Reuse Kin’s shared
-appearance by intent, not by screen. In the table below, “secondary” means an
-action users should see without mistaking it for the primary next step.
+This is the reference for how Kin looks and behaves. Read it before any UI
+change, whether you're a person or a coding agent. It has three layers that
+must agree:
+
+1. **This guide** says which element to use, and why.
+2. **[`Kin/Views/Theme.swift`](../Kin/Views/Theme.swift)** holds the tokens
+   (`KinTheme`, `KinSpacing`, `KinRadius`, `KinTitleSize`, `KinSize`) and the
+   shared components. Profile and relationship actions live in
+   [PersonDetail.swift](../Kin/Views/PersonDetail.swift); pet badges live in
+   [PetSpeciesGlyph.swift](../Kin/Views/PetSpeciesGlyph.swift); tree nodes and
+   lines live in [FamilyTreeView.swift](../Kin/Views/FamilyTreeView.swift) and
+   [FamilyTreeKey.swift](../Kin/Views/FamilyTreeKey.swift).
+3. **The [Design Gallery](#see-the-real-components)** renders the tokens and
+   components live, at standard and largest text.
+
+[`scripts/check-design.py`](../scripts/check-design.py) enforces the mechanical
+rules in CI. For wording, follow [Copy conventions](CopyConventions.md).
+
+## Principles
+
+- **A warm, private notebook.** Kin is always dark, with warm brown surfaces,
+  cream ink, a clay accent and a book serif. It should feel like a leather
+  notebook, not a database. Don't add cool grays, pure black, or saturated
+  system colors.
+- **Native first.** Use SwiftUI `Form`/`List`, native pickers, toggles, menus,
+  alerts, confirmation dialogs, navigation and Liquid Glass toolbars. Kin adds
+  its palette and a few branded controls; it doesn't rebuild what iOS already
+  does well.
+- **People lead.** A person's name is the most prominent thing in any row or
+  card, set in the serif. Ages, grades and roles are secondary. Children's and
+  pets' names stay emphasized over their details.
+- **One component per intent.** Pick a shared component by what the action
+  *means*, not by the screen. Never restyle a control at a call site.
+- **Readable at every size.** Every layout must work at the largest
+  accessibility text size. Content wraps and reflows; it never truncates
+  names.
+
+## Foundations
+
+### Color
+
+The app always runs in dark appearance (`.preferredColorScheme(.dark)`). Use
+`KinTheme` members only. Colors are named assets in
+`Kin/Assets.xcassets` or are composed in `KinTheme`.
+
+| Token | Value | Use for | Don't use for |
+| --- | --- | --- | --- |
+| `KinTheme.background` | `#130603` | Screen base, pinned bars, empty-list row backgrounds | Cards |
+| `KinTheme.backdrop` | `#1B0900` → background, top 310 pt | Applied by `KinBackdrop`/`.kinForm()`; never set by hand | — |
+| `KinTheme.surface` | `#251000` | Form rows (`editableFormRow`), opaque card text backing | Screen backgrounds |
+| `KinTheme.field` | `#1F0D00` | Inline text fields, info tiles | Buttons |
+| `KinTheme.panel` | surface → field gradient | `.kinPanel()` cards, secondary button fill | Text |
+| `KinTheme.border` | `#3F2000` | 1 pt outline of panels, cards and capsules | Dividers inside cards |
+| `KinTheme.divider` | `#5C361F` | 1 pt rule inside a card, field outlines, tree lines | Panel outlines |
+| `KinTheme.text` | `#F9F0EA` | Primary ink: names, values, body | — |
+| `KinTheme.secondary` | `#D5BDAF` | Subtitles, ages, roles, field labels, placeholders | Footers under groups |
+| `KinTheme.helperText` | white 0.78 (0.92 with Increase Contrast) | Section footers and helper text under actions | Primary content |
+| `KinTheme.accent` | `#EDA37E` | Tint, links, edit pencils, toggles, selection, center tree node | Large fills (use `clay`) |
+| `KinTheme.clay` | `#F2A07C` → `#DF835C` | Adult avatar discs and primary button capsules | Text |
+| `KinTheme.clayInk` | `#301A0F` | Text and initials on `clay` | Text on dark surfaces |
+| `KinTheme.childDisc(for:)` | pink, blue or cream gradient | Child avatar discs, chosen by gender | Adults |
+| `KinTheme.petDisc` | brown gradient | `PetBadge` | People |
+| `KinTheme.discRim` | white highlight gradient | Rim on every avatar and badge disc | — |
+| `KinTheme.destructive` | `systemRed` | Delete/remove labels and destructive buttons only | Warnings, errors in text |
+
+`KinTheme.sage`, `KinTheme.ink(_:)` and `KinTheme.wash(_:)` exist but have no
+callers yet. Don't use them in new UI without design review.
+
+### Typography
+
+Kin uses two families:
+
+- **Libre Baskerville Bold** (bundled) through `KinTitle` or
+  `KinTheme.titleFont(_:)`, for names, headings and the wordmark. It scales
+  with Dynamic Type relative to `.headline`. Always choose a
+  `KinTitleSize` step:
+
+  | Token | Size | Use |
+  | --- | --- | --- |
+  | `KinTitleSize.brand` | 28 | “Kin” wordmark on the Main list |
+  | `KinTitleSize.profile` | 22 | Name in a profile header |
+  | `KinTitleSize.card` | 19 | Main list card names, toolbar titles (default) |
+  | `KinTitleSize.row` | 17 | Names in navigation rows (`PersonRow`) |
+  | `KinTitleSize.section` | 15 | `KinSectionHeading`, names in generation lists |
+  | `KinTitleSize.compact` | 14 | Names in dense relationship and pet rows |
+
+- **System text styles (SF Pro)** for everything else. Always use a Dynamic
+  Type style and never a fixed point size:
+
+  | Role | Style | Color |
+  | --- | --- | --- |
+  | Body and values | `.body` | `KinTheme.text` |
+  | Subtitle under a name; secondary value | `.subheadline` | `KinTheme.secondary` |
+  | Age, grade, role, field label | `.caption` | `KinTheme.secondary` |
+  | Child name on a card | `.subheadline.weight(.semibold)` | `KinTheme.text` |
+  | Footer / helper text | Section footer default or `.footnote` | `KinTheme.helperText` |
+  | Small all-caps label (`SectionLabel`) | `.caption.weight(.medium)`, tracking 1.5 | `KinTheme.secondary` |
+  | Feature names inside sentences | `FeatureReference` (semibold) | inherits |
+
+Section headings in forms use `KinSectionHeading` (serif, not uppercased, with
+the header trait). Don't use `.headline` or uppercase native headers for
+section titles.
+
+### Spacing
+
+Use `KinSpacing` for new stacks and padding. Pick the nearest step.
+
+| Token | Value | Typical use |
+| --- | --- | --- |
+| `xxs` | 2 | Title to its own subtitle lines |
+| `xs` | 4 | Closely related lines in a row |
+| `s` | 8 | Icon to label; compact chips |
+| `m` | 12 | Avatar or badge to text; default row spacing; between help paragraphs |
+| `l` | 16 | Screen-edge inset outside a Form; pinned action bars |
+| `xl` | 20 | Inner padding of `KinCard` |
+| `xxl` | 24 | Between editor sections and major blocks |
+
+Inside `Form`/`List`, let the system handle row insets and section spacing.
+Existing views still contain some off-scale values (3, 5, 6, 7, 10, 13, 14,
+18). Leave them alone unless you are already changing that view. Don't copy
+them into new code.
+
+`KinSize.minimumTapTarget` (44 pt) is the minimum size of every tappable
+element, including icon-only buttons such as the edit pencil.
+
+### Corner radius
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `KinRadius.control` | 10 | Inline fields, bordered profile actions |
+| `KinRadius.node` | 14 | Compact cards: `FamilyTreeNode` |
+| `KinRadius.panel` | 18 | `.kinPanel()` default: Main list rows |
+| `KinRadius.card` | 22 | Hero cards: profile summary, `KinCard` |
+
+Buttons that commit or cancel use a `Capsule`, not a rounded rectangle.
+
+### Surfaces and depth
+
+- **Screens** get `.kinForm()`. It hides the system list background, adds
+  `KinBackdrop` (the warm glow at the top) and sets text and tint. Every
+  `Form` or `List` screen and sheet uses it.
+- **Form rows** use `.listRowBackground(KinTheme.editableFormRow)` on the
+  section content, inside `.insetGrouped` lists.
+- **Cards outside a form** use `.kinPanel(radius:)`, which gives a gradient
+  fill and a 1 pt `border` outline, or `KinCard` for padded content.
+- **Elevation** comes only from avatars (`kinAvatarShadow(size:)`). Cards are
+  flat and are separated by their outline, not by shadow.
+- **Liquid Glass** belongs only to the system: navigation bar buttons, menus,
+  search and `SheetEditActions`' Cancel. Don't add `glassEffect` to content.
+
+### Avatars and badges
+
+| Element | Component | Size |
+| --- | --- | --- |
+| Adult | `PersonAvatar` / `InitialAvatar` (clay disc, serif initials) | 48 default; 38 in list rows; 42 in tree nodes; 64 in the editor |
+| Child (under 18) | `PersonAvatar` → child disc by gender | `KinTheme.childDiscDiameter` (34, scaled) |
+| Pet | `PetBadge` (brown disc, accent glyph) | 34, scaled |
+
+Avatars are decorative (`accessibilityHidden`); the adjacent name carries the
+label. A photo replaces initials only when the person is allowed to have one.
+
+### Iconography
+
+Use SF Symbols at the surrounding text style. Kin's established meanings are:
+
+| Meaning | Symbol |
+| --- | --- |
+| Add | `plus` |
+| Edit | `pencil` |
+| Compare people | `arrow.left.arrow.right` |
+| Family tree | `tree` |
+| All people | `person.3` |
+| Filter | `line.3.horizontal.decrease` |
+| Menu | `line.3.horizontal` |
+| More options | `ellipsis.circle` |
+| About | `info.circle` |
+| Delete (in menus) | `trash` |
+| Private / locked | `lock` |
+| External link | `arrow.up.right` |
+
+Reuse these meanings and don't introduce a second symbol for the same one.
+The pet glyphs are drawn by `PetSpeciesGlyph`. The notebook illustration is
+the `notebook` asset, tinted with `accent`.
+
+## Components
+
+Choose by intent. In the table, “secondary” means an action users should see
+without mistaking it for the primary next step.
 
 | Intent | Use | Examples |
 | --- | --- | --- |
-| Primary next step in a form | `KinFormAction` | Review contact, Confirm and create contact |
-| Secondary command below form content | `KinFormAction(primary: false)` in its own action section | Find existing contacts, Import from Contacts, Export to Contacts, Continue without importing photo |
+| Primary next step in a form | `KinFormAction` | Review contact, Confirm and create contact, Add your first person |
+| Secondary command below form content | `KinFormAction(primary: false)` in its own action section | Find existing contacts, Import from Contacts, Export to Contacts, This isn’t me |
 | Secondary button that must stay inside a grouped form | Same component with `inFormGroup: true` | Keep a button visibly styled when it intentionally stays in its group; never substitute a plain text row |
-| Profile or relationship action | `RelationshipProfileAction`; `ProfileRowEditAction` for a separate pencil beside a person navigation link | Add child, Add pet, Edit relationship |
-| Profile row that opens an editor directly | A single tappable row with a decorative `ProfileRowEditGlyph`; no duplicate edit target | Edit pet from a person’s Pets section |
-| Modal navigation-bar actions | `SheetEditActions` | Native glass Cancel; Kin confirmation for Save, Done, or Import |
 | Destructive command below form content | `KinFormAction(role: .destructive)` in its own action section | Remove relationship, Delete person, Remove pet, Remove photo, Clear allergies, Delete all people |
-| Pet species badge | `PetBadge` | Use the brown gradient, rim, and avatar shadow on both Main list and profile pet rows. Read the adjacent species text, not the decorative icon. |
-| Person in the family tree | `FamilyTreeNode` | One tappable card per person; the center has the accent border. Line styles come from `FamilyTreeLineStyle`, which the tree and its line key (`FamilyTreeKey`, opened from the link above the tree or Tree options) share. The List view repeats links in words. |
-| Link in explanatory text | Native SwiftUI `Text` with a link attribute, tint, and underline | Settings in Contacts permission help |
+| Modal navigation-bar actions | `SheetEditActions` | Native glass Cancel; clay confirmation for Save, Done, or Import |
+| Profile or relationship action | `RelationshipProfileAction`; `ProfileRowEditAction` for a separate pencil beside a person navigation link | Add child, Add pet, Compare with someone, View family tree, Edit relationship |
+| Profile row that opens an editor directly | A single tappable row with a decorative `ProfileRowEditGlyph`; no duplicate edit target | Edit pet from a person’s Pets section |
+| Person name or heading | `KinTitle` with a `KinTitleSize`; `KinSectionHeading` for form sections | Profile header, section titles |
+| Person in a list | `PersonRow` (navigation) or `FamilyIndexRow` (Main list card) | All people, Main list |
+| Person avatar | `PersonAvatar` (decides child vs adult) or `InitialAvatar` | Rows, cards, editor |
+| Pet species badge | `PetBadge` | Same brown gradient, rim and shadow on Main list and profile pet rows. Read the adjacent species text, not the decorative icon. |
+| Person in the family tree | `FamilyTreeNode` | One tappable card per person; the center gets the accent border. Line styles come from `FamilyTreeLineStyle`, which the tree and its key (`FamilyTreeKey`) share. The List view repeats links in words. |
+| Padded content card | `KinCard` or `.kinPanel(radius:)` | Summary blocks outside a form |
+| Feature name in a sentence | `FeatureReference` / `FeatureHelp` | “Turn on **Show on main list**…” |
+| Link in explanatory text | Native `Text` with a link attribute, `accent` tint and underline | Settings in Contacts permission help; See the line key |
+| Errors | `.kinError($message)` (native alert titled “Couldn’t finish”) | Save failures |
+| Empty, locked or unavailable | `ContentUnavailableView` on the Kin backdrop; for a first-run screen follow the Main list empty state | Notebook locked, No matches |
+| Search | `.kinSearch(enabled:query:)` | Main list, pickers |
 
 ### Keep commands distinct from fields
 
@@ -32,38 +225,144 @@ action users should see without mistaking it for the primary next step.
 - Use the destructive button for removing or deleting an item. Keep native
   confirmation and Cancel for immediate irreversible actions. Put the scope
   and warning *before* a bulk-delete button, then confirm separately.
-- Check long labels wrap, disabled actions stay disabled, and the full button
-  remains reachable at both standard and largest accessibility text sizes.
+- Put the destructive action last on a screen, below secondary actions.
+- Check that long labels wrap, disabled actions stay disabled, and the full
+  button remains reachable at both standard and largest accessibility text
+  sizes.
 
-`KinFormAction`, `SheetEditActions`, and the shared label and palette are in
-[`Kin/Views/Theme.swift`](../Kin/Views/Theme.swift). Use `KinTheme` and its named
-color assets rather than choosing colors or remaking a button in a screen. Add
-shared styles only after reviewing the proposed variant. Keep interactions
-native and use `ButtonStyle` if a reusable style is the right abstraction.
+## Screen recipes
 
-Profile and row actions live in [PersonDetail.swift](../Kin/Views/PersonDetail.swift);
-pet badges live in [PetSpeciesGlyph.swift](../Kin/Views/PetSpeciesGlyph.swift).
-Use [Copy conventions](CopyConventions.md) for on-screen terminology. The
-**Main list** and **All people** are distinct screens.
+Start a new screen from the closest recipe and the existing screen it names.
 
-## Visual system
+**List screen** (Main list, All people;
+[ContentView](../Kin/ContentView.swift)). Inline navigation title with
+`KinTitle` in the principal slot. Glass toolbar buttons with SF Symbols, and
+search through `.kinSearch`. Rows are `.kinPanel()` cards or `PersonRow`s.
+Filtered-out results get an empty state with a “Clear search and filters” path.
 
-Use `KinTheme` for warm dark surfaces, text colors, gradients and shared
-spacing. Use `KinTitle` and the established text styles for brand typography.
-Lead with the person's name on family cards. Keep child and pet names
-emphasized, not ages or grades. Align their badges and text, let long names
-wrap, and omit empty child rows and unknown pet ages. Check populated cards
-and actual flows, not just examples in the gallery.
+**Profile** ([PersonDetail](../Kin/Views/PersonDetail.swift)). An
+`.insetGrouped` list with `.kinForm()`. The header card is avatar + `KinTitle`
+(`profile`) + subtitle, then a `divider` rule and caption-labelled facts. One
+`KinSectionHeading` section per relationship type. Rows are tappable people
+with a pencil `ProfileRowEditAction`. Each section ends with its
+`RelationshipProfileAction` (“Add …”). Explanations go in section footers in
+`helperText`. **Edit** is in the navigation bar.
+
+**Editor sheet** ([PersonEditor](../Kin/Views/PersonEditor.swift),
+[QuickAddPersonView](../Kin/Views/QuickAddPersonView.swift)). A
+`NavigationStack` in a sheet: inline title, `SheetEditActions` (Cancel / Save),
+and `.kinForm()`. Fields are grouped under `KinSectionHeading`s, with native
+pickers and toggles. Below the fields come secondary `KinFormAction`s and
+then the destructive `KinFormAction`, each with its helper text directly
+underneath. Cancel discards the draft; only actions whose help text says so
+commit immediately.
+
+**Chooser** ([PersonChooser](../Kin/Views/KinshipViews.swift),
+`ExistingPersonPicker`). A searchable list with guidance in the header in
+`helperText`. Rows show the name, plus a caption-sized “Notebook reference”
+when names collide. There is a Cancel-only `SheetEditActions`.
+
+**Visual explainer** ([FamilyTreeView](../Kin/Views/FamilyTreeView.swift)). A
+native segmented picker switches between the visual and an equivalent
+accessible List view. A one-line explanation with a link to the key sits
+above. Add actions are pinned at the bottom on `background`, with a caption
+label.
+
+**Empty and locked states.** `ContentUnavailableView` for system-level states.
+For a first-run state, follow the Main list: an accent-tinted `notebook`
+illustration, a serif headline, a secondary-ink explanation, one primary
+`KinFormAction`, and the “Private, on your iPhone” caption.
+
+**Confirmations.** Native `.alert` or `.confirmationDialog` with
+`role: .destructive` and `.kinDestructiveText()`, plus an explicit Cancel. The
+title names the action (“Remove relationship?”), and the message states the
+scope.
+
+## Accessibility
+
+- Support Dynamic Type through `.accessibility5`. Use `@ScaledMetric` for any
+  fixed dimension that sits beside text (disc sizes already do). Let rows
+  switch to vertical layouts at accessibility sizes, as
+  `ProfileRowEditAction` and `FamilyIndexRow` do.
+- Hide decorative images (avatars, badges, glyphs) from VoiceOver. Give
+  combined rows one meaningful label. Mark headings with `.isHeader`.
+- Spoken text should be natural: `SchoolGradeLabel` and `spokenAgeOrGrade`
+  read “~5 years” as “Approximately 5 years”.
+- Respect Increase Contrast. `helperText` and `ConfirmationLabel` already
+  adapt.
+- Keep every tappable element at least `KinSize.minimumTapTarget`.
+
+## Enforced rules
+
+`python3 scripts/check-design.py` runs in CI. It scans `Kin/**/*.swift` (all
+files except `Theme.swift`) and fails on:
+
+| Rule | Fails on | Use instead |
+| --- | --- | --- |
+| `raw-color` | `Color(red:…)`, `UIColor(white:…)`, `#colorLiteral`, `Color("Asset")` | A `KinTheme` member |
+| `named-system-color` | `.blue`, `Color.red`, `.tint(.orange)` | `KinTheme`; `KinTheme.destructive` for red |
+| `system-hierarchical-style` | `.foregroundStyle(.secondary)` | `KinTheme.text` / `secondary` / `helperText` |
+| `custom-font` | `Font.custom`, `UIFont(name:)` | `KinTitle` or a system text style |
+| `fixed-font-size` | `.system(size:)` | A Dynamic Type style or `KinTitleSize` |
+| `radius-literal` | `cornerRadius: 12`, `radius: 20` | A `KinRadius` token |
+
+Code that predates the check is counted per file in
+[`scripts/design-baseline.json`](../scripts/design-baseline.json). A file may
+go below its count but never above it. When you remove an occurrence, lower
+the number in the same change. A line ending in
+`// design-exception: <reason>` is skipped. Use that marker, or raise a
+baseline count, only after the owner has reviewed the design.
+
+The script can't judge intent. Choosing the right component, wording and
+layout is still a review responsibility.
+
+## Changing the design system
+
+1. Look for an existing component and screen with the same intent. Most needs
+   are already covered.
+2. If nothing fits, describe the proposed variant or token, with a synthetic
+   screenshot, and get the owner's approval before building it.
+3. Add the token to `Theme.swift` (colors as named assets in
+   `Assets.xcassets`), or add the component to the shared layer. Keep
+   interactions native, and use a `ButtonStyle` if a reusable style is the
+   right abstraction.
+4. Add or update its Design Gallery example. Update this guide's tables in
+   the same PR.
+5. Check representative callers at standard and largest text.
+
+## Known deviations
+
+These predate this guide and are kept for now. Don't copy them; fix one only
+as an approved, scoped change.
+
+- The filtered empty state in [ContentView](../Kin/ContentView.swift) uses
+  system `.secondary`, a fixed 48 pt icon, a sans `.title2` title and a plain
+  `Button`, unlike the first-run empty state.
+- The first-run empty-state headline uses system New York
+  (`.fontDesign(.serif)`) rather than `KinTitle`'s Libre Baskerville.
+- About Kin's section titles use `.headline` sans instead of
+  `KinSectionHeading`, and its tiles use an off-scale 16 pt radius.
+- `FamilyTreeNode` sets names in `.caption.weight(.semibold)` sans, while
+  every other person name uses the serif.
+- Corner radii in tree nodes, profile actions and import fields are literals
+  that match `KinRadius` values. They are recorded in the baseline and can
+  migrate to tokens with no visual change.
 
 ## See the real components
 
 In Xcode select **Kin Design Gallery**, choose an iPhone simulator, and Run.
 Toggle **Largest accessibility text** to compare it with standard text. The
-examples reuse the live components. The gallery opens no notebook or Contacts,
-and its buttons do not save or delete anything. It is not available in the
-production Release build. The equivalent debug launch argument is
-`--kin-design-gallery`.
+gallery opens with the foundations (color, type, spacing, radius, avatars),
+then the shared components. The examples reuse the live components. The
+gallery opens no notebook or Contacts, and its buttons don't save or delete
+anything. It isn't available in the production Release build. The equivalent
+debug launch argument is `--kin-design-gallery`.
 
-When changing a style, compare enabled and disabled examples, tap the controls,
-and check wrapping and contrast at both text sizes. On a phone, check VoiceOver
-reads meaningful labels and roles and that navigation and cancellation still work.
+To see real screens with synthetic data, launch a Debug build with
+`--kin-preview family-tree` (or `index-pets`, `relationships`, `babies`). These
+notebooks are memory-only.
+
+When changing a style, compare enabled and disabled examples, tap the
+controls, and check wrapping and contrast at both text sizes. On a phone,
+check that VoiceOver reads meaningful labels and roles, and that navigation
+and cancellation still work.

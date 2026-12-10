@@ -30,6 +30,7 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/tests -v
           python3 scripts/check-repository.py
+          python3 scripts/check-design.py
       - name: Simulator-free Swift Core tests
         run: scripts/test-core.sh
   # Retain the required check name and fail if the prerequisite is skipped or fails.
