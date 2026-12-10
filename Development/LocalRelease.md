@@ -137,12 +137,34 @@ the production archive in step 6.
    from, so recheck it as the [release protocol](ReleaseProtocol.md) requires.
    Separately archive the reviewed exact-main Release source,
    preserve its archive/dSYMs and evidence, verify identity, version/build and
-   upgrade/device behavior, and obtain applicable approval before upload,
-   submission and release. Before upload, verify that the app and its dependencies
-   still use encryption on the owner-approved basis (Apple system encryption only).
-   If that basis changes, obtain a fresh determination before relying on the
-   declaration. Run the following on the exact archive and stop if it fails:
-   `python3 scripts/check-production-export-plist.py "/path/to/Kin.xcarchive" --expected false`.
+   upgrade/device behavior, and obtain applicable approval before upload and
+   submission. Release is automatic after App Review approval, as the
+   [release protocol](ReleaseProtocol.md) says, so it needs no separate approval.
+
+   **Encryption check: only when related code changed.** The export compliance
+   declaration rests on the owner-approved basis that Kin uses only Apple system
+   encryption. Recheck that basis only when the candidate changes
+   encryption-related code since the last shipped release tag. Find out with:
+
+   ```sh
+   LAST=v2.2.0   # the most recent shipped production tag
+   git diff --name-only "$LAST" HEAD -- Package.swift Package.resolved \
+     '*.entitlements' '*Info.plist' '*.xcprivacy'
+   git diff "$LAST" HEAD -- Kin.xcodeproj/project.pbxproj | grep -E \
+     '^[+-].*(XCRemoteSwiftPackageReference|XCSwiftPackageProductDependency|\.framework|ITSAppUsesNonExemptEncryption)'
+   git diff "$LAST" HEAD -- '*.swift' | grep -E \
+     '^[+-][^+-].*(import (CryptoKit|CommonCrypto|Security|Network|CryptoTokenKit)|URLSession|SecKey|SecItem|CCCrypt|CC_SHA|SymmetricKey|NWConnection)'
+   ```
+
+   - **No output:** record “Encryption check not required: no
+     encryption-related changes since `$LAST`” in the build record, and skip
+     the rest of this check.
+   - **Any output:** review it. Confirm that the app and its dependencies still
+     use only Apple system encryption, and get a fresh owner determination if
+     that basis changed. Then run the following on the exact archive, and stop
+     if it fails:
+     `python3 scripts/check-production-export-plist.py "/path/to/Kin.xcarchive" --expected false`.
+
    Verify actual App Store approval **and distribution**
    of the intended build. TestFlight, processing and submission are not store
    distribution. Only then prepare/publish the GitHub release using
