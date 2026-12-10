@@ -47,6 +47,7 @@ Suggested kickoff for any agent:
 | --- | --- |
 | Main list and All people | [ContentView](../Kin/ContentView.swift), [PeopleFilterState](../Kin/Core/PeopleFilterState.swift) |
 | Person, relationships, pets, and storage | [Person](../Kin/Core/Person.swift), [Pet](../Kin/Core/Pet.swift), [KinStore](../Kin/Core/KinStore.swift), [NotebookProtection](../Kin/Core/NotebookProtection.swift) |
+| Derived kinship, the “you” entry, and family tree | [Kinship](../Kin/Core/Kinship.swift), [FamilyTree](../Kin/Core/FamilyTree.swift), [KinshipViews](../Kin/Views/KinshipViews.swift), [FamilyTreeView](../Kin/Views/FamilyTreeView.swift) |
 | Person and pet screens | [PersonEditor](../Kin/Views/PersonEditor.swift), [PersonDetail](../Kin/Views/PersonDetail.swift), [PetProfileSection](../Kin/Views/PetProfileSection.swift) |
 | Contacts and photos | [Integration](../Kin/Integration/), [Contacts export contract](ContactsExport.md) |
 | Shared UI and gallery | [Theme](../Kin/Views/Theme.swift), [Design Gallery](../Kin/Debug/KinDesignGallery.swift) |

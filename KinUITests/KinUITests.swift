@@ -239,7 +239,7 @@ final class KinUITests: XCTestCase {
         return app
     }
     @MainActor private func linkExistingBiologicalParent(_ app: XCUIApplication) {
-        app.buttons["Add parent"].tap(); app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Unspecified"].tap(); app.buttons["Biological"].tap()
+        app.buttons["Add parent"].tap(); app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Biological"].tap(); app.buttons["Biological"].tap()
         chooseExistingPerson(app,name: "Synthetic Existing Parent"); app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Biological parent"].waitForExistence(timeout: 5))
     }
@@ -247,13 +247,13 @@ final class KinUITests: XCTestCase {
         let app = prepareYoungPersonAndExistingParent()
         app.buttons["Add parent"].tap()
         XCTAssertTrue(app.buttons["relationship-details"].exists)
-        XCTAssertFalse(app.buttons["Parent relationship, Unspecified"].exists)
+        XCTAssertFalse(app.buttons["Parent relationship, Biological"].exists)
         XCTAssertFalse(app.buttons["Synthetic Young"].exists)
         chooseExistingPerson(app,name: "Synthetic Existing Parent")
         try cancelRelationshipDraft(app, parent: "Synthetic Existing Parent", child: "Synthetic Young")
         app.navigationBars["Add parent"].buttons["Cancel"].tap()
         XCTAssertFalse(app.buttons["Edit relationship with Synthetic Existing Parent"].exists)
-        app.buttons["Add parent"].tap(); app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Unspecified"].tap(); app.buttons["Biological"].tap()
+        app.buttons["Add parent"].tap(); app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Biological"].tap(); app.buttons["Biological"].tap()
         chooseExistingPerson(app,name: "Synthetic Existing Parent"); app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Biological parent"].waitForExistence(timeout: 5))
     }
@@ -283,7 +283,7 @@ final class KinUITests: XCTestCase {
     @MainActor func testAddParentsCreatePersistNavigateAndUnlink() throws {
         let app = prepareYoungPersonAndExistingParent()
         linkExistingBiologicalParent(app)
-        app.buttons["Add parent"].tap(); app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Unspecified"].tap(); app.buttons["Step"].tap()
+        app.buttons["Add parent"].tap(); app.buttons["relationship-details"].tap(); app.buttons["Parent relationship, Biological"].tap(); app.buttons["Step"].tap()
         app.buttons["Create new person"].tap(); app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Parent 3"].waitForExistence(timeout: 5)); XCTAssertTrue(app.staticTexts["Step parent"].exists)
         capture(app,"Young profile with two explicitly added parents")
@@ -344,7 +344,7 @@ final class KinUITests: XCTestCase {
         try selectSample(); reveal(app.buttons["Import and Save without photo"],in: app)
         app.buttons["Import and Save without photo"].tap()
         XCTAssertTrue(app.staticTexts["John Appleseed"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Unspecified parent"].exists)
+        XCTAssertTrue(app.staticTexts["Biological parent"].exists)
         app.staticTexts["John Appleseed"].tap()
         XCTAssertTrue(app.navigationBars["John Appleseed"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Gender"].exists)
@@ -449,10 +449,15 @@ final class KinUITests: XCTestCase {
         app.buttons.matching(identifier: "confirm-unlink").allElementsBoundByIndex.last!.tap()
         XCTAssertTrue(app.navigationBars["Synthetic A"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Synthetic B"].exists)
-        app.swipeUp()
-        app.buttons["Delete person"].tap()
+        // Deleting from Edit person closes the editor and leaves the deleted profile.
+        app.navigationBars.buttons["Edit"].tap()
+        XCTAssertTrue(app.navigationBars["Edit person"].waitForExistence(timeout: 5))
+        let delete = app.buttons["Delete person"]
+        reveal(delete, in: app, requireHittable: true)
+        delete.tap()
         app.buttons.matching(identifier: "confirm-delete-person").allElementsBoundByIndex.last!.tap()
         XCTAssertTrue(app.staticTexts["Synthetic B"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.navigationBars["Edit person"].exists)
         XCTAssertFalse(app.staticTexts["Synthetic A"].exists)
         app.terminate()
         // Reopen the same notebook without reseeding after deleting a fixture person.
@@ -629,6 +634,7 @@ final class KinUITests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         reveal(add, in: app, requireHittable: true)
         XCTAssertGreaterThanOrEqual(add.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(add.frame.width, app.frame.width - 80)
         let image = XCTAttachment(screenshot: app.screenshot())
         image.name = "Empty People add action"
         image.lifetime = .keepAlways
@@ -716,15 +722,21 @@ final class KinUITests: XCTestCase {
         app.launch(); addTeardownBlock { app.terminate() }
         XCTAssertTrue(app.staticTexts["Synthetic Named"].waitForExistence(timeout: 5))
         app.staticTexts["Synthetic Named"].tap(); capture(app, "Profile grouped surfaces")
-        app.swipeUp(); XCTAssertTrue(app.buttons["Delete person"].isHittable)
-        capture(app, "Red delete person")
-        app.buttons["Delete person"].tap(); capture(app, "Delete person confirmation")
-        let deletion = app.alerts["Delete Synthetic Named?"]
-        XCTAssertTrue(deletion.buttons["Cancel"].isHittable); deletion.buttons["Cancel"].tap()
+        // The profile has no entry-level commands; they are at the bottom of Edit person.
+        app.swipeUp(); app.swipeUp()
+        XCTAssertFalse(app.buttons["Delete person"].exists); XCTAssertFalse(app.buttons["This is me"].exists)
         app.navigationBars.buttons["Edit"].tap()
         XCTAssertTrue(app.textFields["Last name (optional)"].isHittable)
         capture(app, "Editor adaptive row fill and placeholders")
         app.textFields["Last name (optional)"].tap(); capture(app, "Focused optional name field")
+        let delete = app.buttons["Delete person"]
+        reveal(delete, in: app, requireHittable: true)
+        XCTAssertTrue(app.buttons["This is me"].exists)
+        capture(app, "Edit person entry actions")
+        delete.tap(); capture(app, "Delete person confirmation")
+        let deletion = app.alerts["Delete Synthetic Named?"]
+        XCTAssertTrue(deletion.buttons["Cancel"].isHittable); deletion.buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["Edit person"].exists)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.navigationBars["Synthetic Named"].waitForExistence(timeout: 5))
     }
@@ -1095,7 +1107,7 @@ final class KinUITests: XCTestCase {
                 reveal(app.buttons[route],in: app); app.buttons[route].tap()
                 if index == 1 {
                     app.buttons["relationship-details"].tap()
-                    app.buttons["Parent relationship, Unspecified"].tap(); app.buttons["Step"].tap()
+                    app.buttons["Parent relationship, Biological"].tap(); app.buttons["Step"].tap()
                 }
                 app.buttons["Create new person"].tap()
             }
@@ -1148,7 +1160,7 @@ final class KinUITests: XCTestCase {
         XCTAssertEqual(surname.value as? String,"Last name")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Child 2"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Unspecified parentage"].exists)
+        XCTAssertTrue(app.staticTexts["Biological parentage"].exists)
         app.navigationBars.buttons["Main list"].tap()
         let unknown = app.staticTexts["Age unknown"].firstMatch
         XCTAssertTrue(unknown.exists)

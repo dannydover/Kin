@@ -8,11 +8,12 @@ struct PersonDetail: View {
     let store: KinStore
     let personID: UUID
     let today: Date
+    var open: (KinRoute) -> Void = { _ in }
     @State private var sheet: DetailSheet?
     @State private var parentEdit: ParentLink?
     @State private var partnerEdit: PartnerLink?
     @State private var petSheet: PetEditorRoute?
-    @State private var deleting = false
+    @State private var deletingAfterEdit = false
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -27,11 +28,12 @@ struct PersonDetail: View {
                 Button("Edit") { sheet = .edit }.accessibilityIdentifier("edit-person-" + personID.uuidString)
             }
         }
-        .sheet(item: $sheet) { route in
+        .sheet(item: $sheet, onDismiss: deleteAfterEditorCloses) { route in
             NavigationStack {
                 if let person = store.people.first(where: { $0.id == personID }) {
                     switch route {
-                    case .edit: PersonEditor(store: store, person: person)
+                    case .edit: PersonEditor(store: store, person: person,
+                                             onDelete: { deletingAfterEdit = true; sheet = nil })
                     case .parent: AddRelationshipView(store: store, sourceID: personID, kind: .parent)
                     case .child: AddRelationshipView(store: store, sourceID: personID, kind: .child)
                     case .partner: AddRelationshipView(store: store, sourceID: personID, kind: .partner)
@@ -77,28 +79,32 @@ struct PersonDetail: View {
                     }
                     RelationshipProfileAction(title: "Add parent", systemImage: "plus") { sheet = .parent }
                 } header: { KinSectionHeading(text: "Parents") }
+                DerivedKinshipSection(store: store, personID: personID, today: today, open: open)
                 PetProfileSection(store: store, personID: person.id) { petSheet = $0 }
                 if !person.notes.isEmpty {
                     Section { Text(person.notes) } header: { KinSectionHeading(text: "Notes") }
                 }
             }.listRowBackground(KinTheme.editableFormRow)
-            Section {
-                KinFormAction(title: "Delete person", role: .destructive) { deleting = true }
-            } footer: {
-                Text("Deletes this person and their relationships. Shared pets stay on other profiles.")
-                    .foregroundStyle(KinTheme.helperText)
-            }
         }.listStyle(.insetGrouped).kinForm().navigationTitle(person.displayName).navigationBarTitleDisplayMode(.inline)
-            .alert("Delete \(person.displayName)?", isPresented: $deleting) {
-                Button("Delete person", role: .destructive) {
-                    do { try store.deletePerson(personID); dismiss() } catch { self.error = UserFacingError.message(error) }
-                }.kinDestructiveText().accessibilityIdentifier("confirm-delete-person")
-                Button("Cancel", role: .cancel) { }
-            } message: { Text("Deletes this person’s details, photo, and relationships. Shared pets stay on their other profiles. Other people are still in \(FeatureReference.allPeople).") }
+    }
+    /// Delete only once the editor sheet has closed, then leave the deleted person's profile.
+    private func deleteAfterEditorCloses() {
+        guard deletingAfterEdit else { return }
+        deletingAfterEdit = false
+        do { try store.deletePerson(personID); dismiss() } catch { self.error = UserFacingError.message(error) }
+    }
+    @ViewBuilder private func relationshipToSelf(_ person: Person) -> some View {
+        if let selfID = store.selfID, selfID != person.id {
+            Button { open(.kinship(subject: person.id, relative: selfID)) } label: {
+                profileFact("Relationship to you", value: Text(verbatim: KinshipLabel.text(person.id, to: selfID, in: store) ?? "No recorded connection")
+                    .underline().foregroundStyle(KinTheme.accent))
+            }.buttonStyle(.plain).accessibilityHint("Shows how this was worked out.")
+                .accessibilityIdentifier("relationship-to-you")
+        }
     }
     private func profileSummary(_ person: Person) -> some View {
         let rules = AgeRules(calendar: .current)
-        let connections = person.connections.map { $0.rawValue.capitalized }.sorted()
+        let connections = (person.isSelf ? ["You"] : []) + person.connections.map { $0.rawValue.capitalized }.sorted()
         return VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .center, spacing: 12) {
                 PersonAvatar(person: person, today: today)
@@ -119,6 +125,7 @@ struct PersonDetail: View {
                     profileVisibility(person)
                 }
             }
+            relationshipToSelf(person)
             if case .exact(let date) = person.birthday { profileFact("Birthday", value: Text(verbatim: date.formatted())) }
             if case .estimated(let age, let reference) = person.birthday {
                 profileFact("Age estimate", value: Text(verbatim: "Estimated \(age) as of \(reference.formatted())"))
@@ -249,7 +256,7 @@ struct AddRelationshipView: View {
     let store: KinStore
     let sourceID: UUID
     let kind: AddRelationshipKind
-    @State private var parentage: Parentage = .unspecified
+    @State private var parentage: Parentage = .biological
     @State private var status: PartnerStatus = .current
     @Environment(\.dismiss) private var dismiss
     @State private var otherParentID: UUID?

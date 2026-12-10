@@ -29,6 +29,42 @@ import SwiftUI
         try store.savePartnerLink(PartnerLink(firstID: source.id,secondID: partner.id,status: .former))
         return store
     }
+    /// Three synthetic generations with every link type, a minor, an unnamed
+    /// person and an unconnected person, for the family tree and derived kinship.
+    static func familyTreeNotebook(today: Date = Date()) throws -> KinStore {
+        let store = try KinStore(inMemory: true)
+        let year = CivilDate(today, timeZone: .current).year
+        func add(_ name: String?, _ gender: Gender = .unknown, age: Int? = nil, listed: Bool = false) throws -> UUID {
+            var person = Person(firstName: name.map { "Synthetic " + $0 }, gender: gender,
+                                birthday: age.map { .exact(CivilDate(year: year - $0, month: 1, day: 1)) } ?? .unknown,
+                                connections: listed ? [.family] : [])
+            person.isListed = listed
+            try store.savePerson(person, today: today)
+            return person.id
+        }
+        func parent(_ parent: UUID, _ child: UUID, _ parentage: Parentage = .biological) throws {
+            try store.saveParentLink(ParentLink(parentID: parent, childID: child, parentage: parentage))
+        }
+        let grandmother = try add("Grandmother", .female, age: 80), grandfather = try add("Grandfather", .male, age: 82)
+        let mother = try add("Mother", .female, age: 55), father = try add("Father", .male, age: 57)
+        let stepfather = try add("Stepfather", .male), aunt = try add("Aunt", .female, age: 50)
+        let you = try add("You", .male, age: 30, listed: true), brother = try add("Brother", .male, age: 27)
+        let cousin = try add("Cousin"), partner = try add("Partner", .female, age: 31), former = try add(nil)
+        let child = try add("Child", .female, age: 4), adopted = try add("Adopted Child", age: 9)
+        _ = try add("Unconnected Friend", listed: true)
+        try parent(grandmother, mother); try parent(grandfather, mother)
+        try parent(grandmother, aunt); try parent(grandfather, aunt, .unspecified)
+        try parent(mother, you); try parent(father, you); try parent(mother, brother); try parent(stepfather, you, .step)
+        try parent(aunt, cousin)
+        try parent(you, child); try parent(partner, child); try parent(you, adopted, .adoptive); try parent(former, adopted, .unspecified)
+        try store.savePartnerLink(PartnerLink(firstID: grandmother, secondID: grandfather, status: .current))
+        try store.savePartnerLink(PartnerLink(firstID: mother, secondID: father, status: .former))
+        try store.savePartnerLink(PartnerLink(firstID: mother, secondID: stepfather, status: .current))
+        try store.savePartnerLink(PartnerLink(firstID: you, secondID: partner, status: .current))
+        try store.savePartnerLink(PartnerLink(firstID: you, secondID: former, status: .unknown))
+        try store.setSelf(you)
+        return store
+    }
     /// Synthetic fixture for exercising filters without recreating people in UI.
     static func filterNotebook() throws -> KinStore {
         let store = try KinStore(inMemory: true)

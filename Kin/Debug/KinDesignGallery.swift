@@ -41,6 +41,25 @@ struct KinDesignGallery: View {
                     KinSectionHeading(text: "Pet badges")
                 }
                 Section {
+                    HStack(spacing: 12) {
+                        FamilyTreeNode(person: Person(firstName: "Synthetic", lastName: "Center", gender: .female),
+                                       label: "You", isCenter: true, today: Date())
+                        FamilyTreeNode(person: Person(firstName: "Synthetic Relative With A Long Name"),
+                                       label: "First cousin once removed", today: Date())
+                    }
+                } header: {
+                    KinSectionHeading(text: "Family tree nodes")
+                }
+                Section {
+                    FamilyTreeKeyRow(sample: .line(.parent(.unspecified), vertical: true),
+                                     title: "Parent, type not specified", detail: "Solid line with a question mark")
+                    FamilyTreeKeyRow(sample: .line(.partner(.former), vertical: false),
+                                     title: "Former partner", detail: "Dashed orange line")
+                    FamilyTreeKeyRow(sample: .noParents, title: "No parents recorded", detail: "Short dotted line above their card")
+                } header: {
+                    KinSectionHeading(text: "Family tree line key")
+                }
+                Section {
                     KinFormAction(title: "Remove relationship", role: .destructive) { showDestructiveAlert = true }
                 } header: {
                     KinSectionHeading(text: "Destructive actions")

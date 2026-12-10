@@ -18,6 +18,8 @@ enum FeatureReference {
     static var friend: Text { Text("Friend").fontWeight(.semibold) }
     static var family: Text { Text("Family").fontWeight(.semibold) }
     static var colleague: Text { Text("Colleague").fontWeight(.semibold) }
+    static var familyTree: Text { Text("Family tree").fontWeight(.semibold) }
+    static var thisIsMe: Text { Text("This is me").fontWeight(.semibold) }
 }
 
 enum FeatureHelp {

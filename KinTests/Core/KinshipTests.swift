@@ -1,0 +1,244 @@
+import Foundation
+import Testing
+@testable import Kin
+
+@Suite("Derived kinship") @MainActor struct KinshipTests {
+    private var people: [Person] = []
+    private var parents: [ParentLink] = []
+    private var partners: [PartnerLink] = []
+
+    private mutating func person(_ name: String, _ gender: Gender = .unknown, born year: Int? = nil) -> UUID {
+        var value = Person(firstName: "Synthetic " + name, gender: gender,
+                           birthday: year.map { .exact(CivilDate(year: $0, month: 1, day: 1)) } ?? .unknown)
+        value.reference = people.count + 1
+        people.append(value)
+        return value.id
+    }
+    private mutating func link(_ parent: UUID, _ child: UUID, _ parentage: Parentage = .biological) {
+        parents.append(ParentLink(parentID: parent, childID: child, parentage: parentage))
+    }
+    private var graph: KinshipGraph { KinshipGraph(people: people, parentLinks: parents, partnerLinks: partners) }
+    private func kinds(_ subject: UUID, _ relative: UUID) -> [KinshipKind] {
+        graph.result(between: subject, and: relative).findings.map(\.kind)
+    }
+    private func gender(_ id: UUID) -> Gender { people.first { $0.id == id }!.gender }
+
+    @Test("Two men sharing a recorded mother are brothers, with full or half left unspecified")
+    mutating func brothers() throws {
+        let mother = person("Mother", .female), a = person("A", .male), b = person("B", .male)
+        link(mother, a); link(mother, b)
+        let finding = try #require(graph.result(between: a, and: b).findings.first)
+        #expect(finding.kind == .sibling(.unspecified))
+        #expect(finding.lineage == .biological)
+        #expect(KinshipWording.pairTerm(finding.kind, gender(a), gender(b)) == "brothers")
+        #expect(KinshipWording.title(finding.kind, gender: gender(a)) == "Brother")
+        #expect(KinshipWording.note(finding)?.contains("full or half") == true)
+        #expect(finding.paths == [[parents[0], parents[1]]])
+        #expect(!finding.needsReview)
+    }
+
+    @Test("Full and half siblings need the recorded biological parentage to support them")
+    mutating func siblingShare() {
+        let mother = person("Mother", .female), father = person("Father", .male), other = person("Other Father", .male)
+        let a = person("A", .female), b = person("B", .other), c = person("C", .male), d = person("D")
+        link(mother, a); link(father, a); link(mother, b); link(father, b)
+        link(mother, c); link(other, c); link(mother, d)
+        #expect(kinds(a, b) == [.sibling(.full)])
+        #expect(kinds(a, c) == [.sibling(.half)])
+        // D's other parent is unknown, so half is not assumed.
+        #expect(kinds(a, d) == [.sibling(.unspecified)])
+        #expect(KinshipWording.pairTerm(.sibling(.full), gender(a), gender(b)) == "siblings")
+        #expect(KinshipWording.title(.sibling(.half), gender: gender(c)) == "Half-brother")
+        #expect(KinshipWording.title(.sibling(.half), gender: gender(b)) == "Half-sibling")
+    }
+
+    @Test("Unspecified, adoptive and step links are never promoted")
+    mutating func linkTypes() throws {
+        let parent = person("Parent"), other = person("Other"), a = person("A"), b = person("B"), c = person("C"), d = person("D")
+        link(parent, a, .unspecified); link(other, a, .unspecified)
+        link(parent, b, .unspecified); link(other, b, .unspecified)
+        link(parent, c, .adoptive); link(parent, d, .step)
+        let unspecified = try #require(graph.result(between: a, and: b).findings.first)
+        #expect(unspecified.kind == .sibling(.unspecified))
+        #expect(unspecified.lineage == .unspecified)
+        let adoptive = try #require(graph.result(between: c, and: parent).findings.first)
+        #expect(adoptive.kind == .descendant(generations: 1))
+        #expect(adoptive.lineage == .adoptive)
+        #expect(kinds(a, c) == [.sibling(.unspecified)])
+        #expect(graph.result(between: a, and: c).findings.first?.lineage == .unspecified)
+        #expect(kinds(d, a) == [.stepSibling])
+        #expect(kinds(parent, d) == [.stepParent])
+        #expect(kinds(d, parent) == [.stepChild])
+        #expect(graph.result(between: d, and: a).findings.first?.lineage == nil)
+    }
+
+    @Test("A step link does not carry ancestry to further generations")
+    mutating func stepStops() {
+        let grandparent = person("Grandparent"), parent = person("Parent"), child = person("Child")
+        link(grandparent, parent); link(parent, child, .step)
+        #expect(kinds(grandparent, child).isEmpty)
+        #expect(!graph.result(between: grandparent, and: child).hasRecordedConnection)
+    }
+
+    @Test("Grandparents, aunts and uncles, nieces and nephews use recorded gender or neutral terms")
+    mutating func generations() {
+        let great = person("Great", .female), grand = person("Grand", .male), aunt = person("Aunt", .female)
+        let parent = person("Parent"), child = person("Child", .male)
+        link(great, grand); link(grand, parent); link(grand, aunt); link(parent, child)
+        #expect(kinds(grand, child) == [.ancestor(generations: 2)])
+        #expect(kinds(child, grand) == [.descendant(generations: 2)])
+        #expect(kinds(aunt, child) == [.parentsSibling(generations: 1)])
+        #expect(kinds(child, aunt) == [.siblingsChild(generations: 1)])
+        #expect(KinshipWording.term(.ancestor(generations: 2), gender: .male) == "grandfather")
+        #expect(KinshipWording.term(.ancestor(generations: 3), gender: gender(great)) == "great-grandmother")
+        #expect(KinshipWording.term(.ancestor(generations: 6), gender: .unknown) == "4× great-grandparent")
+        #expect(KinshipWording.term(.parentsSibling(generations: 1), gender: .other) == "aunt or uncle")
+        #expect(KinshipWording.term(.siblingsChild(generations: 2), gender: .male) == "great-nephew")
+        let finding = graph.result(between: grand, and: child).findings[0]
+        #expect(finding.paths == [[parents[1], parents[3]]])
+        #expect(KinshipWording.summary(finding, subject: people[1], relative: people[4])
+                == "Synthetic Grand is Synthetic Child’s grandfather.")
+    }
+
+    @Test("Common great-grandparents make second cousins; missing ancestry is never guessed")
+    mutating func cousins() {
+        let great = person("Great"), g1 = person("G1"), g2 = person("G2"), p1 = person("P1"), p2 = person("P2")
+        let a = person("A"), b = person("B"), stranger = person("Stranger")
+        link(great, g1); link(great, g2); link(g1, p1); link(g2, p2); link(p1, a); link(p2, b)
+        #expect(kinds(a, b) == [.cousin(degree: 2, removed: 0)])
+        #expect(kinds(p1, p2) == [.cousin(degree: 1, removed: 0)])
+        #expect(kinds(p1, b) == [.cousin(degree: 1, removed: 1)])
+        #expect(KinshipWording.term(.cousin(degree: 2, removed: 0), gender: .male) == "second cousin")
+        #expect(KinshipWording.term(.cousin(degree: 1, removed: 1), gender: .female) == "first cousin once removed")
+        #expect(KinshipWording.pairTerm(.cousin(degree: 2, removed: 0), .male, .female) == "second cousins")
+        #expect(kinds(a, stranger).isEmpty)
+        parents.removeAll { $0.parentID == great && $0.childID == g2 }
+        #expect(kinds(a, b).isEmpty)
+    }
+
+    @Test("Every supported relationship is kept when more than one path connects two people")
+    mutating func multiplePaths() {
+        let gm = person("GM"), gf = person("GF"), m1 = person("M1"), m2 = person("M2")
+        let f1 = person("F1"), f2 = person("F2"), og = person("OG"), a = person("A"), b = person("B")
+        // The mothers are sisters and the fathers are brothers.
+        link(gm, m1); link(gf, m1); link(gm, m2); link(gf, m2); link(og, f1); link(og, f2)
+        link(m1, a); link(f1, a); link(m2, b); link(f2, b)
+        let findings = graph.result(between: a, and: b).findings
+        #expect(findings.map(\.kind) == [.cousin(degree: 1, removed: 0)])
+        #expect(findings[0].paths.count == 3)
+        // A shared parent as well makes them siblings and cousins at once.
+        link(m1, b, .adoptive)
+        #expect(Set(kinds(a, b)) == [.sibling(.unspecified), .cousin(degree: 1, removed: 0)])
+    }
+
+    @Test("Contradictory records are flagged for review, not resolved by guessing")
+    mutating func conflicts() {
+        let p1 = person("P1"), p2 = person("P2"), p3 = person("P3"), a = person("A"), b = person("B")
+        link(p1, a); link(p2, a); link(p3, a); link(p1, b); link(p2, b)
+        let siblings = graph.result(between: a, and: b)
+        #expect(siblings.findings.map(\.kind) == [.sibling(.unspecified)])
+        #expect(siblings.conflicts == [.moreThanTwoBiologicalParents(childID: a)])
+        #expect(siblings.findings[0].needsReview)
+        // The review lists every biological parent link behind the conflict, not only those on a path.
+        #expect(Set(siblings.conflicts[0].parentLinks(in: parents).map(\.parentID)) == [p1, p2, p3])
+        link(p3, b, .step)
+        #expect(siblings.conflicts[0].parentLinks(in: parents).count == 3)
+
+        let old = person("Old", born: 2000), young = person("Young", born: 1990)
+        link(old, young)
+        #expect(graph.result(between: old, and: young).conflicts == [.parentNotOlderThanChild(parentID: old, childID: young)])
+        #expect(KinshipConflict.parentNotOlderThanChild(parentID: old, childID: young).parentLinks(in: parents).map(\.parentID) == [old])
+        #expect(KinshipConflict.parentNotOlderThanChild(parentID: old, childID: young).peopleToCheck == [old, young])
+        #expect(KinshipConflict.moreThanTwoBiologicalParents(childID: a).peopleToCheck.isEmpty)
+
+        // A recorded partner link stays visible beside the derived result.
+        partners.append(PartnerLink(firstID: a, secondID: b, status: .current))
+        let both = graph.result(between: b, and: a)
+        #expect(both.partnerLink == partners[0])
+        #expect(KinshipConflict.partnersAreCloseKin(firstID: b, secondID: a).partnerLink(in: partners) == partners[0])
+        #expect(both.conflicts.contains(.partnersAreCloseKin(firstID: b, secondID: a)))
+        #expect(!both.findings.isEmpty)
+    }
+
+    @Test("Categories and partner links are not evidence of kinship")
+    mutating func categoriesAndPartners() {
+        let a = person("A"), b = person("B"), child = person("Child")
+        people[0].connections = [.family]; people[1].connections = [.family]
+        partners.append(PartnerLink(firstID: a, secondID: b, status: .current))
+        link(a, child)
+        let result = graph.result(between: a, and: b)
+        #expect(result.findings.isEmpty && result.partnerLink != nil && result.conflicts.isEmpty)
+        #expect(kinds(b, child).isEmpty)
+        #expect(graph.result(between: a, and: a) == KinshipResult())
+        #expect(graph.result(between: a, and: UUID()) == KinshipResult())
+    }
+
+    @Test("A profile lists derived relatives closest first and leaves recorded links to their own sections")
+    mutating func derivedRelatives() {
+        let grand = person("Grand"), parent = person("Parent"), sibling = person("Sibling"), me = person("Me")
+        let step = person("Step")
+        link(grand, parent); link(parent, me); link(parent, sibling); link(step, me, .step)
+        let relatives = graph.derivedRelatives(of: me)
+        #expect(relatives.map(\.personID) == [grand, sibling])
+        #expect(relatives.map { $0.findings.map(\.kind) } == [[.ancestor(generations: 2)], [.sibling(.unspecified)]])
+    }
+
+    @Test("The store recomputes kinship after link edits and removal, and across launches")
+    func storeRecomputes() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("Kin.sqlite")
+        let store = try KinStore(storeURL: url)
+        let mother = Person(firstName: "Synthetic Mother", gender: .female)
+        let a = Person(firstName: "Synthetic A", gender: .male), b = Person(firstName: "Synthetic B", gender: .male)
+        for person in [mother, a, b] { try store.savePerson(person) }
+        #expect(store.kinship.result(between: a.id, and: b.id).findings.isEmpty)
+        var first = ParentLink(parentID: mother.id, childID: a.id, parentage: .biological)
+        try store.saveParentLink(first)
+        try store.saveParentLink(ParentLink(parentID: mother.id, childID: b.id, parentage: .biological))
+        #expect(store.kinship.result(between: a.id, and: b.id).findings.map(\.kind) == [.sibling(.unspecified)])
+        first.parentage = .step
+        try store.saveParentLink(first)
+        #expect(store.kinship.result(between: a.id, and: b.id).findings.map(\.kind) == [.stepSibling])
+        try store.close()
+
+        let reopened = try KinStore(storeURL: url)
+        defer { try? reopened.close() }
+        #expect(reopened.people.count == 3)
+        #expect(reopened.kinship.result(between: a.id, and: b.id).findings.map(\.kind) == [.stepSibling])
+        try reopened.unlinkParent(first.id)
+        #expect(reopened.kinship.result(between: a.id, and: b.id).findings.isEmpty)
+        #expect(reopened.kinship.derivedRelatives(of: a.id).isEmpty)
+    }
+
+    @Test("One person can be marked as you; the choice persists and survives profile edits")
+    func selfEntry() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("Kin.sqlite")
+        let store = try KinStore(storeURL: url)
+        let a = Person(firstName: "Synthetic A"), b = Person(firstName: "Synthetic B")
+        try store.savePerson(a); try store.savePerson(b)
+        #expect(store.selfID == nil)
+        // Older payloads have no key, and it is still omitted for everyone else.
+        #expect(!String(decoding: try JSONEncoder().encode(a), as: UTF8.self).contains("savedIsSelf"))
+        try store.setSelf(a.id)
+        try store.setSelf(b.id)
+        #expect(store.selfID == b.id && store.people.filter(\.isSelf).count == 1)
+        var edited = try store.person(b.id)
+        edited.notes = "Synthetic note"
+        try store.savePerson(edited)
+        #expect(throws: KinError.missingPerson) { try store.setSelf(UUID()) }
+        try store.close()
+
+        let reopened = try KinStore(storeURL: url)
+        defer { try? reopened.close() }
+        #expect(reopened.selfID == b.id)
+        #expect(try reopened.person(b.id).notes == "Synthetic note")
+        try reopened.setSelf(nil)
+        #expect(reopened.selfID == nil)
+        try reopened.setSelf(a.id)
+        try reopened.deletePerson(a.id)
+        #expect(reopened.selfID == nil && reopened.people.map(\.id) == [b.id])
+    }
+}

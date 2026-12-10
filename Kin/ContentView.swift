@@ -4,7 +4,7 @@ struct ContentView: View {
     let store: KinStore
     @State private var filter = PeopleFilterState()
     @State private var adding = false
-    @State private var path: [UUID] = []
+    @State private var path = NavigationPath()
     @State private var savedPersonID: UUID?
     @State private var showingAbout = false
     @State private var deletingAll = false
@@ -57,6 +57,7 @@ struct ContentView: View {
                     Menu {
                         Button("Main list", systemImage: filter.scope == .yours ? "checkmark" : "person.2") { switchScope(.yours) }
                         Button("All people", systemImage: filter.scope == .all ? "checkmark" : "person.3") { switchScope(.all) }
+                        Button("Family tree", systemImage: "tree") { path.append(KinRoute.familyTree(center: nil)) }
                         Button("About", systemImage: "info.circle") { showingAbout = true }
                         Button("Delete all people", systemImage: "trash", role: .destructive) { deletingAll = true }
                     } label: { Image(systemName: "line.3.horizontal") }
@@ -66,7 +67,21 @@ struct ContentView: View {
                 }
                 ToolbarItem(placement: .primaryAction) { Button { adding = true } label: { Image(systemName: "plus") }.accessibilityLabel("Add person") }
             }
-            .navigationDestination(for: UUID.self) { id in PersonDetail(store: store, personID: id, today: today).id(id) }
+            .navigationDestination(for: UUID.self) { id in
+                PersonDetail(store: store, personID: id, today: today, open: { path.append($0) }).id(id)
+            }
+            .navigationDestination(for: KinRoute.self) { route in
+                switch route {
+                case .familyTree(let center): FamilyTreeView(store: store, center: center, today: today)
+                case .kinship(let subject, let relative):
+                    KinshipExplanationView(store: store, subjectID: subject, relativeID: relative, today: today)
+                case .compareKinship(let id):
+                    PersonChooser(store: store, excluding: id, title: "Compare with",
+                                  guidance: Text("Choose someone to see how the two are related. Choosing doesn’t change anything.")) {
+                        path.append(KinRoute.kinship(subject: $0, relative: id))
+                    }
+                }
+            }
             .sheet(isPresented: $adding, onDismiss: {
                 if let id = savedPersonID {
                     savedPersonID = nil
@@ -77,7 +92,7 @@ struct ContentView: View {
             .sheet(isPresented: $deletingAll) {
                 NavigationStack {
                     DeleteAllPeopleView(store: store) {
-                        path = []; filter.switchScope(.yours); deletingAll = false
+                        path = NavigationPath(); filter.switchScope(.yours); deletingAll = false
                     }
                 }
             }
@@ -148,7 +163,7 @@ struct ContentView: View {
                     }.font(.body).foregroundStyle(KinTheme.secondary).multilineTextAlignment(.center)
                 }.fixedSize(horizontal: false, vertical: true)
                 if store.people.isEmpty {
-                    RelationshipProfileAction(title: "Add your first person", systemImage: "plus") { adding = true }
+                    KinFormAction(title: "Add your first person") { adding = true }
                 } else {
                     Button { switchScope(.all) } label: {
                         Label("Browse all people", systemImage: "person.3").frame(maxWidth: .infinity, minHeight: 44)

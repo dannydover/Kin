@@ -67,6 +67,9 @@ final class RelationshipActionTests: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 5))
         editor.buttons["Cancel"].tap()
 
+        app.navigationBars.buttons["Edit"].tap()
+        let personEditor = app.navigationBars["Edit person"]
+        XCTAssertTrue(personEditor.waitForExistence(timeout: 5))
         let personAction = app.buttons["Delete person"]
         reveal(personAction, in: app)
         XCTAssertGreaterThanOrEqual(personAction.frame.height, 44)
@@ -74,7 +77,9 @@ final class RelationshipActionTests: XCTestCase {
         let personAlert = app.alerts["Delete Synthetic Index Parent?"]
         XCTAssertTrue(personAlert.waitForExistence(timeout: 5))
         personAlert.buttons["Cancel"].tap()
-        XCTAssertTrue(app.navigationBars["Synthetic Index Parent"].exists)
+        XCTAssertTrue(personEditor.exists)
+        personEditor.buttons["Cancel"].tap()
+        XCTAssertTrue(app.navigationBars["Synthetic Index Parent"].waitForExistence(timeout: 5))
     }
 
     @MainActor private func reveal(_ control: XCUIElement, in app: XCUIApplication) {

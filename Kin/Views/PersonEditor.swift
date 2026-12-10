@@ -6,6 +6,8 @@ struct PersonEditor: View {
     let relationship: NewRelationship?
     let onSaved: (() -> Void)?
     let onPersonSaved: ((UUID) -> Void)?
+    /// Deletion is confirmed here; the profile that owns the editor deletes after it closes.
+    let onDelete: (() -> Void)?
     private let isNew: Bool
     private let original: Person?
     @Environment(\.dismiss) private var dismiss
@@ -25,9 +27,12 @@ struct PersonEditor: View {
     @State private var photoLoading = false
     @State private var confirmPhotoRemoval = false
     @State private var removalWarning = false
+    @State private var replacingSelf = false
+    @State private var confirmDelete = false
     @State private var error: String?
-    init(store: KinStore, person: Person? = nil, relationship: NewRelationship? = nil, onSaved: (() -> Void)? = nil, onPersonSaved: ((UUID) -> Void)? = nil) {
-        self.store = store; original = person; isNew = person == nil
+    init(store: KinStore, person: Person? = nil, relationship: NewRelationship? = nil, onSaved: (() -> Void)? = nil,
+         onPersonSaved: ((UUID) -> Void)? = nil, onDelete: (() -> Void)? = nil) {
+        self.store = store; original = person; isNew = person == nil; self.onDelete = onDelete
         self.relationship = relationship; self.onSaved = onSaved; self.onPersonSaved = onPersonSaved
         let value = person ?? PersonDraftDefaults.newPerson(relationship: relationship, people: store.people)
         _draft = State(initialValue: value)
@@ -95,6 +100,7 @@ struct PersonEditor: View {
                 if isNew { notesSection }
                 connectionSection
             }.listRowBackground(KinTheme.editableFormRow)
+            if !isNew { entryActions }
         }
         .listSectionSpacing(.custom(KinTheme.editorSectionSpacing))
         .environment(\.calendar, CivilDate.pickerCalendar).environment(\.timeZone, CivilDate.pickerCalendar.timeZone)
@@ -104,6 +110,17 @@ struct PersonEditor: View {
         .toolbar {
             SheetEditActions(cancel: { dismiss() }, confirm: { save() },
                              confirmDisabled: photoLoading || didSave || !ageInputValid)
+        }
+        .alert("Delete \(original?.displayName ?? "this person")?", isPresented: $confirmDelete) {
+            Button("Delete person", role: .destructive) { onDelete?() }
+                .kinDestructiveText().accessibilityIdentifier("confirm-delete-person")
+            Button("Cancel", role: .cancel) { }
+        } message: { Text("Deletes this person’s details, photo, and relationships. Shared pets stay on their other profiles. Other people are still in \(FeatureReference.allPeople).") }
+        .alert("Change who you are in Kin?", isPresented: $replacingSelf) {
+            Button("This is me") { setSelf(draft.id) }.accessibilityIdentifier("confirm-this-is-me")
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("\(store.selfID.flatMap { id in store.people.first { $0.id == id } }?.displayName ?? "Another entry") is currently marked as you. Only one entry can be you.")
         }
         .alert("Remove photo?", isPresented: $confirmPhotoRemoval) {
             Button("Remove photo", role: .destructive, action: removePhoto)
@@ -300,6 +317,36 @@ struct PersonEditor: View {
             } catch { if photoGeneration == generation { self.error = "The photo couldn’t be loaded. Try another image." } }
             if photoGeneration == generation { photoLoading = false }
         }
+    }
+    /// Saved-entry actions that take effect immediately, kept below the draft fields.
+    @ViewBuilder private var entryActions: some View {
+        let isSelf = store.selfID == draft.id
+        Section {
+            KinFormAction(title: isSelf ? "This isn’t me" : "This is me", primary: false) {
+                if isSelf { setSelf(nil) }
+                else if store.selfID != nil { replacingSelf = true }
+                else { setSelf(draft.id) }
+            }
+        } footer: {
+            Group {
+                if isSelf {
+                    Text("This entry is marked as you. The \(FeatureReference.familyTree) opens on you, and other entries show how they’re related to you. Changing this saves right away and doesn’t save your other edits.")
+                } else {
+                    Text("Marks this entry as you, so the \(FeatureReference.familyTree) opens on you and other entries show how they’re related to you. This saves right away and doesn’t save your other edits.")
+                }
+            }.foregroundStyle(KinTheme.helperText)
+        }
+        if onDelete != nil {
+            Section {
+                KinFormAction(title: "Delete person", role: .destructive) { confirmDelete = true }
+            } footer: {
+                Text("Deletes this person and their relationships. Shared pets stay on other profiles.")
+                    .foregroundStyle(KinTheme.helperText)
+            }
+        }
+    }
+    private func setSelf(_ id: UUID?) {
+        do { try store.setSelf(id) } catch { self.error = UserFacingError.message(error) }
     }
     private func save(confirmed: Bool = false) {
         guard !didSave, ageInputValid else { return }
