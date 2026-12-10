@@ -32,6 +32,21 @@ the production archive in step 6.
    HEAD`, the source tree, Xcode version and build, installed SDK/runtime,
    scheme, version and build. Confirm the proposed build number in App Store Connect. Do not override the
    checked-in version locally.
+
+   <a id="check-the-production-version"></a>**Check the production version.**
+   Before running the production `Kin` suites on `main`, confirm the production
+   target, not only Kin Dev, carries the new release version and an unused build:
+
+   ```bash
+   xcodebuild -project Kin.xcodeproj -scheme Kin -configuration Release -showBuildSettings 2>/dev/null | grep -E ' (MARKETING_VERSION|CURRENT_PROJECT_VERSION|PRODUCT_BUNDLE_IDENTIFIER) = '
+   ```
+
+   The bundle identifier must be `com.intriguingideas.Kin`, the version must be
+   the release being prepared, and the build must be higher than every
+   production build in App Store Connect's TestFlight tab. If either still shows
+   the previous release, stop: set them in a PR and merge it before testing and
+   archiving. Kin Dev's version/build (the `Kin Dev` scheme, `Dev`
+   configuration) is separate and does not count.
 2. On an isolated, fresh simulator with synthetic fixtures, run the full iOS
    unit/integration and UI suites for the scheme chosen in the table above,
    using Xcode's Test action or the commands in the README. Record the selected tests, completed
