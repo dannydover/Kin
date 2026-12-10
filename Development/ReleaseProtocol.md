@@ -33,8 +33,13 @@ Never put signing materials, device identifiers or personal notebook data in a P
    Connect previews before submission.
    Keep raw captures out of the source repo. Follow [device QA](DeviceQA.md)
    for accessibility and native-flow checks. Obtain the owner's final go/no-go
-   identifying the build, public notes and release choice. Submit only within that approval. Verify actual store
-   availability separately from submission, approval or processing status.
+   identifying the build and public notes. Submit only within that approval.
+   **Always release automatically after approval:** set the version to
+   **Automatically release this version** before submitting. This is the
+   owner's standing choice, so don't ask about manual or scheduled release
+   each time. Use another option only if the owner asks for it for a specific
+   version. Verify actual store availability separately from submission,
+   approval or processing status.
 7. Only after App Store approval and actual public distribution are verified, prepare
    and publish the GitHub release from verified shipped provenance using
    [the repository release instructions](../scripts/RELEASING.md). Never infer a
