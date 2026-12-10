@@ -37,8 +37,8 @@ class DevIdentityTests(unittest.TestCase):
                 expected['buildSettings']['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'Kin'
                 # Deliberate next-release metadata; all other production settings stay frozen.
                 expected['buildSettings']['INFOPLIST_FILE'] = 'Development/Kin-Info.plist'
-                expected['buildSettings']['MARKETING_VERSION'] = '2.2.0'
-                expected['buildSettings']['CURRENT_PROJECT_VERSION'] = '13'
+                expected['buildSettings']['MARKETING_VERSION'] = '2.3.0'
+                expected['buildSettings']['CURRENT_PROJECT_VERSION'] = '14'
                 self.assertEqual(current[key], expected, key)
             else:
                 self.assertEqual(current[key], value, key)
