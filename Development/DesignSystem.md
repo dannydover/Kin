@@ -357,8 +357,8 @@ as an approved, scoped change.
 
 In Xcode select **Kin Design Gallery**, choose an iPhone simulator, and Run.
 Toggle **Largest accessibility text** to compare it with standard text. The
-gallery opens with the foundations (color, type, spacing, radius, avatars),
-then the shared components. The examples reuse the live components. The
+gallery shows the shared components first, then the foundations (color, type,
+spacing, radius, avatars). The examples reuse the live components. The
 gallery opens no notebook or Contacts, and its buttons don't save or delete
 anything. It isn't available in the production Release build. The equivalent
 debug launch argument is `--kin-design-gallery`.

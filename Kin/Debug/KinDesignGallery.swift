@@ -16,7 +16,6 @@ struct KinDesignGallery: View {
                 } footer: {
                     Text("These examples don’t change any saved data.")
                 }
-                KinGalleryFoundations()
                 Section {
                     KinFormAction(title: "Review contact") { lastAction = "Primary action" }
                     KinFormAction(title: "Find existing contacts", primary: false) { lastAction = "Secondary action" }
@@ -72,6 +71,9 @@ struct KinDesignGallery: View {
                 } header: {
                     KinSectionHeading(text: "Sheet actions")
                 }
+                // Foundations follow the components so the component examples stay
+                // on screen at launch, where DesignGalleryUITests checks them.
+                KinGalleryFoundations()
                 if let lastAction {
                     Section {
                         Text(verbatim: "Previewed: " + lastAction)
