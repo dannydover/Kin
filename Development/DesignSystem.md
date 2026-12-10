@@ -275,7 +275,10 @@ Kin's own empty states follow one pattern: an accent-tinted illustration or SF
 Symbol (`.largeTitle`, `.imageScale(.large)`), a serif title
 (`.kinTitleFont`), a `KinTheme.secondary` explanation, and Kin buttons. The
 first-run Main list uses the `notebook` illustration, a `brand`-size headline,
-one primary `KinFormAction` and the “Private, on your iPhone” caption.
+one primary `KinFormAction` and the “Private, on your iPhone” caption. The
+Family tree's empty state follows it, with a 56 pt (`@ScaledMetric`) `tree`
+symbol in place of the illustration. Don't use `ContentUnavailableView` when
+the state has a Kin button: its actions area shrinks the button to its label.
 Filtered results (No matches, No people in this category) use a symbol, a
 `profile`-size title, and a secondary `KinFormAction` for the alternative
 above the pinned primary “Clear search and filters”.

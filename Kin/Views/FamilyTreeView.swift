@@ -103,15 +103,19 @@ struct FamilyTreeView: View {
         .notebookAvailability(store)
     }
 
+    @ScaledMetric(relativeTo: .largeTitle) private var emptyIconSize: CGFloat = 56
+
     /// Laid out like the home screen's empty state, so the shared primary button
     /// spans the content width instead of shrinking to its label.
     private var emptyState: some View {
         ScrollView {
             VStack(spacing: 24) {
-                Image(systemName: "tree").font(.system(size: 56)).foregroundStyle(KinTheme.accent)
+                Image(systemName: "tree").resizable().scaledToFit()
+                    .frame(width: emptyIconSize, height: emptyIconSize).foregroundStyle(KinTheme.accent)
                     .accessibilityHidden(true)
                 VStack(spacing: 12) {
-                    Text("No people yet").font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+                    Text("No people yet").kinTitleFont(KinTitleSize.brand, relativeTo: .largeTitle)
+                        .foregroundStyle(KinTheme.text).multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
                     Text("Add a person, then add their parents, partners and children here.")
                         .font(.body).foregroundStyle(KinTheme.secondary).multilineTextAlignment(.center)
