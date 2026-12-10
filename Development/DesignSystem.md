@@ -72,19 +72,21 @@ callers yet. Don't use them in new UI without design review.
 
 Kin uses two families:
 
-- **Libre Baskerville Bold** (bundled) through `KinTitle` or
-  `KinTheme.titleFont(_:)`, for names, headings and the wordmark. It scales
-  with Dynamic Type relative to `.headline`. Always choose a
-  `KinTitleSize` step:
+- **Libre Baskerville Bold** (bundled) for names, headings, headlines and the
+  wordmark. Use `KinTitle(text:size:)` for a plain string, or
+  `.kinTitleFont(_:relativeTo:)` on any `Text`, including localized or
+  interpolated text. Both scale with Dynamic Type. Don't use
+  `.fontDesign(.serif)` (system New York) or `.headline` for these. Always
+  choose a `KinTitleSize` step:
 
   | Token | Size | Use |
   | --- | --- | --- |
-  | `KinTitleSize.brand` | 28 | “Kin” wordmark on the Main list |
-  | `KinTitleSize.profile` | 22 | Name in a profile header |
+  | `KinTitleSize.brand` | 28 | “Kin” wordmark on the Main list; first-run empty-state headline |
+  | `KinTitleSize.profile` | 22 | Name in a profile header; filtered empty-state title |
   | `KinTitleSize.card` | 19 | Main list card names, toolbar titles (default) |
   | `KinTitleSize.row` | 17 | Names in navigation rows (`PersonRow`) |
   | `KinTitleSize.section` | 15 | `KinSectionHeading`, names in generation lists |
-  | `KinTitleSize.compact` | 14 | Names in dense relationship and pet rows |
+  | `KinTitleSize.compact` | 14 | Names in dense relationship and pet rows; `FamilyTreeNode` names |
 
 - **System text styles (SF Pro)** for everything else. Always use a Dynamic
   Type style and never a fixed point size:
@@ -198,7 +200,7 @@ without mistaking it for the primary next step.
 | Modal navigation-bar actions | `SheetEditActions` | Native glass Cancel; clay confirmation for Save, Done, or Import |
 | Profile or relationship action | `RelationshipProfileAction`; `ProfileRowEditAction` for a separate pencil beside a person navigation link | Add child, Add pet, Compare with someone, View family tree, Edit relationship |
 | Profile row that opens an editor directly | A single tappable row with a decorative `ProfileRowEditGlyph`; no duplicate edit target | Edit pet from a person’s Pets section |
-| Person name or heading | `KinTitle` with a `KinTitleSize`; `KinSectionHeading` for form sections | Profile header, section titles |
+| Person name or heading | `KinTitle` with a `KinTitleSize`, or `.kinTitleFont(_:relativeTo:)` on a `Text`; `KinSectionHeading` for every section title, in forms and in scroll views | Profile header, section titles, About Kin |
 | Person in a list | `PersonRow` (navigation) or `FamilyIndexRow` (Main list card) | All people, Main list |
 | Person avatar | `PersonAvatar` (decides child vs adult) or `InitialAvatar` | Rows, cards, editor |
 | Pet species badge | `PetBadge` | Same brown gradient, rim and shadow on Main list and profile pet rows. Read the adjacent species text, not the decorative icon. |
@@ -269,9 +271,14 @@ above. Add actions are pinned at the bottom on `background`, with a caption
 label.
 
 **Empty and locked states.** `ContentUnavailableView` for system-level states.
-For a first-run state, follow the Main list: an accent-tinted `notebook`
-illustration, a serif headline, a secondary-ink explanation, one primary
-`KinFormAction`, and the “Private, on your iPhone” caption.
+Kin's own empty states follow one pattern: an accent-tinted illustration or SF
+Symbol (`.largeTitle`, `.imageScale(.large)`), a serif title
+(`.kinTitleFont`), a `KinTheme.secondary` explanation, and Kin buttons. The
+first-run Main list uses the `notebook` illustration, a `brand`-size headline,
+one primary `KinFormAction` and the “Private, on your iPhone” caption.
+Filtered results (No matches, No people in this category) use a symbol, a
+`profile`-size title, and a secondary `KinFormAction` for the alternative
+above the pinned primary “Clear search and filters”.
 
 **Confirmations.** Native `.alert` or `.confirmationDialog` with
 `role: .destructive` and `.kinDestructiveText()`, plus an explicit Cancel. The
@@ -335,18 +342,13 @@ layout is still a review responsibility.
 These predate this guide and are kept for now. Don't copy them; fix one only
 as an approved, scoped change.
 
-- The filtered empty state in [ContentView](../Kin/ContentView.swift) uses
-  system `.secondary`, a fixed 48 pt icon, a sans `.title2` title and a plain
-  `Button`, unlike the first-run empty state.
-- The first-run empty-state headline uses system New York
-  (`.fontDesign(.serif)`) rather than `KinTitle`'s Libre Baskerville.
-- About Kin's section titles use `.headline` sans instead of
-  `KinSectionHeading`, and its tiles use an off-scale 16 pt radius.
-- `FamilyTreeNode` sets names in `.caption.weight(.semibold)` sans, while
-  every other person name uses the serif.
-- Corner radii in tree nodes, profile actions and import fields are literals
-  that match `KinRadius` values. They are recorded in the baseline and can
-  migrate to tokens with no visual change.
+- Corner radii in `RelationshipProfileAction` and the Contacts import fields
+  are literals that match `KinRadius.control`. They are recorded in the
+  baseline and can migrate to the token with no visual change.
+- `FamilyTreeKey` draws its miniature node samples with 5 and 6 pt radii,
+  scaled down from `KinRadius.node`.
+- The About Kin logo is clipped at 16 pt, the app-icon mask for a 74 pt
+  logo. This is a reviewed `design-exception`.
 
 ## See the real components
 

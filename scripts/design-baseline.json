@@ -1,14 +1,6 @@
 {
-  "Kin/ContentView.swift": {
-    "fixed-font-size": 1,
-    "radius-literal": 3,
-    "system-hierarchical-style": 2
-  },
   "Kin/Views/FamilyTreeKey.swift": {
     "radius-literal": 2
-  },
-  "Kin/Views/FamilyTreeView.swift": {
-    "radius-literal": 3
   },
   "Kin/Views/PersonDetail.swift": {
     "radius-literal": 1

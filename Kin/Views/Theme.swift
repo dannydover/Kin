@@ -37,7 +37,7 @@ enum KinRadius {
 
 /// Point sizes for `KinTitle`, the serif brand face. All scale with Dynamic Type.
 enum KinTitleSize {
-    /// The “Kin” wordmark in the Main list navigation bar.
+    /// The “Kin” wordmark in the Main list navigation bar, and empty-state headlines.
     static let brand: CGFloat = 28
     /// A person’s name in their profile header.
     static let profile: CGFloat = 22
@@ -168,6 +168,24 @@ struct KinTitle: View {
 
     var body: some View {
         Text(text).font(KinTheme.titleFont(size)).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Sets any `Text` (including localized and interpolated text) in the serif at a
+/// `KinTitleSize`, scaling with Dynamic Type like `KinTitle`.
+struct KinTitleFont: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+
+    init(size: CGFloat, relativeTo style: Font.TextStyle) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+    }
+
+    func body(content: Content) -> some View { content.font(KinTheme.titleFont(size)) }
+}
+
+extension View {
+    func kinTitleFont(_ size: CGFloat = KinTitleSize.card, relativeTo style: Font.TextStyle = .headline) -> some View {
+        modifier(KinTitleFont(size: size, relativeTo: style))
     }
 }
 

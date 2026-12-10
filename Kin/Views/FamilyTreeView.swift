@@ -12,7 +12,8 @@ struct FamilyTreeNode: View {
     var body: some View {
         VStack(spacing: 5) {
             PersonAvatar(person: person, today: today, size: 42)
-            Text(verbatim: person.displayName).font(.caption.weight(.semibold)).foregroundStyle(KinTheme.text)
+            Text(verbatim: person.displayName).kinTitleFont(KinTitleSize.compact, relativeTo: .caption)
+                .foregroundStyle(KinTheme.text)
                 .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
             if let label {
                 Text(verbatim: label).font(.caption2).foregroundStyle(KinTheme.secondary)
@@ -20,9 +21,9 @@ struct FamilyTreeNode: View {
             }
         }
         .padding(6).frame(width: Self.size.width, height: Self.size.height)
-        .kinPanel(radius: 14)
-        .overlay { if isCenter { RoundedRectangle(cornerRadius: 14).strokeBorder(KinTheme.accent, lineWidth: 2) } }
-        .contentShape(RoundedRectangle(cornerRadius: 14))
+        .kinPanel(radius: KinRadius.node)
+        .overlay { if isCenter { RoundedRectangle(cornerRadius: KinRadius.node).strokeBorder(KinTheme.accent, lineWidth: 2) } }
+        .contentShape(RoundedRectangle(cornerRadius: KinRadius.node))
     }
 }
 
