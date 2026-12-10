@@ -634,6 +634,7 @@ final class KinUITests: XCTestCase {
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         reveal(add, in: app, requireHittable: true)
         XCTAssertGreaterThanOrEqual(add.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(add.frame.width, app.frame.width - 80)
         let image = XCTAttachment(screenshot: app.screenshot())
         image.name = "Empty People add action"
         image.lifetime = .keepAlways

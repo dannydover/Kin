@@ -204,7 +204,13 @@ final class FamilyTreeUITests: XCTestCase {
         app.launch(); defer { app.terminate() }
         XCTAssertTrue(app.buttons["people-menu"].waitForExistence(timeout: 10))
         openTree(app)
-        app.buttons["Add your first person"].tap()
+        // The shared primary button spans the content width, as on the home screen.
+        let addFirst = app.buttons["Add your first person"]
+        XCTAssertTrue(addFirst.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(addFirst.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(addFirst.frame.width, app.frame.width - 80)
+        capture("Family tree empty state", app)
+        addFirst.tap()
         let first = app.textFields["First name (optional)"]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         first.tap(); first.typeText("Synthetic Root"); app.buttons["Save"].tap()

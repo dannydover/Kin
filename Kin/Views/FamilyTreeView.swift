@@ -63,15 +63,7 @@ struct FamilyTreeView: View {
     var body: some View {
         Group {
             if store.people.isEmpty {
-                ContentUnavailableView {
-                    Label("No people yet", systemImage: "tree")
-                } description: {
-                    Text("Add a person, then add their parents, partners and children here.")
-                } actions: {
-                    KinFormAction(title: "Add your first person") {
-                        quickAdd = QuickAddRoute(sourceID: nil, kind: nil)
-                    }
-                }
+                emptyState
             } else if let centerID, let center = person(centerID) {
                 content(center, FamilyTree(centerID: centerID, people: store.people,
                                            parentLinks: store.parentLinks, partnerLinks: store.partnerLinks))
@@ -108,6 +100,26 @@ struct FamilyTreeView: View {
             }
         }
         .notebookAvailability(store)
+    }
+
+    /// Laid out like the home screen's empty state, so the shared primary button
+    /// spans the content width instead of shrinking to its label.
+    private var emptyState: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                Image(systemName: "tree").font(.system(size: 56)).foregroundStyle(KinTheme.accent)
+                    .accessibilityHidden(true)
+                VStack(spacing: 12) {
+                    Text("No people yet").font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Add a person, then add their parents, partners and children here.")
+                        .font(.body).foregroundStyle(KinTheme.secondary).multilineTextAlignment(.center)
+                }.fixedSize(horizontal: false, vertical: true)
+                KinFormAction(title: "Add your first person") {
+                    quickAdd = QuickAddRoute(sourceID: nil, kind: nil)
+                }
+            }.padding(28).padding(.top, 32).frame(maxWidth: 520).frame(maxWidth: .infinity)
+        }
     }
 
     private var chooserGuidance: Text {
