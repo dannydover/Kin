@@ -34,7 +34,7 @@ Suggested kickoff for any agent:
   Keep view layout and interaction in SwiftUI, reusable components in the
   shared design layer, domain rules in Core, and system APIs in Integration.
   Put regression tests at the same layer as the behavior being changed.
-- For UI, start with the [design guide](DesignSystem.md) and
+- For UI, start with the [design system](DesignSystem.md) and
   [copy conventions](CopyConventions.md). Identify the shared component and
   one existing screen with the same action. Show deviations for approval
   rather than creating one-off styles. Use the Design Gallery to compare
@@ -50,7 +50,7 @@ Suggested kickoff for any agent:
 | Derived kinship, the “you” entry, and family tree | [Kinship](../Kin/Core/Kinship.swift), [FamilyTree](../Kin/Core/FamilyTree.swift), [KinshipViews](../Kin/Views/KinshipViews.swift), [FamilyTreeView](../Kin/Views/FamilyTreeView.swift) |
 | Person and pet screens | [PersonEditor](../Kin/Views/PersonEditor.swift), [PersonDetail](../Kin/Views/PersonDetail.swift), [PetProfileSection](../Kin/Views/PetProfileSection.swift) |
 | Contacts and photos | [Integration](../Kin/Integration/), [Contacts export contract](ContactsExport.md) |
-| Shared UI and gallery | [Theme](../Kin/Views/Theme.swift), [Design Gallery](../Kin/Debug/KinDesignGallery.swift) |
+| Shared UI, tokens and gallery | [Design system](DesignSystem.md), [Theme](../Kin/Views/Theme.swift), [Design Gallery](../Kin/Debug/KinDesignGallery.swift), [design check](../scripts/check-design.py) |
 | Tests | [KinTests](../KinTests/), [KinUITests](../KinUITests/), [script tests](../scripts/tests/) |
 
 ## How QA works
@@ -82,7 +82,9 @@ production release steps, which start from the merged `main` commit.
   `python3 -m unittest discover -s scripts/tests -v` as applicable. After
   staging, run `python3 scripts/check-repository.py` and
   `git diff --cached --check`. The privacy guard reads the index.
-- For UI changes, use an isolated iPhone simulator with synthetic fixtures.
+- For UI changes, run `python3 scripts/check-design.py` and check the change
+  against the [design system](DesignSystem.md) checklist in the PR template.
+  Use an isolated iPhone simulator with synthetic fixtures.
   Follow the [README](../README.md#open-build-and-test) and
   [local release validation](LocalRelease.md) and [device QA](DeviceQA.md). GitHub's `validate` does not
   establish simulator, TestFlight or physical iPhone QA. Report checks that

@@ -133,7 +133,7 @@ struct ContentView: View {
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .kinPanel(radius: 22)
+                .kinPanel(radius: KinRadius.card)
                 .frame(maxWidth: .infinity)
         }
         .accessibilityLabel("Category filter")
@@ -152,7 +152,8 @@ struct ContentView: View {
                     .foregroundStyle(KinTheme.accent).frame(width: 124, height: 124).accessibilityHidden(true)
                 VStack(spacing: 12) {
                     Text(store.people.isEmpty ? "Keep your people close." : "Your main list is empty")
-                        .font(.largeTitle).fontDesign(.serif).multilineTextAlignment(.center)
+                        .kinTitleFont(KinTitleSize.brand, relativeTo: .largeTitle).foregroundStyle(KinTheme.text)
+                        .multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
                     Group {
                         if store.people.isEmpty {
@@ -186,12 +187,15 @@ struct ContentView: View {
                 // Keep the complete explanation in scrollable content, including
                 // when the keyboard and accessibility text leave a short viewport.
                 VStack(spacing: 16) {
-                    Image(systemName: image).font(.system(size: 48)).foregroundStyle(.secondary)
+                    Image(systemName: image).font(.largeTitle).imageScale(.large).foregroundStyle(KinTheme.accent)
                         .accessibilityHidden(true)
-                    title.font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                    explanation.foregroundStyle(.secondary)
+                    title.kinTitleFont(KinTitleSize.profile, relativeTo: .title2).foregroundStyle(KinTheme.text)
+                        .accessibilityAddTraits(.isHeader)
+                    explanation.foregroundStyle(KinTheme.secondary)
                         .accessibilityIdentifier("filtered-empty-explanation")
-                    if offersAllPeople { Button("Search all people") { filter.scope = .all } }
+                    if offersAllPeople {
+                        KinFormAction(title: "Search all people", primary: false) { filter.scope = .all }
+                    }
                 }
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -399,7 +403,7 @@ private struct AboutKinView: View {
                         VStack(spacing: 14) {
                             Image("KinLogo").resizable().scaledToFit()
                                 .frame(width: 74, height: 74)
-                                .clipShape(RoundedRectangle(cornerRadius: 16))
+                                .clipShape(RoundedRectangle(cornerRadius: 16)) // design-exception: app icon mask, ~22% of the 74 pt logo
                                 .accessibilityHidden(true)
                             Text(appVersion.displayText)
                                 .font(.subheadline)
@@ -421,9 +425,7 @@ private struct AboutKinView: View {
 
                         Divider()
                         VStack(alignment: .leading, spacing: 12) {
-                            Text("Privacy & data")
-                                .font(.headline)
-                                .accessibilityAddTraits(.isHeader)
+                            KinSectionHeading(text: "Privacy & data")
                             Link(destination: URL(string: "https://www.intriguingideas.com/kin-privacy-policy")!) {
                                 HStack {
                                     Text("Privacy Policy")
@@ -434,16 +436,14 @@ private struct AboutKinView: View {
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 10)
                                 .frame(minHeight: 44)
-                                .background(KinTheme.field, in: RoundedRectangle(cornerRadius: 16))
+                                .background(KinTheme.field, in: RoundedRectangle(cornerRadius: KinRadius.panel))
                             }
                             .accessibilityHint("Opens the Kin Privacy Policy in your browser")
                             .accessibilityIdentifier("about-privacy-policy")
                             .id("privacy-policy")
                         }
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Name-based gender suggestions")
-                                .font(.headline)
-                                .accessibilityAddTraits(.isHeader)
+                            KinSectionHeading(text: "Name-based gender suggestions")
                             Text("Optional name-based gender suggestions use an offline lookup derived from U.S. Social Security Administration data (CC0). Recorded application sex associations do not establish anyone’s identity. SSA does not endorse Kin.")
                                 .font(.footnote)
                                 .foregroundStyle(KinTheme.secondary)

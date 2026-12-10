@@ -1,0 +1,11 @@
+{
+  "Kin/Views/FamilyTreeKey.swift": {
+    "radius-literal": 2
+  },
+  "Kin/Views/PersonDetail.swift": {
+    "radius-literal": 1
+  },
+  "Kin/Views/PersonEditor.swift": {
+    "radius-literal": 2
+  }
+}

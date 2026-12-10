@@ -1,6 +1,62 @@
 import SwiftUI
 import CoreText
 
+// Kin design system tokens. See Development/DesignSystem.md for when to use each.
+// New UI takes colors, title sizes, spacing and corner radii from here rather
+// than literals; scripts/check-design.py enforces the color, font and radius rules.
+
+/// Stack spacing and padding. Pick the nearest step; don't invent in-between values.
+enum KinSpacing {
+    /// Between a title and its own subtitle lines.
+    static let xxs: CGFloat = 2
+    /// Between closely related lines in a row (name and age).
+    static let xs: CGFloat = 4
+    /// Between an icon and its label, or between compact chips.
+    static let s: CGFloat = 8
+    /// Default row content spacing: avatar to text, badge to text.
+    static let m: CGFloat = 12
+    /// Screen-edge inset for content outside a Form, and pinned action bars.
+    static let l: CGFloat = 16
+    /// Inner padding of a `KinCard`.
+    static let xl: CGFloat = 20
+    /// Between editor sections and other major blocks.
+    static let xxl: CGFloat = 24
+}
+
+/// Corner radii, from smallest control to largest card.
+enum KinRadius {
+    /// Inline fields and bordered profile actions (`RelationshipProfileAction`).
+    static let control: CGFloat = 10
+    /// Compact cards such as `FamilyTreeNode`.
+    static let node: CGFloat = 14
+    /// Default `kinPanel()` surface: Main list rows.
+    static let panel: CGFloat = 18
+    /// Hero cards: profile summary, `KinCard`.
+    static let card: CGFloat = 22
+}
+
+/// Point sizes for `KinTitle`, the serif brand face. All scale with Dynamic Type.
+enum KinTitleSize {
+    /// The “Kin” wordmark in the Main list navigation bar, and empty-state headlines.
+    static let brand: CGFloat = 28
+    /// A person’s name in their profile header.
+    static let profile: CGFloat = 22
+    /// Main list card names and toolbar titles; `KinTitle`'s default.
+    static let card: CGFloat = 19
+    /// Names in navigation rows such as `PersonRow`.
+    static let row: CGFloat = 17
+    /// `KinSectionHeading` and names in generation lists.
+    static let section: CGFloat = 15
+    /// Names inside dense relationship and pet rows.
+    static let compact: CGFloat = 14
+}
+
+/// Fixed sizes shared by controls and avatars.
+enum KinSize {
+    /// Minimum hit target for every tappable element (Apple HIG).
+    static let minimumTapTarget: CGFloat = 44
+}
+
 // Named assets preserve the warm palette across system materials and custom surfaces.
 enum KinTheme {
     static let background = Color("KinBackground")
@@ -20,8 +76,8 @@ enum KinTheme {
     static let sage = Color("KinSage")
     static let border = Color("KinBorder")
     static let editableFormRow = surface
-    static let editorSectionSpacing: CGFloat = 24
-    static let formHelpParagraphSpacing: CGFloat = 12
+    static let editorSectionSpacing = KinSpacing.xxl
+    static let formHelpParagraphSpacing = KinSpacing.m
     static let divider = Color(red: 0.36, green: 0.21, blue: 0.12)
     static let panel = LinearGradient(colors: [surface, field], startPoint: .topLeading, endPoint: .bottomTrailing)
     static let backdrop = LinearGradient(
@@ -80,7 +136,7 @@ enum KinTheme {
 struct KinSectionHeading: View {
     let text: String
     var body: some View {
-        KinTitle(text: text, size: 15)
+        KinTitle(text: text, size: KinTitleSize.section)
             .foregroundStyle(KinTheme.text)
             .textCase(nil)
             .accessibilityAddTraits(.isHeader)
@@ -97,21 +153,39 @@ struct KinCard<Content: View>: View {
     @ViewBuilder let content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 18) { content }
-            .frame(maxWidth: .infinity, alignment: .leading).padding(20)
-            .kinPanel(radius: 22)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(KinSpacing.xl)
+            .kinPanel(radius: KinRadius.card)
     }
 }
 struct KinTitle: View {
     let text: String
-    @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 19
+    @ScaledMetric(relativeTo: .headline) private var size: CGFloat = KinTitleSize.card
 
-    init(text: String, size: CGFloat = 19) {
+    init(text: String, size: CGFloat = KinTitleSize.card) {
         self.text = text
         _size = ScaledMetric(wrappedValue: size, relativeTo: .headline)
     }
 
     var body: some View {
         Text(text).font(KinTheme.titleFont(size)).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Sets any `Text` (including localized and interpolated text) in the serif at a
+/// `KinTitleSize`, scaling with Dynamic Type like `KinTitle`.
+struct KinTitleFont: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+
+    init(size: CGFloat, relativeTo style: Font.TextStyle) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+    }
+
+    func body(content: Content) -> some View { content.font(KinTheme.titleFont(size)) }
+}
+
+extension View {
+    func kinTitleFont(_ size: CGFloat = KinTitleSize.card, relativeTo style: Font.TextStyle = .headline) -> some View {
+        modifier(KinTitleFont(size: size, relativeTo: style))
     }
 }
 
@@ -175,7 +249,7 @@ extension View {
     func kinAvatarShadow(size: CGFloat) -> some View {
         shadow(color: .black.opacity(0.45), radius: size * 0.043, x: 0, y: size * 0.038)
     }
-    func kinPanel(radius: CGFloat = 18) -> some View {
+    func kinPanel(radius: CGFloat = KinRadius.panel) -> some View {
         background(KinTheme.panel, in: RoundedRectangle(cornerRadius: radius))
             .overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(KinTheme.border, lineWidth: 1).allowsHitTesting(false) }
     }
