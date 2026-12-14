@@ -17,6 +17,19 @@ enum ExistingPersonChoices {
             .map { $0.other(than: sourceID) })
     }
 
+    static func defaultOtherParent(of sourceID: UUID, in links: [PartnerLink]) -> UUID? {
+        let current = currentPartners(of: sourceID, in: links)
+        return current.count == 1 ? current.first : nil
+    }
+
+    /// Prioritize current partners without restricting a co-parent to a partner.
+    static func otherParents(_ people: [Person], sourceID: UUID, query: String, partners: [PartnerLink]) -> [Person] {
+        let candidates = results(people, sourceID: sourceID, query: query)
+        let current = currentPartners(of: sourceID, in: partners)
+        guard !current.isEmpty else { return candidates }
+        return candidates.sorted { current.contains($0.id) && !current.contains($1.id) }
+    }
+
     static func children(_ people: [Person], sourceID: UUID, query: String,
                          partners: [PartnerLink], parents: [ParentLink]) -> [Person] {
         let candidates = results(people, sourceID: sourceID, query: query)

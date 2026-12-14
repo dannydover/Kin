@@ -35,6 +35,29 @@ import Testing
         #expect(!ExistingPersonChoices.needsReference(for: source,in: choices))
         #expect(ExistingPersonChoices.results([first,second,source],sourceID: source.id,query: "Alex").map(\.id) == choices.map(\.id))
     }
+    @Test("Other parent includes unlisted people and only defaults to a single current partner")
+    func otherParentChoices() {
+        let source = person("Source", reference: 1, listed: true)
+        let first = person("Élodie", reference: 2), second = person("Élodie", reference: 3)
+        let current = person("Zed", reference: 4), former = person("Alex", reference: 5)
+        let people = [source, second, first, current, former]
+        var partners = [PartnerLink(firstID: source.id, secondID: former.id, status: .former),
+                        PartnerLink(firstID: second.id, secondID: source.id, status: .unknown)]
+        func choices(_ query: String) -> [UUID] {
+            ExistingPersonChoices.otherParents(people, sourceID: source.id, query: query, partners: partners).map(\.id)
+        }
+        #expect(ExistingPersonChoices.defaultOtherParent(of: source.id, in: partners) == nil)
+        #expect(choices("elodie") == [first.id, second.id])
+        #expect(choices("Source").isEmpty)
+        partners.append(PartnerLink(firstID: current.id, secondID: source.id, status: .current))
+        #expect(ExistingPersonChoices.defaultOtherParent(of: source.id, in: partners) == current.id)
+        #expect(choices("") == [current.id, former.id, first.id, second.id])
+        #expect(choices("elodie") == [first.id, second.id])
+        partners.append(PartnerLink(firstID: source.id, secondID: first.id, status: .current))
+        #expect(ExistingPersonChoices.defaultOtherParent(of: source.id, in: partners) == nil)
+        #expect(choices("") == [first.id, current.id, former.id, second.id])
+    }
+
     @Test("Rank current partners’ recorded children before whole-surname matches while keeping everyone searchable")
     func childSuggestions() {
         let source = Person(firstName: "Source", lastName: "Vale-Smith")

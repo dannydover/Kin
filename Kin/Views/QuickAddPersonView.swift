@@ -29,8 +29,7 @@ struct QuickAddPersonView: View {
     init(store: KinStore, route: QuickAddRoute, onSaved: @escaping (UUID) -> Void = { _ in }) {
         self.store = store; sourceID = route.sourceID; kind = route.kind; self.onSaved = onSaved
         if let sourceID, kind == .child {
-            let partners = ExistingPersonChoices.currentPartners(of: sourceID, in: store.partnerLinks)
-            _otherParentID = State(initialValue: partners.count == 1 ? partners.first : nil)
+            _otherParentID = State(initialValue: ExistingPersonChoices.defaultOtherParent(of: sourceID, in: store.partnerLinks))
         }
         _draft = State(initialValue: PersonDraftDefaults.newPerson(relationship: Self.relationship(sourceID, kind, .biological, .unknown, nil), people: store.people))
     }
@@ -67,12 +66,7 @@ struct QuickAddPersonView: View {
                 if let sourceID, let kind {
                     Section {
                         if kind == .child {
-                            Picker("Other parent", selection: $otherParentID) {
-                                Text("No other parent").tag(nil as UUID?)
-                                ForEach(ExistingPersonChoices.results(store.people, sourceID: sourceID, query: "")) { person in
-                                    Text(verbatim: person.displayName).tag(Optional(person.id))
-                                }
-                            }.pickerStyle(.navigationLink)
+                            OtherParentPicker(store: store, sourceID: sourceID, selection: $otherParentID)
                         }
                         if kind == .partner {
                             Picker("Partner status", selection: $status) { ForEach(PartnerStatus.allCases) { Text($0.rawValue.capitalized).tag($0) } }

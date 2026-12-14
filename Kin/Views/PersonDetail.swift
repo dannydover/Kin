@@ -265,8 +265,9 @@ struct AddRelationshipView: View {
         self.store = store
         self.sourceID = sourceID
         self.kind = kind
-        let partners = ExistingPersonChoices.currentPartners(of: sourceID, in: store.partnerLinks)
-        _otherParentID = State(initialValue: partners.count == 1 ? partners.first : nil)
+        if kind == .child {
+            _otherParentID = State(initialValue: ExistingPersonChoices.defaultOtherParent(of: sourceID, in: store.partnerLinks))
+        }
     }
 
     private var relationship: NewRelationship {
@@ -281,12 +282,7 @@ struct AddRelationshipView: View {
             Group {
                 if kind == .child {
                     Section {
-                        Picker("Other parent", selection: $otherParentID) {
-                            Text("No other parent").tag(nil as UUID?)
-                            ForEach(ExistingPersonChoices.results(store.people, sourceID: sourceID, query: "")) { person in
-                                Text(reviewName(person, in: store.people)).tag(Optional(person.id))
-                            }
-                        }.pickerStyle(.navigationLink)
+                        OtherParentPicker(store: store, sourceID: sourceID, selection: $otherParentID)
                     } footer: {
                         Text("Choose another parent to link when you save. A new other-parent link has unspecified parentage.")
                     }
@@ -310,6 +306,86 @@ struct AddRelationshipView: View {
 private func reviewName(_ person: Person, in people: [Person]) -> String {
     ExistingPersonChoices.needsReference(for: person, in: people)
         ? "\(person.displayName) · Notebook reference \(person.reference)" : person.displayName
+}
+
+/// Both child-entry routes keep the chosen ID in the draft until Save.
+struct OtherParentPicker: View {
+    let store: KinStore
+    let sourceID: UUID
+    @Binding var selection: UUID?
+
+    var body: some View {
+        NavigationLink {
+            OtherParentChooser(store: store, sourceID: sourceID, selection: $selection)
+        } label: {
+            LabeledContent("Other parent") {
+                if let person = store.people.first(where: { $0.id == selection }) {
+                    KinTitle(text: reviewName(person, in: store.people), size: KinTitleSize.row)
+                } else {
+                    Text(selection == nil ? "No other parent" : "Person unavailable")
+                }
+            }
+        }.accessibilityIdentifier("other-parent")
+    }
+}
+
+private struct OtherParentChooser: View {
+    let store: KinStore
+    let sourceID: UUID
+    @Binding var selection: UUID?
+    @State private var query = ""
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let choices = ExistingPersonChoices.otherParents(store.people, sourceID: sourceID, query: query,
+                                                         partners: store.partnerLinks)
+        List {
+            Section {
+                choice(nil) { Text("No other parent") }
+                ForEach(choices) { person in
+                    choice(person.id) { ExistingPersonLabel(person: person, choices: choices) }
+                        .accessibilityIdentifier("other-parent-" + person.id.uuidString)
+                }
+            } header: {
+                Text("Choose anyone in your notebook. Saving the child won’t add a partner relationship.")
+                    .textCase(nil).foregroundStyle(KinTheme.helperText)
+            }.listRowBackground(KinTheme.editableFormRow)
+            if choices.isEmpty {
+                ContentUnavailableView(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "No other people yet" : "No matches",
+                                       systemImage: "person.crop.circle.badge.questionmark")
+                    .listRowBackground(KinTheme.background)
+            }
+        }.kinForm().kinNavigationTitle("Other parent")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find an existing person")
+            .notebookAvailability(store)
+    }
+
+    private func choice(_ id: UUID?, @ViewBuilder label: () -> some View) -> some View {
+        Button {
+            selection = id
+            dismiss()
+        } label: {
+            HStack(spacing: KinSpacing.m) {
+                label().frame(maxWidth: .infinity, minHeight: KinSize.minimumTapTarget, alignment: .leading)
+                if selection == id { Image(systemName: "checkmark").accessibilityHidden(true) }
+            }
+        }.accessibilityAddTraits(selection == id ? .isSelected : [])
+    }
+}
+
+private struct ExistingPersonLabel: View {
+    let person: Person
+    let choices: [Person]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: KinSpacing.xs) {
+            KinTitle(text: person.displayName, size: KinTitleSize.row).foregroundStyle(KinTheme.text)
+            if ExistingPersonChoices.needsReference(for: person, in: choices) {
+                Text("Notebook reference \(person.reference) · " + AgeRules(calendar: .current).displayAge(for: person.birthday, on: Date()))
+                    .font(.caption).foregroundStyle(KinTheme.secondary)
+            }
+        }.fixedSize(horizontal: false, vertical: true)
+    }
 }
 
 private func parentReviewRole(_ role: String, parentage: Parentage) -> String {
@@ -347,13 +423,15 @@ struct ExistingPersonPicker: View {
     @State private var searching = false
     @State private var selectedID: UUID?
     private var choices: [Person] {
-        if case .child = relationship {
+        if case .child(_, _, let otherID) = relationship {
             return ExistingPersonChoices.children(store.people, sourceID: sourceID, query: query,
                                                   partners: store.partnerLinks, parents: store.parentLinks)
+                .filter { $0.id != otherID }
         }
         return ExistingPersonChoices.results(store.people, sourceID: sourceID, query: query)
     }
     var body: some View {
+        let choices = self.choices
         List {
             if choices.isEmpty {
                 ContentUnavailableView(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "No other people yet" : "No matches",
@@ -368,14 +446,8 @@ struct ExistingPersonPicker: View {
                         searching = false
                         selectedID = person.id
                     } label: {
-                        VStack(alignment: .leading,spacing: 5) {
-                            KinTitle(text: person.displayName, size: KinTitleSize.row).foregroundStyle(KinTheme.text)
-                            if ExistingPersonChoices.needsReference(for: person,in: choices) {
-                                Text("Notebook reference \(person.reference) · " + AgeRules(calendar: .current).displayAge(for: person.birthday,on: Date()))
-                                    .font(.caption).foregroundStyle(KinTheme.secondary)
-                            }
-                        }.fixedSize(horizontal: false,vertical: true)
-                            .frame(maxWidth: .infinity,minHeight: 44,alignment: .leading)
+                        ExistingPersonLabel(person: person, choices: choices)
+                            .frame(maxWidth: .infinity, minHeight: KinSize.minimumTapTarget, alignment: .leading)
                     }.disabled(selectedID != nil)
                         .accessibilityIdentifier("existing-person-" + person.id.uuidString)
                         .listRowBackground(KinTheme.editableFormRow)
