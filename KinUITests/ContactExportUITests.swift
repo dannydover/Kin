@@ -192,8 +192,20 @@ final class ContactExportUITests: XCTestCase {
             try tap(app.buttons["Review contact"], in: app)
             XCTAssertFalse(app.buttons["Open Settings"].exists)
             let inlineLink = app.links["Settings"]
-            for _ in 0..<5 where !inlineLink.isHittable { app.swipeUp() }
-            XCTAssertTrue(inlineLink.isHittable)
+            // At AX5 a sliver of the link can be hittable under the home indicator.
+            // Scroll until the entire line is clear of the toolbar and bottom edge.
+            let top = app.navigationBars["Export to Contacts"].frame.maxY
+            let bottom = app.frame.maxY - 44
+            func linkIsVisible() -> Bool {
+                inlineLink.isHittable && preciseFormFrameIsVisible(inlineLink.frame, lowerBound: top, upperBound: bottom)
+            }
+            for _ in 0..<8 where !linkIsVisible() {
+                let up = !inlineLink.exists || inlineLink.frame.minY >= top
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.72 : 0.50))
+                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.50 : 0.72))
+                start.press(forDuration: 0.08, thenDragTo: end)
+            }
+            XCTAssertTrue(linkIsVisible())
             let screenshot = XCTAttachment(screenshot: app.screenshot())
             screenshot.name = large ? "Inline Settings link - largest" : "Inline Settings link - standard"
             screenshot.lifetime = .keepAlways
