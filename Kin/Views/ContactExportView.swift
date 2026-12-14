@@ -33,7 +33,7 @@ struct ContactExportView: View {
                 .kinForm()
             }
         }
-        .navigationTitle("Export to Contacts").navigationBarTitleDisplayMode(.inline)
+        .kinNavigationTitle("Export to Contacts")
         .toolbar {
             if result != nil { SheetEditActions(confirmTitle: "Done", confirm: { dismiss() }) }
             else { SheetEditActions(cancel: { dismiss() }) }
@@ -252,7 +252,7 @@ private struct ContactExportPersonReview: View {
     private func fieldPreview(_ field: ContactExportField, plan: ContactExportPlan) -> some View {
         let old: ContactExportCurrent? = if case .update(let existing) = plan.target { existing } else { nil }
         return VStack(alignment: .leading, spacing: 8) {
-            Text(field.title).font(.headline)
+            KinSectionHeading(text: field.title)
             if let old {
                 if field == .photo {
                     if old.photo != plan.values.photo { photo(old.photo, title: "Current photo") }

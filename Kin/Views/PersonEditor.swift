@@ -104,7 +104,7 @@ struct PersonEditor: View {
         }
         .listSectionSpacing(.custom(KinTheme.editorSectionSpacing))
         .environment(\.calendar, CivilDate.pickerCalendar).environment(\.timeZone, CivilDate.pickerCalendar.timeZone)
-        .kinForm().navigationTitle(isNew ? "Add person" : "Edit person").navigationBarTitleDisplayMode(.inline)
+        .kinForm().kinNavigationTitle(isNew ? "Add person" : "Edit person")
         .toolbarBackground(KinTheme.background, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbar {
@@ -404,7 +404,7 @@ private struct BirthInformationRows: View {
                                 .accessibilityLabel("Birthday")
                                 .frame(maxWidth: .infinity, alignment: .center)
                                 .padding(.horizontal)
-                                .navigationTitle("Birthday").navigationBarTitleDisplayMode(.inline)
+                                .kinNavigationTitle("Birthday")
                                 .toolbar {
                                     SheetEditActions(cancel: { sheet = nil }, confirmTitle: "Done", confirm: {
                                         exactDate = proposedDate
@@ -526,7 +526,7 @@ private struct EstimatedAgeWheel: View {
                 .accessibilityIdentifier("estimated-age-wheel")
                 .padding(.horizontal).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(KinTheme.background)
-                .navigationTitle("Age in years").navigationBarTitleDisplayMode(.inline)
+                .kinNavigationTitle("Age in years")
                 .toolbar {
                     SheetEditActions(cancel: { dismiss() }, confirmTitle: "Done", confirm: {
                         onDone(selection)
@@ -630,7 +630,7 @@ private struct ContactBirthInformationView: View {
                 } header: {
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Contact birth information")
-                            .font(.title2.bold()).foregroundStyle(KinTheme.text)
+                            .kinTitleFont(KinTitleSize.profile, relativeTo: .title2).foregroundStyle(KinTheme.text)
                             .fixedSize(horizontal: false, vertical: true)
                             .background(KinTheme.background)
                             .accessibilityAddTraits(.isHeader)
@@ -768,8 +768,8 @@ private struct ImportNameField: View {
                 .accessibilityLabel(Text(label))
                 .padding(.horizontal, 10)
                 .frame(minHeight: 44)
-                .background(KinTheme.field, in: RoundedRectangle(cornerRadius: 10))
-                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(KinTheme.divider).allowsHitTesting(false) }
+                .background(KinTheme.field, in: RoundedRectangle(cornerRadius: KinRadius.control))
+                .overlay { RoundedRectangle(cornerRadius: KinRadius.control).strokeBorder(KinTheme.divider).allowsHitTesting(false) }
         }
         .padding(.vertical, 4)
     }

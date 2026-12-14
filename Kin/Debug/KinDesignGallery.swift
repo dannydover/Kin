@@ -81,12 +81,12 @@ struct KinDesignGallery: View {
                 }
             }.listRowBackground(KinTheme.editableFormRow) }
             .kinForm()
-            .navigationTitle("Kin design gallery").navigationBarTitleDisplayMode(.inline)
+            .kinNavigationTitle("Kin design gallery")
             .sheet(isPresented: $sheetPresented) {
                 NavigationStack {
                     Form { Text("Save and Cancel use Kin’s standard sheet toolbar.") }
                         .kinForm()
-                        .navigationTitle("Sample editor").navigationBarTitleDisplayMode(.inline)
+                        .kinNavigationTitle("Sample editor")
                         .toolbarBackground(KinTheme.background, for: .navigationBar)
                         .toolbarBackground(.visible, for: .navigationBar)
                         .toolbar {

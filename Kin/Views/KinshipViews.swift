@@ -65,7 +65,7 @@ struct DerivedKinshipSection: View {
                 AnyLayout(HStackLayout(spacing: 10))) {
                 PersonAvatar(person: person, today: today, size: 38).frame(width: 38)
                 VStack(alignment: .leading, spacing: 2) {
-                    KinTitle(text: person.displayName, size: 14)
+                    KinTitle(text: person.displayName, size: KinTitleSize.compact)
                     Text(verbatim: KinshipLabel.titles(findings, gender: person.gender))
                         .font(.caption).foregroundStyle(KinTheme.secondary)
                     if review { Text("Needs review").font(.caption.weight(.semibold)) }
@@ -98,7 +98,7 @@ struct KinshipExplanationView: View {
                 explanation(subject, relative, store.kinship.result(between: subjectID, and: relativeID))
             } else { ContentUnavailableView("Person unavailable", systemImage: "person.crop.circle.badge.questionmark") }
         }
-        .kinForm().navigationTitle("Kinship").navigationBarTitleDisplayMode(.inline)
+        .kinForm().kinNavigationTitle("Kinship")
         .sheet(item: $parentEdit) { link in NavigationStack { RelationshipEditor(store: store, parent: link) } }
         .sheet(item: $partnerEdit) { link in NavigationStack { RelationshipEditor(store: store, partner: link) } }
         .sheet(item: $personEdit) { route in
@@ -142,7 +142,7 @@ struct KinshipExplanationView: View {
                 ForEach(result.findings) { finding in
                     Section {
                         Text(verbatim: KinshipWording.summary(finding, subject: subject, relative: relative))
-                            .font(.headline).fixedSize(horizontal: false, vertical: true)
+                            .kinTitleFont(KinTitleSize.row).fixedSize(horizontal: false, vertical: true)
                         if let note = KinshipWording.note(finding) {
                             Text(verbatim: note).font(.subheadline).foregroundStyle(KinTheme.secondary)
                         }
@@ -221,7 +221,8 @@ struct PersonChooser: View {
                 ForEach(choices) { person in
                     Button { onChoose(person.id) } label: {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(verbatim: person.displayName + (person.isSelf ? " · You" : "")).foregroundStyle(KinTheme.text)
+                            KinTitle(text: person.displayName + (person.isSelf ? " · You" : ""), size: KinTitleSize.row)
+                                .foregroundStyle(KinTheme.text)
                             if ExistingPersonChoices.needsReference(for: person, in: choices) {
                                 Text("Notebook reference \(person.reference)").font(.caption).foregroundStyle(KinTheme.secondary)
                             }
@@ -236,7 +237,7 @@ struct PersonChooser: View {
                                        systemImage: "person.crop.circle.badge.questionmark")
                     .listRowBackground(KinTheme.background)
             }
-        }.kinForm().navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        }.kinForm().kinNavigationTitle(title)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a person")
             .notebookAvailability(store)
     }

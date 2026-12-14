@@ -72,7 +72,7 @@ struct FamilyTreeView: View {
                 PersonChooser(store: store, title: "Family tree", guidance: chooserGuidance) { centerID = $0 }
             }
         }
-        .kinForm().navigationTitle("Family tree").navigationBarTitleDisplayMode(.inline)
+        .kinForm().kinNavigationTitle("Family tree")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -359,7 +359,7 @@ struct FamilyTreeView: View {
                                 HStack(alignment: .top, spacing: 12) {
                                     PersonAvatar(person: person, today: today, size: 38)
                                     VStack(alignment: .leading, spacing: 3) {
-                                        KinTitle(text: person.displayName, size: 15)
+                                        KinTitle(text: person.displayName, size: KinTitleSize.section)
                                         if let label = label(for: person, in: tree) {
                                             Text(verbatim: label).font(.subheadline.weight(.semibold))
                                         }

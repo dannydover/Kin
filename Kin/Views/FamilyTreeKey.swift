@@ -125,7 +125,7 @@ struct FamilyTreeKey: View {
             }.listRowBackground(KinTheme.editableFormRow)
         }
         .listStyle(.insetGrouped).kinForm()
-        .navigationTitle("Line key").navigationBarTitleDisplayMode(.inline)
+        .kinNavigationTitle("Line key")
         .toolbar { SheetEditActions(confirmTitle: "Done", confirm: { dismiss() }) }
     }
 }

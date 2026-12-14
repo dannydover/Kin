@@ -101,6 +101,11 @@ Kin uses two families:
   | Small all-caps label (`SectionLabel`) | `.caption.weight(.medium)`, tracking 1.5 | `KinTheme.secondary` |
   | Feature names inside sentences | `FeatureReference` (semibold) | inherits |
 
+Use `.kinNavigationTitle(…)` for inline screen titles. It keeps the native
+navigation title and displays a `card`-size serif heading in the toolbar. The
+Main list has its own wordmark. The long Contacts import heading wraps in
+the form to leave room for Cancel and Import and Save.
+
 Section headings in forms use `KinSectionHeading` (serif, not uppercased, with
 the header trait). Don't use `.headline` or uppercase native headers for
 section titles.
@@ -345,9 +350,6 @@ layout is still a review responsibility.
 These predate this guide and are kept for now. Don't copy them; fix one only
 as an approved, scoped change.
 
-- Corner radii in `RelationshipProfileAction` and the Contacts import fields
-  are literals that match `KinRadius.control`. They are recorded in the
-  baseline and can migrate to the token with no visual change.
 - `FamilyTreeKey` draws its miniature node samples with 5 and 6 pt radii,
   scaled down from `KinRadius.node`.
 - The About Kin logo is clipped at 16 pt, the app-icon mask for a 74 pt

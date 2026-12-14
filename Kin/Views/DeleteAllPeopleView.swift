@@ -22,7 +22,7 @@ struct DeleteAllPeopleView: View {
                     .accessibilityIdentifier("review-delete-all")
             }
         }
-        .kinForm().navigationTitle("Delete all people").navigationBarTitleDisplayMode(.inline)
+        .kinForm().kinNavigationTitle("Delete all people")
         .toolbar { SheetEditActions(cancel: { dismiss() }) }
         .alert("Delete all people?", isPresented: $confirming) {
             Button("Delete all people", role: .destructive) { delete() }

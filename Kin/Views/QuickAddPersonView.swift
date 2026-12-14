@@ -101,7 +101,7 @@ struct QuickAddPersonView: View {
                 }
             }
         }
-        .kinForm().navigationTitle(kind?.title ?? "Add person").navigationBarTitleDisplayMode(.inline)
+        .kinForm().kinNavigationTitle(kind?.title ?? "Add person")
         .toolbar { SheetEditActions(cancel: { dismiss() }, confirm: { save(another: false) }) }
         .navigationDestination(isPresented: $linking) {
             if let sourceID, let relationship {

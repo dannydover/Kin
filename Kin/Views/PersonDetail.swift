@@ -85,7 +85,7 @@ struct PersonDetail: View {
                     Section { Text(person.notes) } header: { KinSectionHeading(text: "Notes") }
                 }
             }.listRowBackground(KinTheme.editableFormRow)
-        }.listStyle(.insetGrouped).kinForm().navigationTitle(person.displayName).navigationBarTitleDisplayMode(.inline)
+        }.listStyle(.insetGrouped).kinForm().kinNavigationTitle(person.displayName)
     }
     /// Delete only once the editor sheet has closed, then leave the deleted person's profile.
     private func deleteAfterEditorCloses() {
@@ -109,7 +109,7 @@ struct PersonDetail: View {
             HStack(alignment: .center, spacing: 12) {
                 PersonAvatar(person: person, today: today)
                 VStack(alignment: .leading, spacing: 3) {
-                    KinTitle(text: person.displayName, size: 22)
+                    KinTitle(text: person.displayName, size: KinTitleSize.profile)
                     Text(([rules.displayAge(for: person.birthday, on: today)] + connections).joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(KinTheme.secondary)
                 }
@@ -167,7 +167,7 @@ struct PersonDetail: View {
                         PersonAvatar(person: person, today: today, size: child ? 32 : 38, childCircle: child)
                             .frame(width: 38)
                         VStack(alignment: .leading, spacing: 2) {
-                            KinTitle(text: person.displayName, size: 14)
+                            KinTitle(text: person.displayName, size: KinTitleSize.compact)
                             Text(AgeRules(calendar: .current).displayAge(for: person.birthday, on: today))
                                 .font(child ? .subheadline.weight(.semibold) : .caption)
                                 .foregroundStyle(child ? KinTheme.text : KinTheme.secondary)
@@ -194,7 +194,7 @@ struct RelationshipProfileAction: View {
             (Text(Image(systemName: systemImage)) + Text("  " + title))
                 .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
         }.accessibilityLabel(title)
-            .buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: 10))
+            .buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: KinRadius.control))
             .controlSize(.large)
             .tint(KinTheme.accent.opacity(0.25)).foregroundStyle(KinTheme.accent)
     }
@@ -301,7 +301,7 @@ struct AddRelationshipView: View {
                 } footer: { Text("Choose someone already in your notebook. Nothing is linked until you save.") }
                 Section { relationshipPickers(child: kind != .partner, parentage: $parentage, status: $status) }
             }.listRowBackground(KinTheme.editableFormRow)
-        }.kinForm().navigationTitle(kind.title)
+        }.kinForm().kinNavigationTitle(kind.title)
             .toolbar { SheetEditActions(cancel: { dismiss() }) }
             .notebookAvailability(store)
     }
@@ -369,7 +369,7 @@ struct ExistingPersonPicker: View {
                         selectedID = person.id
                     } label: {
                         VStack(alignment: .leading,spacing: 5) {
-                            Text(person.displayName).foregroundStyle(KinTheme.text)
+                            KinTitle(text: person.displayName, size: KinTitleSize.row).foregroundStyle(KinTheme.text)
                             if ExistingPersonChoices.needsReference(for: person,in: choices) {
                                 Text("Notebook reference \(person.reference) · " + AgeRules(calendar: .current).displayAge(for: person.birthday,on: Date()))
                                     .font(.caption).foregroundStyle(KinTheme.secondary)
@@ -381,7 +381,7 @@ struct ExistingPersonPicker: View {
                         .listRowBackground(KinTheme.editableFormRow)
                 }
             }
-        }.kinForm().navigationTitle("Choose a person").navigationBarTitleDisplayMode(.inline)
+        }.kinForm().kinNavigationTitle("Choose a person")
             .searchable(text: $query,isPresented: $searching,placement: .navigationBarDrawer(displayMode: .always),prompt: "Find an existing person")
             .navigationDestination(item: $selectedID) { id in
                 switch relationship {
@@ -447,7 +447,7 @@ struct RelationshipEditor: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-        }.kinForm().navigationTitle(isNew ? "Add relationship" : "Edit relationship")
+        }.kinForm().kinNavigationTitle(isNew ? "Add relationship" : "Edit relationship")
             .toolbar {
                 SheetEditActions(cancel: { dismiss() }, confirm: { save() }, confirmDisabled: saved)
             }

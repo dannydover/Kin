@@ -50,8 +50,8 @@ struct ContentView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    if filter.scope == .yours { KinTitle(text: "Kin", size: 28).accessibilityAddTraits(.isHeader) }
-                    else { KinTitle(text: "All people", size: 19).accessibilityAddTraits(.isHeader) }
+                    if filter.scope == .yours { KinTitle(text: "Kin", size: KinTitleSize.brand).accessibilityAddTraits(.isHeader) }
+                    else { KinTitle(text: "All people", size: KinTitleSize.card).accessibilityAddTraits(.isHeader) }
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
@@ -386,7 +386,7 @@ struct PersonRow: View {
         (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 16))) {
             PersonAvatar(person: person, today: today)
             VStack(alignment: .leading, spacing: 5) {
-                KinTitle(text: person.displayName, size: 17)
+                KinTitle(text: person.displayName, size: KinTitleSize.row)
                 if showsAge { Text(AgeRules(calendar: .current).displayAge(for: person.birthday, on: today)).font(.subheadline).foregroundStyle(KinTheme.secondary) }
             }
         }.padding(.vertical, 8)
@@ -464,7 +464,7 @@ private struct AboutKinView: View {
                 }
             }
             .kinForm()
-            .navigationTitle("About Kin").navigationBarTitleDisplayMode(.inline)
+            .kinNavigationTitle("About Kin")
             .toolbar {
                 SheetEditActions(confirmTitle: "Done", confirm: { dismiss() })
             }
