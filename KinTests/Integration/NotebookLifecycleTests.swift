@@ -5,6 +5,24 @@ import Testing
 @testable import Kin
 
 @Suite("Notebook UIKit lifecycle") @MainActor struct NotebookLifecycleTests {
+    @Test("Switcher cover hides the entire window and leaves a draft intact on return")
+    func switcherCover() throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let draft = UITextField()
+        draft.text = "Synthetic unsaved draft"
+        window.addSubview(draft)
+        NotebookSnapshotCover.show(in: window)
+        NotebookSnapshotCover.show(in: window)
+        let cover = try #require(window.subviews.last as? NotebookSnapshotCover)
+        #expect(cover.frame == window.bounds)
+        #expect(cover.backgroundColor?.cgColor.alpha == 1)
+        #expect(cover.accessibilityViewIsModal)
+        NotebookSnapshotCover.hide(in: window)
+        #expect(window.subviews.last === draft)
+        #expect(draft.text == "Synthetic unsaved draft")
+    }
+
     @Test("Delegate warning detaches synchronously and availability reopens the same store")
     func callbacks() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

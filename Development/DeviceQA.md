@@ -24,6 +24,10 @@ uninstall a real notebook for QA.
 
 ## Add checks when relevant
 
+- **App switcher** — Open a synthetic profile and then an editor with
+  unsaved changes. For each screen, send Kin to the background and confirm
+  the app switcher hides notebook contents. Return to Kin and check the
+  same screen and draft are intact. Cancel and verify the original record.
 - **Contacts and Photos:** Test the native picker or export on a test device
   when the affected flow, permissions, handling or iOS behavior changes.
   Include denial or limited access, review, Cancel, save and reopen as

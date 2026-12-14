@@ -135,6 +135,27 @@ private struct NotebookRoot: View {
     @Published private(set) var isAvailable = UIApplication.shared.isProtectedDataAvailable
     weak var store: KinStore?
 
+    override init() {
+        super.init()
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(coverNotebook), name: UIScene.didEnterBackgroundNotification, object: nil)
+        center.addObserver(self, selector: #selector(revealNotebook), name: UIScene.willEnterForegroundNotification, object: nil)
+    }
+
+    // UIKit snapshots the entire window, including any presented editor. Keep
+    // unsaved drafts in place and cover them synchronously, scene by scene.
+    @objc private func coverNotebook(_ notification: Notification) {
+        guard let scene = notification.object as? UIWindowScene else { return }
+        for window in scene.windows where !window.isHidden && window.windowLevel == .normal {
+            NotebookSnapshotCover.show(in: window)
+        }
+    }
+
+    @objc private func revealNotebook(_ notification: Notification) {
+        guard let scene = notification.object as? UIWindowScene else { return }
+        for window in scene.windows { NotebookSnapshotCover.hide(in: window) }
+    }
+
     func applicationProtectedDataWillBecomeUnavailable(_ application: UIApplication) {
         isAvailable = false
         store?.suspend()
@@ -147,6 +168,21 @@ private struct NotebookRoot: View {
             // The store exposes a retry message on failure; never reset the notebook.
             do { try store?.resume() } catch { }
         } else { store?.suspend() }
+    }
+}
+
+final class NotebookSnapshotCover: UIView {
+    static func show(in window: UIWindow) {
+        let cover = window.subviews.first { $0 is NotebookSnapshotCover } ?? NotebookSnapshotCover()
+        cover.frame = window.bounds
+        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        cover.backgroundColor = UIColor(KinTheme.background)
+        cover.accessibilityViewIsModal = true
+        window.addSubview(cover)
+    }
+
+    static func hide(in window: UIWindow) {
+        window.subviews.first { $0 is NotebookSnapshotCover }?.removeFromSuperview()
     }
 }
 
