@@ -26,7 +26,7 @@ struct FamilyTreeNode: View {
         // the avatar’s space when both captions need more room.
         ViewThatFits(in: .vertical) {
             VStack(spacing: KinSpacing.xs) {
-                PersonAvatar(person: person, today: today, size: 42)
+                PersonAvatar(person: person, today: today, size: 42, colorByGender: true)
                 captions
             }
             captions
@@ -368,7 +368,7 @@ struct FamilyTreeView: View {
                         if let person = person(node.id) {
                             NavigationLink(value: person.id) {
                                 HStack(alignment: .top, spacing: 12) {
-                                    PersonAvatar(person: person, today: today, size: 38)
+                                    PersonAvatar(person: person, today: today, size: 38, colorByGender: true)
                                     VStack(alignment: .leading, spacing: 3) {
                                         KinTitle(text: person.displayName, size: KinTitleSize.section)
                                         if let label = label(for: person, in: tree) {

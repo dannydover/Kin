@@ -318,7 +318,7 @@ struct FamilyIndexRow: View {
                 LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 12) {
                     ForEach(children.prefix(childPreviewLimit)) { child in
                         previewRowLayout {
-                            PersonAvatar(person: child, today: today, size: childSize, childCircle: true)
+                            PersonAvatar(person: child, today: today, size: childSize, colorByGender: true)
                                 .frame(width: adultSize)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(verbatim: child.displayName).font(.subheadline.weight(.semibold))
@@ -369,12 +369,12 @@ struct PersonAvatar: View {
     let person: Person
     let today: Date
     var size: CGFloat = 48
-    var childCircle = false
+    var colorByGender = false
     var body: some View {
         let age = AgeRules(calendar: .current).age(for: person.birthday, on: today)
         InitialAvatar(first: person.firstName ?? "", last: person.lastName ?? "",
                       photo: person.visiblePhoto(on: today), gender: person.gender, size: size,
-                      isChild: childCircle || (age.map { $0 < 18 } ?? false))
+                      colorByGender: colorByGender || (age.map { $0 < 18 } ?? false))
     }
 }
 struct PersonRow: View {

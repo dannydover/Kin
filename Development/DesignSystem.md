@@ -58,9 +58,9 @@ The app always runs in dark appearance (`.preferredColorScheme(.dark)`). Use
 | `KinTheme.secondary` | `#D5BDAF` | Subtitles, ages, roles, field labels, placeholders | Footers under groups |
 | `KinTheme.helperText` | white 0.78 (0.92 with Increase Contrast) | Section footers and helper text under actions | Primary content |
 | `KinTheme.accent` | `#EDA37E` | Tint, links, edit pencils, toggles, selection, center tree node | Large fills (use `clay`) |
-| `KinTheme.clay` | `#F2A07C` → `#DF835C` | Adult avatar discs and primary button capsules | Text |
+| `KinTheme.clay` | `#F2A07C` → `#DF835C` | Default adult avatar discs and primary button capsules | Text |
 | `KinTheme.clayInk` | `#301A0F` | Text and initials on `clay` | Text on dark surfaces |
-| `KinTheme.childDisc(for:)` | pink, blue or cream gradient | Child avatar discs, chosen by gender | Adults |
+| `KinTheme.genderDisc(for:)` | pink, blue or cream gradient | Family tree avatars and child avatars | Pet badges |
 | `KinTheme.petDisc` | brown gradient | `PetBadge` | People |
 | `KinTheme.discRim` | white highlight gradient | Rim on every avatar and badge disc | — |
 | `KinTheme.destructive` | `systemRed` | Delete/remove labels and destructive buttons only | Warnings, errors in text |
@@ -161,12 +161,18 @@ Buttons that commit or cancel use a `Capsule`, not a rounded rectangle.
 
 | Element | Component | Size |
 | --- | --- | --- |
-| Adult | `PersonAvatar` / `InitialAvatar` (clay disc, serif initials) | 48 default; 38 in list rows; 42 in tree nodes; 64 in the editor |
-| Child (under 18) | `PersonAvatar` → child disc by gender | `KinTheme.childDiscDiameter` (34, scaled) |
+| Adult by default | `PersonAvatar` / `InitialAvatar` (clay disc, serif initials) | 48 default, 64 in the editor |
+| Family tree, all ages | `PersonAvatar` with `colorByGender: true` | 42 in Tree, 38 in List |
+| Child preview on the Main list | `PersonAvatar` with `colorByGender: true` | `KinTheme.childDiscDiameter` (34, scaled) |
 | Pet | `PetBadge` (brown disc, accent glyph) | 34, scaled |
 
-Avatars are decorative (`accessibilityHidden`); the adjacent name carries the
-label. A photo replaces initials only when the person is allowed to have one.
+The family tree uses the same colors as the Main list’s child previews at
+every age, including when age is unknown. Use the recorded gender to choose
+blue for male, pink for female and cream for other or unspecified.
+`PersonAvatar` also uses these colors for anyone known to be under 18.
+
+Avatars are decorative (`accessibilityHidden`). The adjacent name carries the
+label. An eligible photo replaces initials and keeps its original colors.
 
 ### Iconography
 
@@ -207,7 +213,7 @@ without mistaking it for the primary next step.
 | Profile row that opens an editor directly | A single tappable row with a decorative `ProfileRowEditGlyph`; no duplicate edit target | Edit pet from a person’s Pets section |
 | Person name or heading | `KinTitle` with a `KinTitleSize`, or `.kinTitleFont(_:relativeTo:)` on a `Text`; `KinSectionHeading` for every section title, in forms and in scroll views | Profile header, section titles, About Kin |
 | Person in a list | `PersonRow` (navigation) or `FamilyIndexRow` (Main list card) | All people, Main list |
-| Person avatar | `PersonAvatar` (decides child vs adult) or `InitialAvatar` | Rows, cards, editor |
+| Person avatar | `PersonAvatar` (applies age and photo rules) or `InitialAvatar` | Rows, cards, editor |
 | Pet species badge | `PetBadge` | Same brown gradient, rim and shadow on Main list and profile pet rows. Read the adjacent species text, not the decorative icon. |
 | Person in the family tree | `FamilyTreeNode` | One tappable card per person; the center gets the accent border. Line styles come from `FamilyTreeLineStyle`, which the tree and its key (`FamilyTreeKey`) share. A long name and relationship can use the decorative avatar’s space. The List view repeats links in words and wraps the full name. |
 | Padded content card | `KinCard` or `.kinPanel(radius:)` | Summary blocks outside a form |

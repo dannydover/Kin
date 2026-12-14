@@ -23,4 +23,33 @@ import Testing
         #expect(standard.pngData() != nil && largest.pngData() != nil)
     }
 
+    @Test("Family tree initials match child preview colors at any age and retain photo eligibility")
+    func familyTreeAvatars() throws {
+        let today = CivilDate(year: 2026, month: 10, day: 23).pickerDate
+        let adult = Birthday.exact(CivilDate(year: 1980, month: 1, day: 1))
+        let minor = Birthday.exact(CivilDate(year: 2020, month: 1, day: 1))
+        func render(_ gender: Gender, _ birthday: Birthday, colorByGender: Bool = true,
+                    photo: Data? = nil) throws -> Data {
+            var person = Person(firstName: "Synthetic", gender: gender, birthday: birthday)
+            person.photo = photo
+            let avatar = PersonAvatar(person: person, today: today, size: 42, colorByGender: colorByGender)
+            return try #require(ImageRenderer(content: avatar).uiImage?.pngData())
+        }
+        let blue = try render(.male, adult)
+        let pink = try render(.female, adult)
+        let cream = try render(.unknown, adult)
+        #expect(Set([blue, pink, cream]).count == 3)
+        #expect(try render(.male, minor, colorByGender: false) == blue)
+        #expect(try render(.female, .unknown) == pink)
+        #expect(try render(.other, .unknown) == cream)
+        #expect(try render(.male, adult, colorByGender: false) != blue)
+
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).pngData { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+        #expect(try render(.male, adult, photo: photo) != blue)
+        #expect(try render(.male, minor, photo: photo) == blue)
+        #expect(try render(.male, .unknown, photo: photo) == blue)
+    }
 }

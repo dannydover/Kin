@@ -164,7 +164,7 @@ struct PersonDetail: View {
                 NavigationLink(value: id) {
                     (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7)) :
                         AnyLayout(HStackLayout(spacing: 10))) {
-                        PersonAvatar(person: person, today: today, size: child ? 32 : 38, childCircle: child)
+                        PersonAvatar(person: person, today: today, size: child ? 32 : 38, colorByGender: child)
                             .frame(width: 38)
                         VStack(alignment: .leading, spacing: 2) {
                             KinTitle(text: person.displayName, size: KinTitleSize.compact)
