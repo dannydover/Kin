@@ -402,9 +402,7 @@ private struct BirthInformationRows: View {
                                 .datePickerStyle(.wheel)
                                 .labelsHidden()
                                 .accessibilityLabel("Birthday")
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .padding(.horizontal)
-                                .kinNavigationTitle("Birthday")
+                                .kinBirthdayWheel()
                                 .toolbar {
                                     SheetEditActions(cancel: { sheet = nil }, confirmTitle: "Done", confirm: {
                                         exactDate = proposedDate
@@ -697,7 +695,7 @@ private struct ContactBirthInformationView: View {
                         }
                     }
                 }
-                Section("Contacts photo preview") {
+                Section {
                     if let prepared = photoReview.prepared, prepared.birthday == birthday, includePhoto,
                        AgeRules(calendar: .current).allowsPhoto(birthday, on: Date()),
                        let data = prepared.data, let image = UIImage(data: data) {
@@ -709,7 +707,7 @@ private struct ContactBirthInformationView: View {
                              ? "No eligible Contacts photo available." : "No Contacts photo will be imported.")
                             .accessibilityIdentifier("contact-photo-preview-empty")
                     }
-                }
+                } header: { KinSectionHeading(text: "Contacts photo preview") }
             }.listRowBackground(KinTheme.editableFormRow)
             Section {
                 KinFormAction(title: isNew ? "Import and Save without photo" : "Continue without importing photo",
@@ -780,7 +778,7 @@ private struct ImportHelper: View {
     let title: Text
     let text: Text
     var body: some View {
-        (title.fontWeight(.semibold) + Text("\n") + text)
+        Text("\(title.fontWeight(.semibold))\n\(text)")
             .font(.footnote).foregroundStyle(KinTheme.helperText).lineSpacing(3)
             .fixedSize(horizontal: false, vertical: true).textCase(nil)
     }

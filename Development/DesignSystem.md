@@ -215,7 +215,7 @@ without mistaking it for the primary next step.
 | Link in explanatory text | Native `Text` with a link attribute, `accent` tint and underline | Settings in Contacts permission help; See the line key |
 | Errors | `.kinError($message)` (native alert titled “Couldn’t finish”) | Save failures |
 | Empty, locked or unavailable | `ContentUnavailableView` on the Kin backdrop; for a first-run screen follow the Main list empty state | Notebook locked, No matches |
-| Search | `.kinSearch(enabled:query:)` | Main list, pickers |
+| Search | `.kinSearch(query:isPresented:prompt:)` | Person pickers. The Main list uses the native search drawer with a scope-specific prompt |
 
 ### Keep commands distinct from fields
 
@@ -263,6 +263,9 @@ pickers and toggles. Below the fields come secondary `KinFormAction`s and
 then the destructive `KinFormAction`, each with its helper text directly
 underneath. Cancel discards the draft; only actions whose help text says so
 commit immediately.
+
+Use `.kinBirthdayWheel()` on the native birthday wheel in a navigation
+stack. It shares the backdrop, spacing and title for person and pet birthdays.
 
 **Chooser** ([PersonChooser](../Kin/Views/KinshipViews.swift),
 `ExistingPersonPicker`). A searchable list with guidance in the header in

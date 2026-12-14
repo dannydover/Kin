@@ -2,7 +2,7 @@ import Foundation
 
 /// Selection is a value-only operation. A choice must still be reviewed and saved.
 enum ExistingPersonChoices {
-    static func results(_ people: [Person], sourceID: UUID, query: String) -> [Person] {
+    static func results(_ people: [Person], sourceID: UUID?, query: String) -> [Person] {
         PeopleIndex.results(people,query: query,includeUnlisted: true)
             .filter { $0.id != sourceID }
             .sorted { first,second in

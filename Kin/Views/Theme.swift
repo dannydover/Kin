@@ -200,6 +200,13 @@ extension View {
             }
     }
 
+    func kinBirthdayWheel() -> some View {
+        padding(.horizontal, KinSpacing.l)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .kinForm()
+            .kinNavigationTitle("Birthday")
+    }
+
     func kinTitleFont(_ size: CGFloat = KinTitleSize.card, relativeTo style: Font.TextStyle = .headline) -> some View {
         modifier(KinTitleFont(size: size, relativeTo: style))
     }
@@ -276,9 +283,14 @@ extension View {
 }
 
 extension View {
-    @ViewBuilder func kinSearch(enabled: Bool, query: Binding<String>) -> some View {
-        if enabled { searchable(text: query, prompt: "Find a friend or family member") }
-        else { self }
+    @ViewBuilder func kinSearch(query: Binding<String>, isPresented: Binding<Bool>? = nil,
+                                prompt: LocalizedStringKey = "Find an existing person") -> some View {
+        let placement = SearchFieldPlacement.navigationBarDrawer(displayMode: .always)
+        if let isPresented {
+            searchable(text: query, isPresented: isPresented, placement: placement, prompt: prompt)
+        } else {
+            searchable(text: query, placement: placement, prompt: prompt)
+        }
     }
 }
 

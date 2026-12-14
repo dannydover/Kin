@@ -170,7 +170,7 @@ struct KinshipExplanationView: View {
         if let person = person(id) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: person.displayName).font(.subheadline.weight(.semibold))
+                    KinTitle(text: person.displayName, size: KinTitleSize.compact)
                     Text(verbatim: birthdayDescription(person)).font(.subheadline).foregroundStyle(KinTheme.secondary)
                 }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                 ProfileRowEditAction(title: "Edit person",
@@ -217,22 +217,20 @@ struct PersonChooser: View {
     let onChoose: (UUID) -> Void
     @State private var query = ""
 
-    private var choices: [Person] {
-        PeopleIndex.results(store.people, query: query, includeUnlisted: true).filter { $0.id != excluding }
-    }
     var body: some View {
+        let choices = ExistingPersonChoices.results(store.people, sourceID: excluding, query: query)
         List {
             Section {
                 ForEach(choices) { person in
                     Button { onChoose(person.id) } label: {
-                        VStack(alignment: .leading, spacing: 5) {
+                        VStack(alignment: .leading, spacing: KinSpacing.xs) {
                             KinTitle(text: person.displayName + (person.isSelf ? " · You" : ""), size: KinTitleSize.row)
                                 .foregroundStyle(KinTheme.text)
                             if ExistingPersonChoices.needsReference(for: person, in: choices) {
                                 Text("Notebook reference \(person.reference)").font(.caption).foregroundStyle(KinTheme.secondary)
                             }
                         }.fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .frame(maxWidth: .infinity, minHeight: KinSize.minimumTapTarget, alignment: .leading)
                     }.accessibilityIdentifier("choose-person-" + person.id.uuidString)
                 }
             } header: { guidance.textCase(nil).foregroundStyle(KinTheme.helperText) }
@@ -243,7 +241,7 @@ struct PersonChooser: View {
                     .listRowBackground(KinTheme.background)
             }
         }.kinForm().kinNavigationTitle(title)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a person")
+            .kinSearch(query: $query, prompt: "Find a person")
             .notebookAvailability(store)
     }
 }

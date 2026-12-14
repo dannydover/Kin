@@ -24,6 +24,7 @@ struct ContactExportView: View {
                         Section {
                             Text(verbatim: result)
                         } header: { KinSectionHeading(text: "Export result") }
+                        .listRowBackground(KinTheme.editableFormRow)
                     } else if let person {
                         introduction(for: person)
                     } else {
@@ -51,10 +52,11 @@ struct ContactExportView: View {
                 Text("Contacts may sync to the destination account’s service and other devices. Kin doesn’t export notes, allergies, pets, relationships, or estimated ages.")
                     .foregroundStyle(KinTheme.secondary)
             } header: { KinSectionHeading(text: person.displayName) }
+            .listRowBackground(KinTheme.editableFormRow)
             if started && !access {
                 Section {
                     ContactSettingsNotice(limited: false)
-                }
+                }.listRowBackground(KinTheme.editableFormRow)
             }
             Section {
                 KinFormAction(title: "Review contact", isDisabled: requesting) {
@@ -172,6 +174,7 @@ private struct ContactExportPersonReview: View {
                 if values.birthday == nil { Text("Birthday omitted: Kin only exports a known, exact birthday.").foregroundStyle(KinTheme.secondary) }
                 if values.photo == nil { Text("No eligible photo to export.").foregroundStyle(KinTheme.secondary) }
             } header: { KinSectionHeading(text: personLabel) }
+            .listRowBackground(KinTheme.editableFormRow)
 
             Section {
                 if person.contactExportLink == nil {
@@ -191,6 +194,7 @@ private struct ContactExportPersonReview: View {
                         .foregroundStyle(KinTheme.secondary)
                 }
             } header: { KinSectionHeading(text: "Choose where to save") }
+            .listRowBackground(KinTheme.editableFormRow)
 
             Section {
                 Text("Choose the exact contact to update. Kin never matches people by name alone.")
@@ -213,7 +217,7 @@ private struct ContactExportPersonReview: View {
                                         expectedIdentity: match.distinguishingLabel)
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(verbatim: match.name)
+                            KinTitle(text: match.name, size: KinTitleSize.row)
                             Text(verbatim: match.account.title).foregroundStyle(KinTheme.secondary)
                             if !match.hints.isEmpty { Text(verbatim: match.hints).foregroundStyle(KinTheme.secondary) }
                             if ambiguous { Text("Can’t distinguish this from another match.").foregroundStyle(KinTheme.secondary) }
@@ -221,6 +225,7 @@ private struct ContactExportPersonReview: View {
                     }.disabled(ambiguous || selected.isEmpty)
                 }
             } header: { KinSectionHeading(text: "Update an existing contact") }
+            .listRowBackground(KinTheme.editableFormRow)
         }.kinError($error)
     }
 
@@ -228,7 +233,7 @@ private struct ContactExportPersonReview: View {
         Group {
             Section {
                 if case .update(let current) = plan.target {
-                    Text(verbatim: current.destination.name)
+                    KinTitle(text: current.destination.name, size: KinTitleSize.row)
                     if !current.destination.hints.isEmpty { Text(verbatim: current.destination.hints) }
                     Text("Confirm this is the person you mean. Saving replaces only the fields shown below.")
                 }
@@ -236,14 +241,17 @@ private struct ContactExportPersonReview: View {
                 Text("Contacts may sync these fields to this account’s service and other devices.")
                     .foregroundStyle(KinTheme.secondary)
             } header: { KinSectionHeading(text: plan.isNew ? "Review new contact" : "Review contact update") }
+            .listRowBackground(KinTheme.editableFormRow)
             Section {
                 ForEach(ContactExportField.allCases.filter { plan.fields.contains($0) }) { field in
                     fieldPreview(field, plan: plan)
                 }
             } header: { KinSectionHeading(text: "Fields to save") }
+            .listRowBackground(KinTheme.editableFormRow)
             Section {
                 KinFormAction(title: plan.isNew ? "Confirm and create contact" : "Confirm and update contact",
                                     isDisabled: busy) { save(plan) }
+                    .listRowSeparator(.hidden)
                 KinFormAction(title: "Back to fields", primary: false, isDisabled: busy) { self.plan = nil }
             }
         }.kinError($error)

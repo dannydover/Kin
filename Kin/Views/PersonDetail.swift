@@ -150,7 +150,7 @@ struct PersonDetail: View {
     }
     private func allergyHighlight(_ value: String, labelInline: Bool = false) -> some View {
         Group {
-            if labelInline { Text("Allergies: ").bold() + Text(verbatim: value) }
+            if labelInline { Text("\(Text("Allergies:").bold()) \(value)") }
             else { Text(verbatim: value) }
         }
         .font(.subheadline).foregroundStyle(KinTheme.text)
@@ -191,7 +191,7 @@ struct RelationshipProfileAction: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            (Text(Image(systemName: systemImage)) + Text("  " + title))
+            Text("\(Image(systemName: systemImage))  \(title)")
                 .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
         }.accessibilityLabel(title)
             .buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: KinRadius.control))
@@ -356,7 +356,7 @@ private struct OtherParentChooser: View {
                     .listRowBackground(KinTheme.background)
             }
         }.kinForm().kinNavigationTitle("Other parent")
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find an existing person")
+            .kinSearch(query: $query)
             .notebookAvailability(store)
     }
 
@@ -398,12 +398,12 @@ struct ChildParentsReview: View {
 
     var body: some View {
         if case .child(let sourceID, let parentage, let otherID) = relationship {
-            Section("Parents") {
+            Section {
                 LabeledContent(parentReviewRole("Parent", parentage: parentage), value: name(sourceID))
                     .accessibilityIdentifier("review-parent")
                 LabeledContent("Other parent", value: otherID.map(name) ?? "None")
                     .accessibilityIdentifier("review-other-parent")
-            }
+            } header: { KinSectionHeading(text: "Parents") }
         }
     }
 
@@ -454,7 +454,7 @@ struct ExistingPersonPicker: View {
                 }
             }
         }.kinForm().kinNavigationTitle("Choose a person")
-            .searchable(text: $query,isPresented: $searching,placement: .navigationBarDrawer(displayMode: .always),prompt: "Find an existing person")
+            .kinSearch(query: $query, isPresented: $searching)
             .navigationDestination(item: $selectedID) { id in
                 switch relationship {
                 case .parent(let childID,let parentage):
@@ -539,7 +539,7 @@ struct RelationshipEditor: View {
         if let person = store.people.first(where: { $0.id == id }) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(role).font(.caption).foregroundStyle(KinTheme.secondary)
-                Text(person.displayName).fixedSize(horizontal: false, vertical: true)
+                KinTitle(text: person.displayName, size: KinTitleSize.row)
                 if ExistingPersonChoices.needsReference(for: person,in: store.people) {
                     Text("Notebook reference \(person.reference)").font(.caption).foregroundStyle(KinTheme.secondary)
                 }

@@ -5,6 +5,8 @@ import SwiftUI
 struct KinDesignGallery: View {
     @State private var largestText = false
     @State private var sheetPresented = false
+    @State private var birthday = Date()
+    @State private var query = ""
     @State private var showDestructiveAlert = false
     @State private var lastAction: String?
 
@@ -84,7 +86,27 @@ struct KinDesignGallery: View {
             .kinNavigationTitle("Kin design gallery")
             .sheet(isPresented: $sheetPresented) {
                 NavigationStack {
-                    Form { Text("Save and Cancel use Kin’s standard sheet toolbar.") }
+                    Form {
+                        Section {
+                            NavigationLink("Birthday") {
+                                DatePicker("Birthday", selection: $birthday, displayedComponents: .date)
+                                    .datePickerStyle(.wheel).labelsHidden()
+                                    .kinBirthdayWheel()
+                            }
+                            NavigationLink("Other parent") {
+                                List {
+                                    if query.isEmpty || "Synthetic Example".localizedStandardContains(query) {
+                                        KinTitle(text: "Synthetic Example", size: KinTitleSize.row)
+                                            .listRowBackground(KinTheme.editableFormRow)
+                                    }
+                                }
+                                .kinForm().kinNavigationTitle("Other parent")
+                                .kinSearch(query: $query)
+                            }
+                        } footer: {
+                            Text("Save and Cancel use Kin’s standard sheet toolbar.")
+                        }.listRowBackground(KinTheme.editableFormRow)
+                    }
                         .kinForm()
                         .kinNavigationTitle("Sample editor")
                         .toolbarBackground(KinTheme.background, for: .navigationBar)

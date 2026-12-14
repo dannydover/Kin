@@ -31,6 +31,8 @@ import Testing
         let source = person("Source",reference: 1), first = person("Alex Example",reference: 2), second = person("Alex Example",reference: 3)
         let choices = ExistingPersonChoices.results([second,source,first],sourceID: source.id,query: "Alex")
         #expect(choices.map(\.id) == [first.id,second.id])
+        let centers = ExistingPersonChoices.results([second, source, first], sourceID: nil, query: "")
+        #expect(centers.map(\.id) == [first.id, second.id, source.id])
         #expect(ExistingPersonChoices.needsReference(for: first,in: choices))
         #expect(!ExistingPersonChoices.needsReference(for: source,in: choices))
         #expect(ExistingPersonChoices.results([first,second,source],sourceID: source.id,query: "Alex").map(\.id) == choices.map(\.id))
