@@ -317,7 +317,7 @@ private struct ContactExportPersonReview: View {
 
     private func prepareNew() {
         do { plan = makePlan(.create(try contacts.defaultAccount())) }
-        catch { self.error = error.localizedDescription }
+        catch { self.error = UserFacingError.message(error) }
     }
 
     private func prepareExisting(_ id: String, expectedAccount: String, expectedIdentity: String? = nil) {
@@ -330,7 +330,7 @@ private struct ContactExportPersonReview: View {
                 throw ContactExportError.alreadyLinked
             }
             plan = makePlan(.update(current))
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = UserFacingError.message(error) }
     }
 
     private func makePlan(_ target: ContactExportPlan.Target) -> ContactExportPlan {
@@ -347,7 +347,7 @@ private struct ContactExportPersonReview: View {
     private func search() {
         guard canSearch else { return }
         do { matches = try contacts.find(nameQuery); searched = true }
-        catch { self.error = error.localizedDescription }
+        catch { self.error = UserFacingError.message(error) }
     }
 
     private func save(_ plan: ContactExportPlan) {
