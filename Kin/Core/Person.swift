@@ -18,7 +18,7 @@ enum Birthday: Codable, Equatable, Sendable {
         case .unknown: return true
         case .exact(let date): return date.isValid
         case .estimated(let age, let reference):
-            guard (0...120).contains(age), reference.isValid else { return false }
+            guard AgeRules.estimatedAgeRange.contains(age), reference.isValid else { return false }
             return reference.year > age + 1
         }
     }
