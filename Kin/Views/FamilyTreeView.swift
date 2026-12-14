@@ -7,7 +7,7 @@ struct FamilyTreeNode: View {
     let label: String?
     var isCenter = false
     let today: Date
-    static let size = CGSize(width: 112, height: 124)
+    static let size = CGSize(width: 118, height: 124)
 
     private var captions: some View {
         VStack(spacing: KinSpacing.xs) {
@@ -31,7 +31,7 @@ struct FamilyTreeNode: View {
             }
             captions
         }
-        .padding(6).frame(width: Self.size.width, height: Self.size.height)
+        .padding(KinSpacing.xs).frame(width: Self.size.width, height: Self.size.height)
         .kinPanel(radius: KinRadius.node)
         .overlay { if isCenter { RoundedRectangle(cornerRadius: KinRadius.node).strokeBorder(KinTheme.accent, lineWidth: 2) } }
         .contentShape(RoundedRectangle(cornerRadius: KinRadius.node))
