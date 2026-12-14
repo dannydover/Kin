@@ -135,11 +135,17 @@ private struct NotebookRoot: View {
     @Published private(set) var isAvailable = UIApplication.shared.isProtectedDataAvailable
     weak var store: KinStore?
 
-    override init() {
+    override convenience init() {
+        self.init(notificationCenter: .default)
+    }
+
+    init(notificationCenter center: NotificationCenter) {
         super.init()
-        let center = NotificationCenter.default
+        // A direct swipe into the switcher can leave the scene inactive without
+        // backgrounding it. Keep the cover until the scene is interactive again.
+        center.addObserver(self, selector: #selector(coverNotebook), name: UIScene.willDeactivateNotification, object: nil)
         center.addObserver(self, selector: #selector(coverNotebook), name: UIScene.didEnterBackgroundNotification, object: nil)
-        center.addObserver(self, selector: #selector(revealNotebook), name: UIScene.willEnterForegroundNotification, object: nil)
+        center.addObserver(self, selector: #selector(revealNotebook), name: UIScene.didActivateNotification, object: nil)
     }
 
     // UIKit snapshots the entire window, including any presented editor. Keep
@@ -147,6 +153,8 @@ private struct NotebookRoot: View {
     @objc private func coverNotebook(_ notification: Notification) {
         guard let scene = notification.object as? UIWindowScene else { return }
         for window in scene.windows where !window.isHidden && window.windowLevel == .normal {
+            // Keyboard suggestions can echo text above the app's own window.
+            window.endEditing(true)
             NotebookSnapshotCover.show(in: window)
         }
     }
