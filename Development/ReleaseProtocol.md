@@ -4,6 +4,10 @@ Keep the README evergreen. Record each candidate's change list and public What's
 New separately from private App Review notes and private verification evidence.
 Never put signing materials, device identifiers or personal notebook data in a PR.
 
+Use the [local App Store Connect API commands](AppStoreConnect.md) for both
+apps. Keep credentials on the release Mac. Run the read-only checks first.
+Each write requires the applicable owner approval and its own explicit flag.
+
 1. Develop on a feature branch and open a draft PR early once publication is
    authorized. Run automated checks on the PR's candidate commit.
 2. For changes that affect the app, build Kin Dev from that candidate commit
@@ -32,22 +36,24 @@ Never put signing materials, device identifiers or personal notebook data in a P
    build manifest binding source SHA/tree, toolchain, settings, artifact hashes,
    tests and any limitations. Do not substitute branch or squash SHAs in the record.
 5. Validate with Apple, then upload only after the relevant authorization. Wait
-   for processing and verify the selected build and metadata in App Store Connect.
+   for processing with `status production`. Use `prepare` for the exact build
+   and approved public notes, then verify the result with `store`.
    Validation, upload, submission and release are distinct operations.
 6. Verify that storefront metadata, screenshots, and captions match the final
    candidate. Refresh stale screenshots from the candidate using only fictional
    data. Check Apple’s current [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)
-   for applicable display sizes, then review image order and the App Store
-   Connect previews before submission.
+   for applicable display sizes. Review image order and captions in the
+   Apple previews saved by `store --previews` before submission.
    Keep raw captures out of the source repo. Follow [device QA](DeviceQA.md)
    for accessibility and native-flow checks. Obtain the owner's final go/no-go
-   identifying the build and public notes. Submit only within that approval.
+   identifying the build and public notes. Run the `submit` dry run and use
+   `--approve-submit` only within that approval.
    **Always release automatically after approval:** set the version to
    **Automatically release this version** before submitting. This is the
    owner's standing choice, so don't ask about manual or scheduled release
    each time. Use another option only if the owner asks for it for a specific
-   version. Verify actual store availability separately from submission,
-   approval or processing status.
+   version. Use `store --require-distribution` to verify availability in the
+   intended storefront independently of submission, approval and processing.
 7. Only after App Store approval and actual public distribution are verified, prepare
    and publish the GitHub release from verified shipped provenance using
    [the repository release instructions](../scripts/RELEASING.md). Never infer a

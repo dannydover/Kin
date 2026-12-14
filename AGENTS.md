@@ -40,7 +40,9 @@ second copy or relying on a previous chat.
 - Local checks, merges, installs, TestFlight, production upload, App Review,
   and publication are separate steps. Do not infer approval from a checklist,
   repository access, prior release, or instructions for another assistant.
-  Follow the [release protocol](Development/ReleaseProtocol.md).
+  Follow the [release protocol](Development/ReleaseProtocol.md). Use the
+  [local App Store Connect API workflow](Development/AppStoreConnect.md)
+  for Kin and Kin Dev. Keep the key and release evidence outside Git and CI.
 - For PRs that affect the app, iPhone QA runs before merge on a Kin Dev
   internal TestFlight build from the PR's candidate commit. The owner's QA
   result informs the merge decision. Docs-only PRs don't need a TestFlight build. See
