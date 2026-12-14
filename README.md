@@ -131,8 +131,10 @@ incident links, photo, and personal pets, never another person. Shared pets stay
 on their remaining profiles. Duplicate/self links and parentage
 cycles are rejected. Kin works out relatives such as siblings and cousins from
 recorded parent links. A current partner’s parents and siblings, and a sibling’s
-current partner, also appear as in-laws. These labels update with the links and
-never add parentage or change anyone’s records.
+current partner, also appear as in-laws. Children of your current partner’s
+siblings use the same niece and nephew labels as your own siblings’ children.
+These labels update with the links and never add parentage or change anyone’s
+records.
 
 Future features and proposals are tracked in [GitHub issues](https://github.com/dannydover/Kin/issues).
 An issue is a proposal or work item, not a release commitment.

@@ -43,17 +43,6 @@ enum KinshipKind: Hashable, Sendable {
         default: false
         }
     }
-    /// Recorded links between the two people: closest relationships sort first.
-    var distance: Int {
-        switch self {
-        case .ancestor(let n), .descendant(let n): n
-        case .stepParent, .stepChild: 1
-        case .sibling, .stepSibling, .parentInLaw: 2
-        case .siblingInLaw: 3
-        case .parentsSibling(let n), .siblingsChild(let n): n + 2
-        case .cousin(let degree, let removed): 2 * (degree + 1) + removed
-        }
-    }
     fileprivate var isCloseKin: Bool {
         switch self {
         case .ancestor, .descendant, .sibling: true
@@ -116,6 +105,8 @@ struct KinshipFinding: Equatable, Sendable, Identifiable {
     let conflicts: [KinshipConflict]
     var id: String { "\(subjectID)-\(relativeID)-\(kind)" }
     var needsReview: Bool { !conflicts.isEmpty }
+    /// A niece or nephew can be three links away directly or four via a partner.
+    var distance: Int { paths.lazy.map(\.count).min() ?? Int.max }
 }
 
 struct KinshipResult: Equatable, Sendable {
@@ -220,6 +211,21 @@ struct KinshipGraph: Sendable {
                     let path: [KinshipStep] = [.parent(first), .parent(second), .partner(link)]
                     paths[.siblingInLaw, default: []].append(person == relative ? path : path.reversed())
                 }
+                // Read from the child through their parent and that parent's sibling
+                // to the sibling's partner. Reverse the steps for the aunt or uncle.
+                for childLink in linksByChild[other] ?? [] where childLink.parentage != .step {
+                    let parent = childLink.parentID
+                    guard parent != partner, parent != person else { continue }
+                    for (first, second) in siblingPaths(parent, partner).shared {
+                        guard first.parentID != person, first.parentID != other else { continue }
+                        let path: [KinshipStep] = [.parent(childLink), .parent(first), .parent(second), .partner(link)]
+                        if person == relative {
+                            paths[.siblingsChild(generations: 1), default: []].append(path)
+                        } else {
+                            paths[.parentsSibling(generations: 1), default: []].append(path.reversed())
+                        }
+                    }
+                }
             }
         }
     }
@@ -294,7 +300,7 @@ struct KinshipGraph: Sendable {
             }.max()
             return KinshipFinding(subjectID: subjectID, relativeID: relativeID, kind: kind,
                                   lineage: lineage, paths: ordered, conflicts: conflicts)
-        }.sorted { ($0.kind.distance, $0.id) < ($1.kind.distance, $1.id) }
+        }.sorted { ($0.distance, $0.id) < ($1.distance, $1.id) }
         result.conflicts = result.findings.flatMap(\.conflicts).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         if result.partnerLink != nil, result.findings.contains(where: \.kind.isCloseKin) {
             result.conflicts.append(.partnersAreCloseKin(firstID: subjectID, secondID: relativeID))
@@ -310,7 +316,7 @@ struct KinshipGraph: Sendable {
             return findings.isEmpty ? nil : KinshipRelative(personID: person.id, findings: findings)
         }.sorted {
             let a = people[$0.personID]!, b = people[$1.personID]!
-            return ($0.findings[0].kind.distance, a.reference, a.id.uuidString) < ($1.findings[0].kind.distance, b.reference, b.id.uuidString)
+            return ($0.findings[0].distance, a.reference, a.id.uuidString) < ($1.findings[0].distance, b.reference, b.id.uuidString)
         }
     }
 }
