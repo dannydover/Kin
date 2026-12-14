@@ -110,6 +110,8 @@ final class RelationshipChooserTests: XCTestCase {
             XCTAssertFalse(app.buttons[source].exists)
             search.tap()
             search.typeText("Blair")
+            XCTAssertTrue(app.buttons["No other parent"].isHittable)
+            XCTAssertTrue(app.buttons[other].isHittable)
             XCTAssertFalse(app.buttons[child].exists)
             let identity = String(app.buttons[other].identifier.dropFirst("other-parent-".count))
             XCTAssertNotNil(UUID(uuidString: identity))

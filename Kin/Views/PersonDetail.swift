@@ -337,6 +337,7 @@ private struct OtherParentChooser: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        let hasQuery = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let choices = ExistingPersonChoices.otherParents(store.people, sourceID: sourceID, query: query,
                                                          partners: store.partnerLinks)
         List {
@@ -347,11 +348,14 @@ private struct OtherParentChooser: View {
                         .accessibilityIdentifier("other-parent-" + person.id.uuidString)
                 }
             } header: {
-                Text("Choose anyone in your notebook. Saving the child won’t add a partner relationship.")
-                    .textCase(nil).foregroundStyle(KinTheme.helperText)
+                // Make room for matches above the keyboard at larger text sizes.
+                if !hasQuery {
+                    Text("Choosing a parent won’t add a partner relationship.")
+                        .textCase(nil).foregroundStyle(KinTheme.helperText)
+                }
             }.listRowBackground(KinTheme.editableFormRow)
             if choices.isEmpty {
-                ContentUnavailableView(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "No other people yet" : "No matches",
+                ContentUnavailableView(hasQuery ? "No matches" : "No other people yet",
                                        systemImage: "person.crop.circle.badge.questionmark")
                     .listRowBackground(KinTheme.background)
             }
