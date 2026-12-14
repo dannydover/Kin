@@ -17,10 +17,7 @@ extension KinStore {
             if link.parentID == personID { ids.insert(link.childID) }
             if link.childID == personID { ids.insert(link.parentID) }
         }
-        for link in partnerLinks where link.status == .current &&
-            (link.firstID == personID || link.secondID == personID) {
-            ids.insert(link.other(than: personID))
-        }
+        ids.formUnion(ExistingPersonChoices.currentPartners(of: personID, in: partnerLinks))
         return people.filter { ids.contains($0.id) }
     }
 
@@ -28,29 +25,22 @@ extension KinStore {
     /// stored explicitly; new parent/current-partner links can extend family
     /// pets individually without recomputing the group.
     func petFamilies(for personID: UUID) -> [PetFamilyCandidate] {
-        func parents(_ child: UUID) -> Set<UUID> {
-            Set(parentLinks.filter { $0.childID == child }.map(\.parentID))
-        }
-        func partners(_ person: UUID) -> Set<UUID> {
-            Set(partnerLinks.filter { ($0.firstID == person || $0.secondID == person) && $0.status == .current }
-                .map { $0.other(than: person) })
-        }
+        let parentsByChild = Dictionary(grouping: parentLinks, by: \.childID)
+            .mapValues { Set($0.map(\.parentID)) }
         func children(in guardians: Set<UUID>) -> Set<UUID> {
-            Set(parentLinks.filter { guardians.contains($0.parentID) }.map(\.childID))
-                .filter { parents($0).isSubset(of: guardians) }
+            Set(parentsByChild.compactMap { child, parents in
+                parents.isSubset(of: guardians) ? child : nil
+            })
         }
         let orderedPeople = people.sorted { $0.reference < $1.reference }
-        let directParents = parents(personID)
         func originFamilies() -> [PetFamilyCandidate] {
-            guard !directParents.isEmpty else { return [] }
-            if directParents.count == 1 {
-                return [PetFamilyCandidate(id: "parents-\(personID)", title: "Family", members: directParents.union(children(in: directParents)).union([personID]))]
+            guard let directParents = parentsByChild[personID] else { return [] }
+            let paired = directParents.count == 2 && directParents.allSatisfy { parent in
+                ExistingPersonChoices.currentPartners(of: parent, in: partnerLinks) == directParents.subtracting([parent])
             }
-            if directParents.count == 2, let first = directParents.first,
-               partners(first) == directParents.subtracting([first]),
-               let second = directParents.subtracting([first]).first,
-               partners(second) == [first] {
-                return [PetFamilyCandidate(id: "parents-\(personID)", title: "Family", members: directParents.union(children(in: directParents)).union([personID]))]
+            if directParents.count == 1 || paired {
+                let members = directParents.union(children(in: directParents))
+                return [PetFamilyCandidate(id: "parents-\(personID)", title: "Family", members: members)]
             }
             return orderedPeople.filter { directParents.contains($0.id) }.map { parent in
                 let siblings = Set(parentLinks.filter { $0.parentID == parent.id }.map(\.childID))
@@ -59,7 +49,7 @@ extension KinStore {
             }
         }
         func ownFamilies() -> [PetFamilyCandidate] {
-            let directPartners = partners(personID)
+            let directPartners = ExistingPersonChoices.currentPartners(of: personID, in: partnerLinks)
             if !directPartners.isEmpty {
                 return orderedPeople.filter { directPartners.contains($0.id) }.map { partner in
                     let guardians: Set<UUID> = [personID, partner.id]
@@ -70,10 +60,9 @@ extension KinStore {
 
             // A listed parent without a current partner can have several branches.
             // Suggest the children of one branch at a time, never the ex-partner.
-            let directChildren = Set(parentLinks.filter { $0.parentID == personID }.map(\.childID))
             var byOtherParent: [UUID: Set<UUID>] = [:]
-            for child in directChildren {
-                let others = parents(child).subtracting([personID])
+            for (child, parents) in parentsByChild where parents.contains(personID) {
+                let others = parents.subtracting([personID])
                 for branch in others.isEmpty ? [personID] : others {
                     byOtherParent[branch, default: [personID]].insert(child)
                 }
