@@ -6,6 +6,10 @@ merges do not create releases. After App Store approval and actual distribution 
 prepares a draft with generated notes; a maintainer reviews and publishes it.
 TestFlight, processing and submission are not evidence of public distribution.
 
+On the release Mac, run the [App Store Connect and public storefront check](../Development/AppStoreConnect.md#verify-distribution)
+for the exact production version and build before starting the GitHub workflow.
+Keep the Apple API key local. The GitHub draft workflow needs no Apple credentials.
+
 ## Record and verify the shipped source
 
 1. Record the full commit SHA, `MARKETING_VERSION`, and `CURRENT_PROJECT_VERSION`

@@ -30,8 +30,15 @@ the production archive in step 6.
 1. Freeze and review the candidate. Check out the PR's exact candidate commit,
    confirm `git status --porcelain` is empty and record `git rev-parse
    HEAD`, the source tree, Xcode version and build, installed SDK/runtime,
-   scheme, version and build. Confirm the proposed build number in App Store Connect. Do not override the
-   checked-in version locally.
+   scheme, version and build. Follow the [App Store Connect API guide](AppStoreConnect.md).
+   Check the proposed build before running the suites. Use `dev` or `production`
+   for `TARGET` and the checked-in build for `BUILD`.
+
+   ```sh
+   python3 scripts/app-store-connect.py builds "$TARGET" --check "$BUILD"
+   ```
+
+   Do not override the checked-in version or build locally.
 
    <a id="check-the-production-version"></a>**Check the production version.**
    Before running the production `Kin` suites on `main`, confirm the production
@@ -43,8 +50,8 @@ the production archive in step 6.
 
    The bundle identifier must be `com.intriguingideas.Kin`, the version must be
    the release being prepared, and the build must be higher than every
-   production build in App Store Connect's TestFlight tab. If either still shows
-   the previous release, stop: set them in a PR and merge it before testing and
+   production build or upload returned by the API. If either still shows
+   the previous release, update them in a PR and merge it before testing and
    archiving. Kin Dev's version/build (the `Kin Dev` scheme, `Dev`
    configuration) is separate and does not count.
 2. On an isolated, fresh simulator with synthetic fixtures, run the full iOS
@@ -117,7 +124,7 @@ the production archive in step 6.
    production candidate, also run the `Kin` scheme's simulator tests locally;
    skip them for a Kin Dev QA build. Record the outcome and toolchain. Keep all test results and build products private.
 4. Archive **Kin Dev** from that candidate commit for TestFlight using the ordinary Xcode Archive
-   action and Organizer, with its separate Dev bundle identifier and authorized
+   action with its separate Dev bundle identifier and authorized
    Dev distribution profile. Verify signed identity and entitlements preserve
    its separate sandbox; never install a Dev artifact over production Kin. Keep
    the archive and dSYMs privately, together with a short record binding exact
@@ -133,10 +140,17 @@ the production archive in step 6.
    only the exact Dev app group; it rejects shared and unexpected entitlements.
    `scripts/check-dev-app.py --require-signed` is a separate development-install
    check and intentionally requires a development profile with debugging enabled.
-5. After upload, check the exact version and build in App Store Connect under
-   **TestFlight**. Verify that processing has completed, check for **Missing
-   Compliance**, and confirm that the build is available to the intended
-   internal testers. If **Missing Compliance** appears, tell the owner which
+
+   Validate with Apple. Run the [upload dry run](AppStoreConnect.md#validate-and-upload)
+   for `dev` and use `--approve-upload` only with the owner's approval.
+5. After upload, check the exact version, build, processing, compliance and
+   internal group availability via the API.
+
+   ```sh
+   python3 scripts/app-store-connect.py status dev "$VERSION" "$BUILD" --wait 1800
+   ```
+
+   If **Missing Compliance** appears, tell the owner which
    build needs an export compliance declaration. Leave the declaration to the
    owner and recheck the status after they complete it. If App Store Connect
    cannot be checked, report availability as unverified.
@@ -180,7 +194,9 @@ the production archive in step 6.
      if it fails:
      `python3 scripts/check-production-export-plist.py "/path/to/Kin.xcarchive" --expected false`.
 
-   Verify actual App Store approval **and distribution**
-   of the intended build. TestFlight, processing and submission are not store
+   Use the [API upload and status commands](AppStoreConnect.md#validate-and-upload)
+   for `production`, then follow the [production review steps](AppStoreConnect.md#prepare-production-and-submit-for-review).
+   Verify actual App Store approval **and distribution** of the intended build
+   with the [storefront check](AppStoreConnect.md#verify-distribution). TestFlight, processing and submission are not store
    distribution. Only then prepare/publish the GitHub release using
    [RELEASING.md](../scripts/RELEASING.md).

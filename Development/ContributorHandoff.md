@@ -62,8 +62,9 @@ device QA; review the diff and let required checks pass.
 1. Finish the PR's automated and simulator checks and record the exact
    candidate commit on the PR.
 2. Build Kin Dev from that candidate commit and send it to internal TestFlight.
-   Archiving, signing and upload each need the owner's approval; see
-   [local release validation](LocalRelease.md).
+   Archiving, signing and upload each need the owner's approval. Follow
+   [local release validation](LocalRelease.md) and the
+   [App Store Connect API workflow](AppStoreConnect.md).
 3. The owner installs that Kin Dev build from TestFlight on an iPhone and runs
    the [device QA](DeviceQA.md) plan for the candidate.
 4. The owner's QA result decides whether the PR is ready to merge. Record the
