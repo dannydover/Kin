@@ -490,6 +490,7 @@ Run 42050345797 also ended with UI-3 cancelled and no retained result or simulat
 | `RelationshipActionTests.testRemoveRelationshipIsASeparateActionAndKeepsConfirmation` | app UI | Standalone removal keeps a native confirmation and Cancel. |
 | `RelationshipActionTests.testStandaloneDestructiveActionsAtLargestText` | app UI | Destructive person and pet actions remain reachable at largest text. |
 | `FamilyTreeUITests.testTreeOpensOnYouShowsRecordedLinksAndOpensExistingEntries` | app UI | Tree opens on the “you” entry, labels recorded and derived links, opens existing entries, keeps context on return, opens the line key from Tree options, and offers the list alternative. |
+| `FamilyTreeUITests.testCurrentPartnersRelativesAppearInTreeAndList` | app UI | Changing the center to a current partner shows their parents and sibling as in-laws on the canvas and a parent-in-law in List. |
 | `FamilyTreeUITests.testDerivedKinshipIsExplainedAndFollowsLinkEdits` | app UI | Profile kinship label, explanation path, and recomputation after removing a supporting link. |
 | `FamilyTreeUITests.testLargestTextDefaultsToListAndKeepsActionsReachable` | app UI | List default, and a reachable This is me action in Edit person with confirmation at largest text. |
 | `FamilyTreeUITests.testQuickEntryBuildsPartnerAndChildrenFromAnEmptyNotebook` | app UI | Quick entry creates a person, an unnamed partner and two children with biological parentage by default, without assuming partner status or list membership. |

@@ -71,6 +71,25 @@ final class FamilyTreeUITests: XCTestCase {
         capture("Family tree list", app)
     }
 
+    @MainActor func testCurrentPartnersRelativesAppearInTreeAndList() {
+        let app = launch(); defer { app.terminate() }
+        openTree(app)
+        app.buttons["family-tree-options"].tap(); app.buttons["Change center"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap(); search.typeText("Synthetic Partner")
+        element(app, "choose-person-", labelled: "Synthetic Partner").tap()
+        XCTAssertTrue(element(app, "family-tree-node-", labelled: "Synthetic Partner. Center").waitForExistence(timeout: 5))
+        for label in ["Synthetic Mother. Mother-in-law", "Synthetic Father. Father-in-law", "Synthetic Brother. Brother-in-law"] {
+            XCTAssertTrue(element(app, "family-tree-node-", labelled: label).exists, label)
+        }
+        app.segmentedControls["family-tree-mode"].buttons["List"].tap()
+        let mother = element(app, "family-tree-row-", labelled: "Synthetic Mother")
+        for _ in 0..<5 where !mother.isHittable { app.swipeUp() }
+        XCTAssertTrue(mother.label.contains("Mother-in-law"), mother.label)
+        capture("Family tree list centered on partner", app)
+    }
+
     @MainActor func testDerivedKinshipIsExplainedAndFollowsLinkEdits() {
         let app = launch(); defer { app.terminate() }
         app.buttons["people-menu"].tap(); app.buttons["All people"].tap()

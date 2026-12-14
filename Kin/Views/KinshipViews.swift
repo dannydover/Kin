@@ -52,8 +52,8 @@ struct DerivedKinshipSection: View {
             }
         } header: { KinSectionHeading(text: "Derived relatives") } footer: {
             Text(relatives.isEmpty
-                 ? "Kin works out relatives such as siblings, grandparents and cousins from recorded parent links. None are established yet."
-                 : "Worked out from recorded parent links and updated whenever those links change. Open one to see how.")
+                 ? "Kin uses parent and current partner links to find relatives such as siblings, cousins and in-laws. None are established yet."
+                 : "These relatives update when parent or current partner links change. Open one to see how.")
                 .foregroundStyle(KinTheme.helperText)
         }
     }
@@ -123,10 +123,7 @@ struct KinshipExplanationView: View {
                             // each with its own edit action.
                             ForEach(conflict.peopleToCheck, id: \.self) { id in birthdayFact(id) }
                             ForEach(conflict.parentLinks(in: store.parentLinks)) { link in parentStep(link) }
-                            if let link = conflict.partnerLink(in: store.partnerLinks) {
-                                step(Text("\(name(link.firstID)) and \(name(link.secondID)) are recorded as partners. Status: \(link.status.rawValue)."),
-                                     between: link.firstID, and: link.secondID) { partnerEdit = link }
-                            }
+                            if let link = conflict.partnerLink(in: store.partnerLinks) { partnerStep(link) }
                         }
                     } header: { KinSectionHeading(text: "Needs review") } footer: {
                         Text("These records disagree. Kin hasn’t changed anything you entered. Edit the links listed here, or the birthdays on each profile.")
@@ -135,8 +132,7 @@ struct KinshipExplanationView: View {
                 }
                 if let link = result.partnerLink {
                     Section {
-                        step(Text("\(subject.displayName) and \(relative.displayName) are recorded as partners. Status: \(link.status.rawValue)."),
-                             between: link.firstID, and: link.secondID) { partnerEdit = link }
+                        partnerStep(link)
                     } header: { KinSectionHeading(text: "Recorded by you") }
                 }
                 ForEach(result.findings) { finding in
@@ -148,7 +144,12 @@ struct KinshipExplanationView: View {
                         }
                         ForEach(Array(finding.paths.enumerated()), id: \.offset) { index, path in
                             if finding.paths.count > 1 { SectionLabel(text: "Path \(index + 1)") }
-                            ForEach(path) { link in parentStep(link) }
+                            ForEach(path) { step in
+                                switch step {
+                                case .parent(let link): parentStep(link)
+                                case .partner(let link): partnerStep(link)
+                                }
+                            }
                         }
                     } header: {
                         KinSectionHeading(text: finding.kind.isRecordedLink ? "Recorded by you" : "Derived from recorded links")
@@ -156,7 +157,7 @@ struct KinshipExplanationView: View {
                 }
                 if !result.hasRecordedConnection {
                     Section {
-                        Text("No connection is recorded between \(subject.displayName) and \(relative.displayName). That doesn’t mean they’re unrelated: add parent links on their profiles and Kin will work out the rest.")
+                        Text("No connection is recorded between \(subject.displayName) and \(relative.displayName). They may still be related. Add parent or partner links on their profiles to help Kin work it out.")
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -191,6 +192,10 @@ struct KinshipExplanationView: View {
             step(Text(verbatim: KinshipWording.step(link, parent: parent, child: child)),
                  between: link.parentID, and: link.childID) { parentEdit = link }
         }
+    }
+    private func partnerStep(_ link: PartnerLink) -> some View {
+        step(Text("\(name(link.firstID)) and \(name(link.secondID)) are recorded as partners. Status: \(link.status.rawValue)."),
+             between: link.firstID, and: link.secondID) { partnerEdit = link }
     }
     private func step(_ text: Text, between first: UUID, and second: UUID, edit: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {

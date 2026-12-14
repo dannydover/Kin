@@ -27,6 +27,7 @@ enum KinshipKind: Hashable, Sendable {
     case siblingsChild(generations: Int)
     case cousin(degree: Int, removed: Int)
     case stepParent, stepChild, stepSibling
+    case parentInLaw, siblingInLaw
 
     /// A single recorded parent link, shown as recorded rather than derived.
     var isRecordedLink: Bool {
@@ -37,17 +38,18 @@ enum KinshipKind: Hashable, Sendable {
     }
     var isSymmetric: Bool {
         switch self {
-        case .sibling, .stepSibling: true
+        case .sibling, .stepSibling, .siblingInLaw: true
         case .cousin(_, let removed): removed == 0
         default: false
         }
     }
-    /// Parent links between the two people: closest relationships sort first.
+    /// Recorded links between the two people: closest relationships sort first.
     var distance: Int {
         switch self {
         case .ancestor(let n), .descendant(let n): n
         case .stepParent, .stepChild: 1
-        case .sibling, .stepSibling: 2
+        case .sibling, .stepSibling, .parentInLaw: 2
+        case .siblingInLaw: 3
         case .parentsSibling(let n), .siblingsChild(let n): n + 2
         case .cousin(let degree, let removed): 2 * (degree + 1) + removed
         }
@@ -91,14 +93,26 @@ enum KinshipConflict: Hashable, Sendable {
     }
 }
 
-/// One derived relationship with every recorded path that supports it. Each
-/// path lists parent links in order from the subject to the relative.
+/// Each step names the actual record to inspect or edit in the explanation.
+enum KinshipStep: Equatable, Sendable, Identifiable {
+    case parent(ParentLink)
+    case partner(PartnerLink)
+
+    var id: UUID {
+        switch self {
+        case .parent(let link): link.id
+        case .partner(let link): link.id
+        }
+    }
+}
+
+/// One derived relationship with every supporting path, in order from the subject to the relative.
 struct KinshipFinding: Equatable, Sendable, Identifiable {
     let subjectID: UUID
     let relativeID: UUID
     let kind: KinshipKind
     let lineage: KinshipLineage?
-    let paths: [[ParentLink]]
+    let paths: [[KinshipStep]]
     let conflicts: [KinshipConflict]
     var id: String { "\(subjectID)-\(relativeID)-\(kind)" }
     var needsReview: Bool { !conflicts.isEmpty }
@@ -119,15 +133,14 @@ struct KinshipRelative: Equatable, Sendable, Identifiable {
     var id: UUID { personID }
 }
 
-/// Derives kinship from recorded parent links only. Categories, names, ages and
-/// partner links never create parentage; nothing here is stored, so a result
-/// can't outlive the links that support it.
+/// Only recorded parent links establish ancestry. Current partner links can
+/// support in-law labels without changing ancestry or the stored records.
 struct KinshipGraph: Sendable {
     /// Paths longer than this many generations are not followed.
     static let generationLimit = 12
     private let people: [UUID: Person]
     private let parentLinks: [ParentLink]
-    private let partnerLinks: [PartnerLink]
+    private let partnersByPerson: [UUID: [PartnerLink]]
     private let linksByChild: [UUID: [ParentLink]]
     /// For each person, every non-step path up to each recorded ancestor.
     private let ancestry: [UUID: [UUID: [[ParentLink]]]]
@@ -139,7 +152,12 @@ struct KinshipGraph: Sendable {
         let known = parentLinks.filter { byID[$0.parentID] != nil && byID[$0.childID] != nil && $0.parentID != $0.childID }
         let byChild = Dictionary(grouping: known, by: \.childID)
         self.people = byID; self.parentLinks = known; self.linksByChild = byChild
-        self.partnerLinks = partnerLinks.filter { byID[$0.firstID] != nil && byID[$0.secondID] != nil }
+        var partners: [UUID: [PartnerLink]] = [:]
+        for link in partnerLinks where byID[link.firstID] != nil && byID[link.secondID] != nil && link.firstID != link.secondID {
+            partners[link.firstID, default: []].append(link)
+            partners[link.secondID, default: []].append(link)
+        }
+        partnersByPerson = partners
 
         var conflicts: [UUID: [KinshipConflict]] = [:], crowded: Set<UUID> = []
         for (child, links) in byChild {
@@ -176,6 +194,36 @@ struct KinshipGraph: Sendable {
         ancestry = memo
     }
 
+    /// Only a non-step shared parent supports an ordinary sibling or sibling-in-law.
+    private func siblingPaths(_ first: UUID, _ second: UUID) -> (shared: [(ParentLink, ParentLink)], step: [(ParentLink, ParentLink)]) {
+        let theirs = linksByChild[second] ?? []
+        var shared: [(ParentLink, ParentLink)] = [], step: [(ParentLink, ParentLink)] = []
+        for own in linksByChild[first] ?? [] {
+            guard let other = theirs.first(where: { $0.parentID == own.parentID }) else { continue }
+            let steps = [own, other].filter { $0.parentage == .step }.count
+            if steps == 0 { shared.append((own, other)) } else if steps == 1 { step.append((own, other)) }
+        }
+        return (shared, step)
+    }
+
+    /// Allow exactly one current partnership, at one end of the path.
+    private func addInLaws(from subject: UUID, to relative: UUID, into paths: inout [KinshipKind: [[KinshipStep]]]) {
+        for (person, other) in [(relative, subject), (subject, relative)] {
+            for link in partnersByPerson[person] ?? [] where link.status == .current {
+                let partner = link.other(than: person)
+                guard partner != other else { continue }
+                if person == relative,
+                   let parent = linksByChild[partner]?.first(where: { $0.parentID == subject && $0.parentage != .step }) {
+                    paths[.parentInLaw, default: []].append([.parent(parent), .partner(link)])
+                }
+                for (first, second) in siblingPaths(other, partner).shared where first.parentID != person {
+                    let path: [KinshipStep] = [.parent(first), .parent(second), .partner(link)]
+                    paths[.siblingInLaw, default: []].append(person == relative ? path : path.reversed())
+                }
+            }
+        }
+    }
+
     /// Describes what `subjectID` is to `relativeID`, with every supported relationship.
     func result(between subjectID: UUID, and relativeID: UUID) -> KinshipResult {
         guard subjectID != relativeID, people[subjectID] != nil, people[relativeID] != nil else { return KinshipResult() }
@@ -190,12 +238,7 @@ struct KinshipGraph: Sendable {
         }
 
         let mine = linksByChild[subjectID] ?? [], theirs = linksByChild[relativeID] ?? []
-        var shared: [(ParentLink, ParentLink)] = [], stepShared: [(ParentLink, ParentLink)] = []
-        for own in mine {
-            guard let other = theirs.first(where: { $0.parentID == own.parentID }) else { continue }
-            let steps = [own, other].filter { $0.parentage == .step }.count
-            if steps == 0 { shared.append((own, other)) } else if steps == 1 { stepShared.append((own, other)) }
-        }
+        let (shared, stepShared) = siblingPaths(subjectID, relativeID)
         if !shared.isEmpty {
             func biological(_ links: [ParentLink]) -> Int { links.filter { $0.parentage == .biological }.count }
             let both = shared.filter { $0.0.parentage == .biological && $0.1.parentage == .biological }.count
@@ -230,18 +273,27 @@ struct KinshipGraph: Sendable {
             }
         }
 
+        var allPaths = grouped.mapValues { paths in paths.map { $0.map(KinshipStep.parent) } }
+        addInLaws(from: subjectID, to: relativeID, into: &allPaths)
         var result = KinshipResult()
-        result.partnerLink = partnerLinks.first { Set([$0.firstID, $0.secondID]) == [subjectID, relativeID] }
-        result.findings = grouped.map { kind, paths in
+        result.partnerLink = partnersByPerson[subjectID]?.first { $0.other(than: subjectID) == relativeID }
+        result.findings = allPaths.map { kind, paths in
             let ordered = paths.sorted { $0.map(\.id.uuidString).joined() < $1.map(\.id.uuidString).joined() }
             var conflicts = extra[kind] ?? []
             for conflict in ordered.joined().flatMap({ linkConflicts[$0.id] ?? [] }) where !conflicts.contains(conflict) {
                 conflicts.append(conflict)
             }
-            let lineage = ordered.compactMap { path in path.compactMap { KinshipLineage($0.parentage) }.min() }.max()
-            let stepKind = kind == .stepParent || kind == .stepChild || kind == .stepSibling
+            // A single step-parent or partner link rules out lineage for that path.
+            let lineage = ordered.compactMap { path -> KinshipLineage? in
+                var weakest = KinshipLineage.biological
+                for step in path {
+                    guard case .parent(let link) = step, let type = KinshipLineage(link.parentage) else { return nil }
+                    weakest = min(weakest, type)
+                }
+                return weakest
+            }.max()
             return KinshipFinding(subjectID: subjectID, relativeID: relativeID, kind: kind,
-                                  lineage: stepKind ? nil : lineage, paths: ordered, conflicts: conflicts)
+                                  lineage: lineage, paths: ordered, conflicts: conflicts)
         }.sorted { ($0.kind.distance, $0.id) < ($1.kind.distance, $1.id) }
         result.conflicts = result.findings.flatMap(\.conflicts).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         if result.partnerLink != nil, result.findings.contains(where: \.kind.isCloseKin) {
@@ -306,6 +358,8 @@ enum KinshipWording {
         case .stepParent: return word(gender, "stepfather", "stepmother", "step-parent")
         case .stepChild: return word(gender, "stepson", "stepdaughter", "stepchild")
         case .stepSibling: return word(gender, "stepbrother", "stepsister", "stepsibling")
+        case .parentInLaw: return word(gender, "father-in-law", "mother-in-law", "parent-in-law")
+        case .siblingInLaw: return word(gender, "brother-in-law", "sister-in-law", "sibling-in-law")
         }
     }
     static func title(_ kind: KinshipKind, gender: Gender) -> String {
@@ -318,6 +372,7 @@ enum KinshipWording {
         switch kind {
         case .sibling(let share): return (share == .half ? "half-" : "") + word(shared, "brothers", "sisters", "siblings")
         case .stepSibling: return word(shared, "stepbrothers", "stepsisters", "stepsiblings")
+        case .siblingInLaw: return word(shared, "brothers-in-law", "sisters-in-law", "siblings-in-law")
         case .cousin(let degree, 0): return ordinal(degree) + " cousins"
         default: return nil
         }
