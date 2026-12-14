@@ -9,16 +9,27 @@ struct FamilyTreeNode: View {
     let today: Date
     static let size = CGSize(width: 112, height: 124)
 
-    var body: some View {
-        VStack(spacing: 5) {
-            PersonAvatar(person: person, today: today, size: 42)
+    private var captions: some View {
+        VStack(spacing: KinSpacing.xs) {
             Text(verbatim: person.displayName).kinTitleFont(KinTitleSize.compact, relativeTo: .caption)
                 .foregroundStyle(KinTheme.text)
-                .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
             if let label {
                 Text(verbatim: label).font(.caption2).foregroundStyle(KinTheme.secondary)
-                    .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
             }
+        }
+        .multilineTextAlignment(.center)
+        .minimumScaleFactor(0.8)
+    }
+
+    var body: some View {
+        // Keep the card and its connecting lines in place. Give long names
+        // the avatar’s space when both captions need more room.
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: KinSpacing.xs) {
+                PersonAvatar(person: person, today: today, size: 42)
+                captions
+            }
+            captions
         }
         .padding(6).frame(width: Self.size.width, height: Self.size.height)
         .kinPanel(radius: KinRadius.node)

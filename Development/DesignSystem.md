@@ -209,7 +209,7 @@ without mistaking it for the primary next step.
 | Person in a list | `PersonRow` (navigation) or `FamilyIndexRow` (Main list card) | All people, Main list |
 | Person avatar | `PersonAvatar` (decides child vs adult) or `InitialAvatar` | Rows, cards, editor |
 | Pet species badge | `PetBadge` | Same brown gradient, rim and shadow on Main list and profile pet rows. Read the adjacent species text, not the decorative icon. |
-| Person in the family tree | `FamilyTreeNode` | One tappable card per person; the center gets the accent border. Line styles come from `FamilyTreeLineStyle`, which the tree and its key (`FamilyTreeKey`) share. The List view repeats links in words. |
+| Person in the family tree | `FamilyTreeNode` | One tappable card per person; the center gets the accent border. Line styles come from `FamilyTreeLineStyle`, which the tree and its key (`FamilyTreeKey`) share. A long name and relationship can use the decorative avatar’s space. The List view repeats links in words and wraps the full name. |
 | Padded content card | `KinCard` or `.kinPanel(radius:)` | Summary blocks outside a form |
 | Feature name in a sentence | `FeatureReference` / `FeatureHelp` | “Turn on **Show on main list**…” |
 | Link in explanatory text | Native `Text` with a link attribute, `accent` tint and underline | Settings in Contacts permission help; See the line key |
