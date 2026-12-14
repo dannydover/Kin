@@ -215,6 +215,9 @@ final class ContactExportUITests: XCTestCase {
             XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 10))
             // Simulator may present the Settings root for the documented app URL.
             // Device QA verifies where Settings lands and that access can be changed.
+            // Give both sizes a fresh Settings launch. The simulator can expire
+            // the first Settings process in the background during the AX5 pass.
+            if !large { settings.terminate() }
             app.terminate()
         }
         #else
