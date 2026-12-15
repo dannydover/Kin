@@ -7,6 +7,8 @@ Never put signing materials, device identifiers or personal notebook data in a P
 Use the [local App Store Connect API commands](AppStoreConnect.md) for both
 apps. Keep credentials on the release Mac. Run the read-only checks first.
 Each write requires the applicable owner approval and its own explicit flag.
+Never use the owner's personal Kin installation for QA. Only Kin Dev with
+fictional data may be tested on the owner's iPhone.
 
 1. Develop on a feature branch and open a draft PR early once publication is
    authorized. Run automated checks on the PR's candidate commit.
@@ -40,9 +42,15 @@ Each write requires the applicable owner approval and its own explicit flag.
    archive's actual bundle identity, version/build, icon,
    privacy/entitlements and dSYM identity. Preserve the archive, dSYMs and a private
    build manifest binding source SHA/tree, toolchain, settings, artifact hashes,
-   test scope, results and any limitations. Verify the production upgrade with a
-   populated prior-version notebook and complete [device checks](DeviceQA.md)
-   before submission. Keep the Dev and production source records distinct.
+   test scope, results and any limitations. Keep the Dev and production
+   source records distinct.
+
+   Starting with 2.3.1, verify a [populated simulator upgrade](DeviceQA.md#production-upgrade-and-hardware-checks)
+   for every release before submission. Compare the merged candidate with
+   the last shipped version. If storage, migrations and data protection are
+   unchanged, retain Kin Dev iPhone QA and record production hardware checks
+   as unverified. If any changed or the impact is unclear, also complete
+   production upgrade and protection checks on a dedicated test iPhone.
 5. Validate with Apple, then upload only after the relevant authorization. Wait
    for processing with `status production`. Use `prepare` for the exact build
    and approved public notes, then verify the result with `store`.

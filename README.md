@@ -175,14 +175,14 @@ scripts/build-unsigned-device.sh
 Use a matching installed simulator name and OS in the test destination. iOS 26
 compatibility testing is separate from iOS 27 simulator testing; the deployment
 target remains iOS 26.0. An unsigned device build is a compilation check and
-cannot be installed as a signed app. For personal device development, configure
-your own team locally and keep signing settings and materials out of commits.
+cannot be installed as a signed app. For physical testing, follow the
+[device rules](Development/DeviceQA.md) and keep signing materials out of Git.
 
 Debug-only `--kin-preview empty` uses an empty in-memory notebook. UI regression
 launches use `--kin-test-notebook` followed by a generated UUID to create a separate
 persisted test notebook; relaunching with the same token reuses only that test store.
-Both routes are omitted from Release. Run tests in a fresh isolated simulator;
-never use a real notebook for automated or destructive testing.
+Both routes are omitted from Release. Run tests in a fresh isolated simulator.
+Never use a personal Kin installation or notebook for QA.
 
 Before the full suite, grant Contacts in that isolated simulator to the UI test
 runner, which creates the synthetic Contacts, and to Kin, so the export tests are
@@ -236,13 +236,14 @@ Photos fixture with `scripts/create-simulator-photo.py` and `xcrun simctl addmed
 on the isolated simulator as described in [local validation](Development/LocalRelease.md).
 
 Signed device work requires an already authorized certificate/profile for the
-specific bundle identifier. Verify the compiled identity before installation;
-never replace the App Store app with a Dev build or use a real notebook for
-synthetic/deletion tests. [Development instructions](Development/README.md) cover
-isolation, signing checks and the installation gate. Simulator tests do not
-establish physical lock/unlock behavior, VoiceOver speech, or final device icon
-appearance; those require separate manual review. Versioned release notes and
-verification results belong outside this README.
+specific bundle identifier. Verify the compiled identity before installation.
+Never replace App Store Kin with a Dev build. On the owner's iPhone, test
+only Kin Dev with fictional data. Never use personal Kin for QA.
+[Development instructions](Development/README.md) cover
+isolation, signing checks and installation. Follow the [device QA plan](Development/DeviceQA.md)
+for physical checks. Simulator tests cannot establish physical lock/unlock
+behavior, VoiceOver speech or final device icon appearance. Keep versioned
+release notes and verification results outside this README.
 
 ## Continuous integration
 
@@ -333,17 +334,19 @@ an error until an explicit reset is coordinated; this build must not be presente
 a seamless update preserving old schema data.
 
 No reset control is shipped. For a disposable simulator notebook, create a fresh
-simulator or a new debug test token. For an existing physical installation, first
-obtain explicit approval for a destructive reset and preserve any desired data with
-an agreed secure device backup. Only after approval, delete the app through iOS and
-install the coordinated signed build. Offloading alone retains its data. No reset,
-phone installation, signing, or publication is performed by the automated suite.
+simulator or a new debug test token. Never reset or uninstall between versions
+in an upgrade test. Any separate destructive reset for QA requires explicit
+approval and a dedicated test device containing only fictional data. Never
+use the owner's personal Kin installation. The automated suite performs no
+device resets, phone installations, signing or publication.
 
 Simulator tests exercise availability callbacks, lock/save interruption before and
 after commit, protected lifecycle recovery, external-photo persistence, rejected old
 stores, and byte preservation. They do not prove actual lock-time denial or physical
-protection attributes. Earlier hardware results apply only to their reviewed tree;
-this model and photo storage require fresh validation before release:
+protection attributes. Follow the [upgrade and hardware rules](Development/DeviceQA.md#production-upgrade-and-hardware-checks)
+for every release. Use the following checklist on a dedicated test iPhone
+when storage, migrations or data protection changed or the impact is unclear.
+Keep earlier hardware results tied to their reviewed source.
 
 1. Use a passcode-protected test iPhone and synthetic data, with explicit coordination
    before installation or any reset. Verify the old schema is rejected intact.

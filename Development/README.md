@@ -65,10 +65,12 @@ python3 scripts/check-dev-app.py --require-signed \
   DerivedData/Build/Products/Dev-iphoneos/Kin.app
 ```
 
-After this passes, use `xcrun devicectl` to install only that verified app on the
-existing trusted phone. Query both bundle identifiers to verify coexistence.
-Launch only `com.intriguingideas.Kin.dev`; report installation and actual launch
-separately. Never uninstall or replace the App Store Kin.
+After verification and installation approval, use `xcrun devicectl` to install
+and launch only `com.intriguingideas.Kin.dev` on the authorized phone. Verify
+its identity and report installation and launch separately. On the owner's
+iPhone, use Kin Dev with fictional data only. Never use personal Kin for QA.
+Reserve [production hardware checks](DeviceQA.md#production-upgrade-and-hardware-checks)
+for a dedicated test iPhone.
 
 The development icon is a native SVG blueprint interpretation of the same
 outlined two-disc K design used by the production icon. See

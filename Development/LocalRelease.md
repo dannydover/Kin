@@ -161,8 +161,14 @@ The `Kin` scheme tests in Debug. Its archive uses Release.
    With the applicable approval, archive that clean Release source. Verify
    the signed archive’s production bundle, version/build, icon, privacy
    manifest, signature, entitlements and matching dSYMs. Retain the archive,
-   dSYMs and private evidence. Before submission, check a populated upgrade
-   from the prior release and applicable [physical device behavior](DeviceQA.md).
+   dSYMs and private evidence.
+
+   Before submission, run the [in-place simulator upgrade](DeviceQA.md#production-upgrade-and-hardware-checks)
+   regardless of which simulator suites ran. Set `LAST` to the verified tag
+   of the last shipped production release. Review `git diff "$LAST" HEAD`
+   for storage, migration or data protection changes to decide whether
+   a dedicated test iPhone is required. Never use personal Kin for QA.
+
    Obtain separate approvals for upload, metadata and submission. Keep release
    automatic after App Review approval per the [release protocol](ReleaseProtocol.md).
 
@@ -172,7 +178,7 @@ The `Kin` scheme tests in Debug. Its archive uses Release.
    encryption-related code since the last shipped release tag. Find out with:
 
    ```sh
-   LAST=v2.2.0   # the most recent shipped production tag
+   : "${LAST:?Set LAST to the last shipped production tag}"
    git diff --name-only "$LAST" HEAD -- Package.swift Package.resolved \
      '*.entitlements' '*Info.plist' '*.xcprivacy'
    git diff "$LAST" HEAD -- Kin.xcodeproj/project.pbxproj | grep -E \

@@ -18,9 +18,10 @@ Keep the Apple API key local. The GitHub draft workflow needs no Apple credentia
    these source settings and the App Store Connect build selected for release.
    The workflow checks repository settings; it cannot establish which signed
    archive Apple received or whether Apple has made it available.
-2. Complete the physical-device release checklist in the README, including
-   existing-notebook update and real lock/unlock protection checks. Keep private
-   evidence and signing material outside GitHub.
+2. Confirm the [upgrade and hardware record](../Development/DeviceQA.md#production-upgrade-and-hardware-checks)
+   for the shipped build. Verify the populated simulator upgrade, Kin Dev QA
+   and any required results from a dedicated test iPhone. Keep unverified hardware checks
+   distinct from passes. Keep evidence and signing material outside GitHub.
 3. Require a successful **Build and test** main push run on that exact SHA. A PR
    merge-preview check or a successful check on a later commit does not qualify.
    The latest attempt and its `validate` job must both succeed. If it failed or

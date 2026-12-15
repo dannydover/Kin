@@ -72,12 +72,12 @@ device QA; review the diff and let required checks pass.
    the PR. A result covers only the commit that was built: if the PR changes
    afterwards, say so and ask the owner whether a new build is needed.
 
-Kin Dev has its own bundle identifier, icon and data sandbox, so this QA never
-touches a production notebook. It also means Kin Dev QA does not verify the
-production binary or an upgrade over existing data. Those checks belong to the
-production release steps. On the exact merged `main` commit, follow the
-[production test decision](LocalRelease.md#production-test-scope). Record
-which checks ran and why, even if the only change was the squash commit ID.
+Only Kin Dev with fictional data may be tested on the owner's iPhone. Its
+separate bundle and sandbox keep the owner's personal Kin out of QA.
+On the exact merged `main` commit, compare with the tested Kin Dev source
+to [choose simulator suites](LocalRelease.md#production-test-scope). Compare
+with the last shipped release to [plan the upgrade and hardware checks](DeviceQA.md#production-upgrade-and-hardware-checks).
+Record both decisions and results.
 
 ## Verify and hand back
 
