@@ -43,11 +43,12 @@ scripts/build-unsigned-device.sh
 python3 scripts/check-release.py DerivedData/Build/Products/Release-iphoneos/Kin.app
 ```
 
-Run KinTests with each scheme on a fresh isolated iPhone simulator. Release
-unit tests use `@testable import`, so pass `ENABLE_TESTABILITY=YES` only on
-the test command; do not change the checked-in Release settings. Automated
-UI tests require the documented synthetic Photos fixture. Never test against a
-personal notebook. Simulator results do not establish physical device behavior.
+Choose simulator tests using [local release validation](LocalRelease.md).
+Run the full Kin Dev suites on the final PR candidate. On merged `main`,
+[compare the tested inputs](LocalRelease.md#production-test-scope) to decide
+whether focused production checks suffice. Use fresh isolated simulators and
+the documented synthetic fixtures. Never test against a personal notebook.
+Keep the checked-in Release settings intact.
 
 ## Physical installation gate
 

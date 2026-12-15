@@ -65,8 +65,8 @@ device QA; review the diff and let required checks pass.
    Archiving, signing and upload each need the owner's approval. Follow
    [local release validation](LocalRelease.md) and the
    [App Store Connect API workflow](AppStoreConnect.md).
-3. The owner installs that Kin Dev build from TestFlight on an iPhone and runs
-   the [device QA](DeviceQA.md) plan for the candidate.
+3. Send the owner a short, numbered [iPhone checklist](DeviceQA.md) in chat
+   for the changes that still need testing on the installed Kin Dev build.
 4. The owner's QA result decides whether the PR is ready to merge. Record the
    Kin Dev version and build, the commit it was built from, and the result on
    the PR. A result covers only the commit that was built: if the PR changes
@@ -75,7 +75,9 @@ device QA; review the diff and let required checks pass.
 Kin Dev has its own bundle identifier, icon and data sandbox, so this QA never
 touches a production notebook. It also means Kin Dev QA does not verify the
 production binary or an upgrade over existing data. Those checks belong to the
-production release steps, which start from the merged `main` commit.
+production release steps. On the exact merged `main` commit, follow the
+[production test decision](LocalRelease.md#production-test-scope). Record
+which checks ran and why, even if the only change was the squash commit ID.
 
 ## Verify and hand back
 

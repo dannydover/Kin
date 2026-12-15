@@ -7,10 +7,14 @@ whether the PR is ready to merge. Checks that need the production app, such as
 upgrading an existing notebook, are called out below and run on the production
 candidate after the merge.
 
-Prepare a numbered checklist for the actual candidate. Record version/build,
-source commit, device and iOS version, expected behavior, and result. Separate
-passed, failed, deferred and not run. Use fictional data. Never reset or
-uninstall a real notebook for QA.
+Cover affected flows and nearby regressions in the simulator first. Use
+the checks below to plan coverage. Give the owner a short, numbered checklist
+in chat with only the actions and expected results that still need an iPhone,
+the installed build or owner judgment. Keep required device checks.
+
+Record the version/build, commit, device and iOS version, expected behavior
+and result privately. Distinguish passed, failed, deferred and not run.
+Use fictional data. Never reset or uninstall a real notebook for QA.
 
 1. Add or edit a sample person. Check that Cancel does not save, then save
    and reopen after relaunch. Confirm list membership and any affected links
