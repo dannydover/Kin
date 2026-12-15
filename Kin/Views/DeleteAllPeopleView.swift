@@ -15,14 +15,15 @@ struct DeleteAllPeopleView: View {
                     .accessibilityIdentifier("delete-all-count")
                 Text("Delete every person saved in this Kin notebook, including people not on the \(FeatureReference.mainList), and all their relationships, notes, photos, and pet records.")
                 Text("This affects only this notebook on this device. It keeps unrelated settings, source Contacts, external copies and backups. There is no undo in Kin.")
-            } header: { Text("What will be deleted") }
+            } header: { KinSectionHeading(text: "What will be deleted") }
+            .listRowBackground(KinTheme.editableFormRow)
             Section {
                 KinFormAction(title: "Delete all people", isDisabled: store.people.isEmpty || !store.isReady || completed,
                               role: .destructive) { confirming = true }
                     .accessibilityIdentifier("review-delete-all")
             }
         }
-        .kinForm().navigationTitle("Delete all people").navigationBarTitleDisplayMode(.inline)
+        .kinForm().kinNavigationTitle("Delete all people")
         .toolbar { SheetEditActions(cancel: { dismiss() }) }
         .alert("Delete all people?", isPresented: $confirming) {
             Button("Delete all people", role: .destructive) { delete() }

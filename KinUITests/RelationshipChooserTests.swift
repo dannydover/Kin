@@ -95,6 +95,54 @@ final class RelationshipChooserTests: XCTestCase {
         app.buttons["people-menu"].tap(); app.buttons["All people"].tap()
         XCTAssertEqual(app.cells.count,5)
     }
+    @MainActor func testOtherParentSearchAndCancelWithoutPartners() {
+        let app = XCUIApplication()
+        launch(app)
+        defer { app.terminate() }
+        let source = "Synthetic Source", other = "Synthetic Blair Example", child = "Synthetic Casey Example"
+        let row = app.buttons["other-parent"]
+        func chooseOtherParent() -> String {
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            row.tap()
+            let search = app.searchFields["Find an existing person"]
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["No other parent"].exists)
+            XCTAssertFalse(app.buttons[source].exists)
+            search.tap()
+            search.typeText("Blair")
+            XCTAssertTrue(app.buttons["No other parent"].isHittable)
+            XCTAssertTrue(app.buttons[other].isHittable)
+            XCTAssertFalse(app.buttons[child].exists)
+            let identity = String(app.buttons[other].identifier.dropFirst("other-parent-".count))
+            XCTAssertNotNil(UUID(uuidString: identity))
+            app.buttons[other].tap()
+            XCTAssertTrue(app.navigationBars["Add child"].waitForExistence(timeout: 5))
+            XCTAssertTrue(row.label.contains(other) || (row.value as? String)?.contains(other) == true)
+            return identity
+        }
+        options(app, route: "Add child")
+        let identity = chooseOtherParent()
+        app.navigationBars["Add child"].buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["Add child"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Edit relationship with " + other].exists)
+        app.buttons["Add child"].tap()
+        XCTAssertEqual(chooseOtherParent(), identity)
+        chooser(app)
+        XCTAssertFalse(app.buttons[other].exists)
+        app.buttons[child].tap()
+        let review = app.descendants(matching: .any).matching(identifier: "relationship-other-parent").firstMatch
+        XCTAssertTrue(review.waitForExistence(timeout: 5))
+        XCTAssertEqual(review.label, "Other parent: " + other)
+        app.navigationBars["Add relationship"].buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Edit relationship with " + child].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Edit relationship with " + other].exists)
+        app.staticTexts[child].tap()
+        XCTAssertTrue(app.buttons["Edit relationship with " + other].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: "Edit relationship with " + source).count, 1)
+        app.staticTexts[other].tap()
+        XCTAssertTrue(app.buttons["edit-person-" + identity].waitForExistence(timeout: 5))
+    }
+
     @MainActor func testManualAndContactsChildReviewShowOnlyExplicitParentage() {
         let app = XCUIApplication()
         for typed in [false, true] {

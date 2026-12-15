@@ -77,9 +77,41 @@ import Testing
         let options = store.petFamilies(for: child.id)
         #expect(options.map(\.title) == ["Family with Synthetic Morgan", "Family with Synthetic Riley"])
         #expect(options.map(\.members) == [[child.id, first.id, sibling.id], [child.id, second.id]])
+        let branches = store.petFamilies(for: first.id)
+        #expect(branches.map(\.members) == [[first.id, sibling.id], [first.id, child.id]])
+        #expect(branches.map(\.title) == ["Children linked only to you", "Children with Synthetic Riley"])
         try store.savePartnerLink(PartnerLink(firstID: first.id, secondID: second.id, status: .current))
         #expect(store.petFamilies(for: child.id).map(\.members) == [[child.id, first.id, second.id, sibling.id]])
         #expect(PetSpeciesPreset.allCases.filter(\.suggestsFamilySharing) == [.dog, .cat, .turtle])
+    }
+
+    @Test("A second current partner splits the parents’ household without expanding suggestions")
+    func multiplePartners() throws {
+        let store = try KinStore(inMemory: true)
+        defer { try? store.close() }
+        let child = Person(firstName: "Synthetic Child")
+        let first = Person(firstName: "Synthetic Morgan")
+        let second = Person(firstName: "Synthetic Riley")
+        let third = Person(firstName: "Synthetic Alex")
+        let sibling = Person(firstName: "Synthetic Sibling")
+        for person in [child, first, second, third, sibling] { try store.savePerson(person) }
+        try store.saveParentLink(ParentLink(parentID: first.id, childID: child.id))
+        try store.saveParentLink(ParentLink(parentID: second.id, childID: child.id))
+        try store.saveParentLink(ParentLink(parentID: second.id, childID: sibling.id, parentage: .step))
+        try store.saveParentLink(ParentLink(parentID: third.id, childID: sibling.id))
+        try store.savePartnerLink(PartnerLink(firstID: second.id, secondID: first.id, status: .current))
+        var link = PartnerLink(firstID: third.id, secondID: second.id, status: .unknown)
+        try store.savePartnerLink(link)
+        let together = store.petFamilies(for: child.id)
+        #expect(together.map(\.members) == [[first.id, second.id, child.id]])
+        link.status = .current
+        try store.savePartnerLink(link)
+        let split = store.petFamilies(for: child.id)
+        #expect(split.map(\.members) == [[first.id, child.id], [second.id, child.id, sibling.id]])
+        let own = store.petFamilies(for: second.id)
+        #expect(own.map(\.members) == [[first.id, second.id, child.id], [second.id, third.id, sibling.id]])
+        try store.unlinkPartner(link.id)
+        #expect(store.petFamilies(for: child.id) == together)
     }
 
     @Test("A person with parents and a separate family is not presumed to share with either")

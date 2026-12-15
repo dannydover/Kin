@@ -33,6 +33,7 @@ final class FamilyTreeUITests: XCTestCase {
         XCTAssertTrue(you.waitForExistence(timeout: 5))
         let brother = element(app, "family-tree-node-", labelled: "Synthetic Brother. Brother")
         XCTAssertTrue(brother.exists)
+        XCTAssertTrue(element(app, "family-tree-node-", labelled: "Synthetic River. Nephew").exists)
         XCTAssertTrue(element(app, "family-tree-node-", labelled: "Synthetic Stepfather. Stepfather").exists)
         XCTAssertTrue(element(app, "family-tree-node-", labelled: "Synthetic Cousin. First cousin").exists)
         // An unnamed person keeps a placeholder; an unlinked person is not invented into the tree.
@@ -69,6 +70,29 @@ final class FamilyTreeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2 generations older"].waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, "family-tree-row-", labelled: "Synthetic Grandmother").exists)
         capture("Family tree list", app)
+    }
+
+    @MainActor func testCurrentPartnersRelativesAppearInTreeAndList() {
+        let app = launch(); defer { app.terminate() }
+        openTree(app)
+        app.buttons["family-tree-options"].tap(); app.buttons["Change center"].tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap(); search.typeText("Synthetic Partner")
+        element(app, "choose-person-", labelled: "Synthetic Partner").tap()
+        XCTAssertTrue(element(app, "family-tree-node-", labelled: "Synthetic Partner. Center").waitForExistence(timeout: 5))
+        for label in ["Synthetic Mother. Mother-in-law", "Synthetic Father. Father-in-law",
+                      "Synthetic Brother. Brother-in-law", "Synthetic River. Nephew"] {
+            XCTAssertTrue(element(app, "family-tree-node-", labelled: label).exists, label)
+        }
+        app.segmentedControls["family-tree-mode"].buttons["List"].tap()
+        let mother = element(app, "family-tree-row-", labelled: "Synthetic Mother")
+        for _ in 0..<5 where !mother.isHittable { app.swipeUp() }
+        XCTAssertTrue(mother.label.contains("Mother-in-law"), mother.label)
+        let nephew = element(app, "family-tree-row-", labelled: "Synthetic River")
+        for _ in 0..<6 where !nephew.isHittable { app.swipeUp() }
+        XCTAssertTrue(nephew.label.contains("Nephew"), nephew.label)
+        capture("Family tree list centered on partner", app)
     }
 
     @MainActor func testDerivedKinshipIsExplainedAndFollowsLinkEdits() {

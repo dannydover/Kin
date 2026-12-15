@@ -323,6 +323,7 @@ Layer key: **native** = real platform integration; **app UI** = navigation, inte
 | `RelationshipActionTests.testSharedActionAuditAtLargestSize` | app UI | Retain; assertions mapped above. |
 | `RelationshipChooserTests.testParentChildPartnerShowDetailsLastAndVisiblePeopleNeedNoSearch` | app UI, integration, unit | Retain; assertions mapped above. |
 | `RelationshipChooserTests.testSearchDuplicatesBackCancelAndRepeatedSelectionPreserveIdentityAndDetails` | app UI, integration, unit | Retain; assertions mapped above. |
+| `RelationshipChooserTests.testOtherParentSearchAndCancelWithoutPartners` | app UI, integration, unit | Search with no partner suggestions, select an unlisted non-partner, discard the draft, then save both parents without adding a partnership. |
 | `RelationshipChooserTests.testManualAndContactsChildReviewShowOnlyExplicitParentage` | app UI | Checks both parent rows with unspecified and step parentage through manual entry and Contacts review. |
 | `RelationshipChooserTests.testLinkCurrentPartnersChildReviewsBothParentsBeforeSaving` | app UI, unit | Covers reviewed parent identities, ranked suggestions, cancellation and confirmed links. |
 | `RelationshipChooserTests.testEmptyChooserAndPartnerDetailsSurviveBackAndCancel` | app UI, integration | Retain; assertions mapped above. |
@@ -489,6 +490,7 @@ Run 42050345797 also ended with UI-3 cancelled and no retained result or simulat
 | `RelationshipActionTests.testRemoveRelationshipIsASeparateActionAndKeepsConfirmation` | app UI | Standalone removal keeps a native confirmation and Cancel. |
 | `RelationshipActionTests.testStandaloneDestructiveActionsAtLargestText` | app UI | Destructive person and pet actions remain reachable at largest text. |
 | `FamilyTreeUITests.testTreeOpensOnYouShowsRecordedLinksAndOpensExistingEntries` | app UI | Tree opens on the “you” entry, labels recorded and derived links, opens existing entries, keeps context on return, opens the line key from Tree options, and offers the list alternative. |
+| `FamilyTreeUITests.testCurrentPartnersRelativesAppearInTreeAndList` | app UI | Changing the center to a current partner shows their parents and sibling as in-laws on the canvas and a parent-in-law in List. |
 | `FamilyTreeUITests.testDerivedKinshipIsExplainedAndFollowsLinkEdits` | app UI | Profile kinship label, explanation path, and recomputation after removing a supporting link. |
 | `FamilyTreeUITests.testLargestTextDefaultsToListAndKeepsActionsReachable` | app UI | List default, and a reachable This is me action in Edit person with confirmation at largest text. |
 | `FamilyTreeUITests.testQuickEntryBuildsPartnerAndChildrenFromAnEmptyNotebook` | app UI | Quick entry creates a person, an unnamed partner and two children with biological parentage by default, without assuming partner status or list membership. |

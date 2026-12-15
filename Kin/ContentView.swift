@@ -50,8 +50,8 @@ struct ContentView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    if filter.scope == .yours { KinTitle(text: "Kin", size: 28).accessibilityAddTraits(.isHeader) }
-                    else { KinTitle(text: "All people", size: 19).accessibilityAddTraits(.isHeader) }
+                    if filter.scope == .yours { KinTitle(text: "Kin", size: KinTitleSize.brand).accessibilityAddTraits(.isHeader) }
+                    else { KinTitle(text: "All people", size: KinTitleSize.card).accessibilityAddTraits(.isHeader) }
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
@@ -318,7 +318,7 @@ struct FamilyIndexRow: View {
                 LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 12) {
                     ForEach(children.prefix(childPreviewLimit)) { child in
                         previewRowLayout {
-                            PersonAvatar(person: child, today: today, size: childSize, childCircle: true)
+                            PersonAvatar(person: child, today: today, size: childSize, colorByGender: true)
                                 .frame(width: adultSize)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(verbatim: child.displayName).font(.subheadline.weight(.semibold))
@@ -369,12 +369,12 @@ struct PersonAvatar: View {
     let person: Person
     let today: Date
     var size: CGFloat = 48
-    var childCircle = false
+    var colorByGender = false
     var body: some View {
         let age = AgeRules(calendar: .current).age(for: person.birthday, on: today)
         InitialAvatar(first: person.firstName ?? "", last: person.lastName ?? "",
                       photo: person.visiblePhoto(on: today), gender: person.gender, size: size,
-                      isChild: childCircle || (age.map { $0 < 18 } ?? false))
+                      colorByGender: colorByGender || (age.map { $0 < 18 } ?? false))
     }
 }
 struct PersonRow: View {
@@ -386,7 +386,7 @@ struct PersonRow: View {
         (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 16))) {
             PersonAvatar(person: person, today: today)
             VStack(alignment: .leading, spacing: 5) {
-                KinTitle(text: person.displayName, size: 17)
+                KinTitle(text: person.displayName, size: KinTitleSize.row)
                 if showsAge { Text(AgeRules(calendar: .current).displayAge(for: person.birthday, on: today)).font(.subheadline).foregroundStyle(KinTheme.secondary) }
             }
         }.padding(.vertical, 8)
@@ -464,7 +464,7 @@ private struct AboutKinView: View {
                 }
             }
             .kinForm()
-            .navigationTitle("About Kin").navigationBarTitleDisplayMode(.inline)
+            .kinNavigationTitle("About Kin")
             .toolbar {
                 SheetEditActions(confirmTitle: "Done", confirm: { dismiss() })
             }

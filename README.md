@@ -129,7 +129,12 @@ its explicit age-correction confirmation.
 Removing a relationship preserves both people. Deleting a person removes their
 incident links, photo, and personal pets, never another person. Shared pets stay
 on their remaining profiles. Duplicate/self links and parentage
-cycles are rejected. Kin does not infer kinship, siblings, cousins, or other fields.
+cycles are rejected. Kin works out relatives such as siblings and cousins from
+recorded parent links. A current partner’s parents and siblings, and a sibling’s
+current partner, also appear as in-laws. Children of your current partner’s
+siblings use the same niece and nephew labels as your own siblings’ children.
+These labels update with the links and never add parentage or change anyone’s
+records.
 
 Future features and proposals are tracked in [GitHub issues](https://github.com/dannydover/Kin/issues).
 An issue is a proposal or work item, not a release commitment.

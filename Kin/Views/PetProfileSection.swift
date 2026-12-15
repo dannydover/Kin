@@ -61,7 +61,7 @@ private struct PetSummary: View {
         badgeAndDetails {
             PetBadge(preset: pet.species.preset)
             VStack(alignment: .leading, spacing: 4) {
-                KinTitle(text: pet.name, size: 14)
+                KinTitle(text: pet.name, size: KinTitleSize.compact)
                 Text(pet.species.title).font(.subheadline).foregroundStyle(KinTheme.secondary)
                 if shared {
                     Text("Shared pet").font(.caption).foregroundStyle(KinTheme.secondary)
@@ -211,8 +211,7 @@ struct PetEditor: View {
             }
         }
         .kinForm()
-        .navigationTitle(original == nil ? "Add pet" : "Edit pet")
-        .navigationBarTitleDisplayMode(.inline)
+        .kinNavigationTitle(original == nil ? "Add pet" : "Edit pet")
         .toolbar {
             SheetEditActions(cancel: { dismiss() }, confirm: save,
                              confirmDisabled: memberIDs.isEmpty || (try? value?.validated(today: today)) == nil)
@@ -236,9 +235,7 @@ struct PetEditor: View {
                     .environment(\.timeZone, CivilDate.pickerCalendar.timeZone)
                     .accessibilityLabel("Birthday")
                     .accessibilityIdentifier("pet-birthday-picker")
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.horizontal)
-                    .navigationTitle("Birthday").navigationBarTitleDisplayMode(.inline)
+                    .kinBirthdayWheel()
                     .toolbar {
                         SheetEditActions(cancel: { showBirthday = false }, confirmTitle: "Done", confirm: {
                             draft.age = .exact(CivilDate(suggestedBirthday, timeZone: CivilDate.pickerCalendar.timeZone))
@@ -380,7 +377,7 @@ private struct PetSharingPeople: View {
                         else if next.count > 1 { next.remove(person.id) }
                         selection = next
                     })) {
-                        Text(verbatim: person.displayName)
+                        KinTitle(text: person.displayName, size: KinTitleSize.row)
                     }
                     .disabled(selection == [person.id])
                     .accessibilityIdentifier("pet-shares-with-" + person.id.uuidString)
@@ -391,9 +388,9 @@ private struct PetSharingPeople: View {
                     Text("Existing sharing outside these relationships stays unchanged here.")
                 }
             }
+            .listRowBackground(KinTheme.editableFormRow)
         }
         .kinForm()
-        .navigationTitle("Who shares this pet?")
-        .navigationBarTitleDisplayMode(.inline)
+        .kinNavigationTitle("Who shares this pet?")
     }
 }

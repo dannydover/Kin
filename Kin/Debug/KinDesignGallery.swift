@@ -5,6 +5,8 @@ import SwiftUI
 struct KinDesignGallery: View {
     @State private var largestText = false
     @State private var sheetPresented = false
+    @State private var birthday = Date()
+    @State private var query = ""
     @State private var showDestructiveAlert = false
     @State private var lastAction: String?
 
@@ -81,12 +83,32 @@ struct KinDesignGallery: View {
                 }
             }.listRowBackground(KinTheme.editableFormRow) }
             .kinForm()
-            .navigationTitle("Kin design gallery").navigationBarTitleDisplayMode(.inline)
+            .kinNavigationTitle("Kin design gallery")
             .sheet(isPresented: $sheetPresented) {
                 NavigationStack {
-                    Form { Text("Save and Cancel use Kin’s standard sheet toolbar.") }
+                    Form {
+                        Section {
+                            NavigationLink("Birthday") {
+                                DatePicker("Birthday", selection: $birthday, displayedComponents: .date)
+                                    .datePickerStyle(.wheel).labelsHidden()
+                                    .kinBirthdayWheel()
+                            }
+                            NavigationLink("Other parent") {
+                                List {
+                                    if query.isEmpty || "Synthetic Example".localizedStandardContains(query) {
+                                        KinTitle(text: "Synthetic Example", size: KinTitleSize.row)
+                                            .listRowBackground(KinTheme.editableFormRow)
+                                    }
+                                }
+                                .kinForm().kinNavigationTitle("Other parent")
+                                .kinSearch(query: $query)
+                            }
+                        } footer: {
+                            Text("Save and Cancel use Kin’s standard sheet toolbar.")
+                        }.listRowBackground(KinTheme.editableFormRow)
+                    }
                         .kinForm()
-                        .navigationTitle("Sample editor").navigationBarTitleDisplayMode(.inline)
+                        .kinNavigationTitle("Sample editor")
                         .toolbarBackground(KinTheme.background, for: .navigationBar)
                         .toolbarBackground(.visible, for: .navigationBar)
                         .toolbar {
@@ -126,7 +148,7 @@ private struct KinGalleryFoundations: View {
         ("helperText", AnyShapeStyle(KinTheme.helperText), "Footers and helper text"),
         ("accent", AnyShapeStyle(KinTheme.accent), "Tint, links, selection, center node"),
         ("destructive", AnyShapeStyle(KinTheme.destructive), "Delete and remove only"),
-        ("clay", AnyShapeStyle(KinTheme.clay), "Adult avatars and primary buttons"),
+        ("clay", AnyShapeStyle(KinTheme.clay), "Default adult avatars and primary buttons"),
         ("panel", AnyShapeStyle(KinTheme.panel), "kinPanel() and secondary buttons"),
         ("petDisc", AnyShapeStyle(KinTheme.petDisc), "Pet badges")
     ]
@@ -198,12 +220,12 @@ private struct KinGalleryFoundations: View {
         Section {
             HStack(alignment: .bottom, spacing: KinSpacing.m) {
                 InitialAvatar(first: "Synthetic", last: "Adult", size: 48)
-                InitialAvatar(first: "Synthetic", last: "Girl", gender: .female, size: KinTheme.childDiscDiameter, isChild: true)
-                InitialAvatar(first: "Synthetic", last: "Boy", gender: .male, size: KinTheme.childDiscDiameter, isChild: true)
-                InitialAvatar(first: "Synthetic", last: "Child", size: KinTheme.childDiscDiameter, isChild: true)
+                InitialAvatar(first: "Synthetic", last: "Girl", gender: .female, size: KinTheme.childDiscDiameter, colorByGender: true)
+                InitialAvatar(first: "Synthetic", last: "Boy", gender: .male, size: KinTheme.childDiscDiameter, colorByGender: true)
+                InitialAvatar(first: "Synthetic", last: "Child", size: KinTheme.childDiscDiameter, colorByGender: true)
                 PetBadge(preset: .cat)
             }
-            Text("Adults use the clay disc; children use pink, blue or cream by gender; pets use the brown badge.")
+            Text("The family tree and child previews use blue for male, pink for female and cream for other or unspecified. Adult initials elsewhere use clay. Pets use brown badges.")
                 .font(.caption).foregroundStyle(KinTheme.secondary)
         } header: {
             KinSectionHeading(text: "Avatars and badges")

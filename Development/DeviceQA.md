@@ -34,6 +34,11 @@ Keep all test data fictional.
 
 ## Add checks when relevant
 
+- **App switcher** — Open a fictional profile, then repeat with an unsaved
+  edit and the keyboard visible. From each screen, swipe up and pause to
+  open the switcher directly. The Kin card should hide all notebook details.
+  Check the card again after going Home. Return to Kin, confirm the same
+  screen and draft are intact, then cancel and verify the original record.
 - **Contacts and Photos:** Test the native picker or export on a test device
   when the affected flow, permissions, handling or iOS behavior changes.
   Include denial or limited access, review, Cancel, save and reopen as

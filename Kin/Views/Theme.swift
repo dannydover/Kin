@@ -91,20 +91,20 @@ enum KinTheme {
     static let cream = LinearGradient(colors: [Color(red: 0.969, green: 0.953, blue: 0.918),
                                                 Color(red: 0.894, green: 0.871, blue: 0.816)],
                                       startPoint: .top, endPoint: .bottom)
-    private static let childPink = LinearGradient(
+    private static let avatarPink = LinearGradient(
         colors: [Color(red: 255 / 255, green: 217 / 255, blue: 227 / 255),
                  Color(red: 231 / 255, green: 167 / 255, blue: 185 / 255)],
         startPoint: .top, endPoint: .bottom
     )
-    private static let childBlue = LinearGradient(
+    private static let avatarBlue = LinearGradient(
         colors: [Color(red: 213 / 255, green: 232 / 255, blue: 255 / 255),
                  Color(red: 156 / 255, green: 191 / 255, blue: 218 / 255)],
         startPoint: .top, endPoint: .bottom
     )
-    static func childDisc(for gender: Gender) -> LinearGradient {
+    static func genderDisc(for gender: Gender) -> LinearGradient {
         switch gender {
-        case .female: childPink
-        case .male: childBlue
+        case .female: avatarPink
+        case .male: avatarBlue
         case .unknown, .other: cream
         }
     }
@@ -184,6 +184,29 @@ struct KinTitleFont: ViewModifier {
 }
 
 extension View {
+    /// Keep the native title for navigation history, Back and accessibility.
+    /// The principal item supplies Kin’s typeface without styling system screens.
+    func kinNavigationTitle(_ title: String) -> some View {
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    KinTitle(text: title)
+                        .foregroundStyle(KinTheme.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+    }
+
+    func kinBirthdayWheel() -> some View {
+        padding(.horizontal, KinSpacing.l)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .kinForm()
+            .kinNavigationTitle("Birthday")
+    }
+
     func kinTitleFont(_ size: CGFloat = KinTitleSize.card, relativeTo style: Font.TextStyle = .headline) -> some View {
         modifier(KinTitleFont(size: size, relativeTo: style))
     }
@@ -208,10 +231,10 @@ struct InitialAvatar: View {
     var photo: Data? = nil
     var gender: Gender = .unknown
     var size: CGFloat = 48
-    var isChild = false
+    var colorByGender = false
     var body: some View {
         Circle()
-            .fill(isChild ? KinTheme.childDisc(for: gender) : KinTheme.clay)
+            .fill(colorByGender ? KinTheme.genderDisc(for: gender) : KinTheme.clay)
             .overlay {
                 if let photo, let image = UIImage(data: photo) {
                     Image(uiImage: image).resizable().scaledToFill()
@@ -223,7 +246,7 @@ struct InitialAvatar: View {
                         .frame(width: size * 0.9, height: size, alignment: .center)
                 }
             }
-            .overlay(Circle().strokeBorder(KinTheme.discRim, lineWidth: size * (isChild ? 0.025 : 0.014)))
+            .overlay(Circle().strokeBorder(KinTheme.discRim, lineWidth: size * (colorByGender ? 0.025 : 0.014)))
             .frame(width: size, height: size)
             .kinAvatarShadow(size: size)
             .accessibilityHidden(true)
@@ -260,9 +283,14 @@ extension View {
 }
 
 extension View {
-    @ViewBuilder func kinSearch(enabled: Bool, query: Binding<String>) -> some View {
-        if enabled { searchable(text: query, prompt: "Find a friend or family member") }
-        else { self }
+    @ViewBuilder func kinSearch(query: Binding<String>, isPresented: Binding<Bool>? = nil,
+                                prompt: LocalizedStringKey = "Find an existing person") -> some View {
+        let placement = SearchFieldPlacement.navigationBarDrawer(displayMode: .always)
+        if let isPresented {
+            searchable(text: query, isPresented: isPresented, placement: placement, prompt: prompt)
+        } else {
+            searchable(text: query, placement: placement, prompt: prompt)
+        }
     }
 }
 

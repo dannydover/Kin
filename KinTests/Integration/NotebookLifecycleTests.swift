@@ -5,6 +5,43 @@ import Testing
 @testable import Kin
 
 @Suite("Notebook UIKit lifecycle") @MainActor struct NotebookLifecycleTests {
+    @Test("Switcher covers the draft from deactivation until activation, even without backgrounding",
+          arguments: [false, true])
+    func switcherCover(entersBackground: Bool) throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        // Exercise the real observers without sending fake events to UIKit or SwiftUI.
+        let center = NotificationCenter()
+        let lifecycle = NotebookLifecycle(notificationCenter: center)
+        let window = UIWindow(windowScene: scene)
+        window.isHidden = false
+        defer {
+            center.post(name: UIScene.didActivateNotification, object: scene)
+            window.isHidden = true
+            withExtendedLifetime(lifecycle) {}
+        }
+        let draft = UITextField()
+        draft.text = "Synthetic unsaved draft"
+        window.addSubview(draft)
+        try #require(draft.becomeFirstResponder())
+
+        center.post(name: UIScene.willDeactivateNotification, object: scene)
+        #expect(!draft.isFirstResponder)
+        let cover = try #require(window.subviews.last as? NotebookSnapshotCover)
+        #expect(cover.frame == window.bounds)
+        #expect(cover.backgroundColor?.cgColor.alpha == 1)
+        #expect(cover.accessibilityViewIsModal)
+        if entersBackground {
+            center.post(name: UIScene.didEnterBackgroundNotification, object: scene)
+            #expect(window.subviews.last === cover)
+            center.post(name: UIScene.willEnterForegroundNotification, object: scene)
+            #expect(window.subviews.last === cover)
+        }
+        center.post(name: UIScene.didActivateNotification, object: scene)
+        #expect(!window.subviews.contains { $0 is NotebookSnapshotCover })
+        #expect(window.subviews.last === draft)
+        #expect(draft.text == "Synthetic unsaved draft")
+    }
+
     @Test("Delegate warning detaches synchronously and availability reopens the same store")
     func callbacks() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

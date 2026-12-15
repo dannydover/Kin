@@ -52,8 +52,8 @@ struct DerivedKinshipSection: View {
             }
         } header: { KinSectionHeading(text: "Derived relatives") } footer: {
             Text(relatives.isEmpty
-                 ? "Kin works out relatives such as siblings, grandparents and cousins from recorded parent links. None are established yet."
-                 : "Worked out from recorded parent links and updated whenever those links change. Open one to see how.")
+                 ? "Kin uses parent and current partner links to find relatives such as siblings, cousins and in-laws. None are established yet."
+                 : "These relatives update when parent or current partner links change. Open one to see how.")
                 .foregroundStyle(KinTheme.helperText)
         }
     }
@@ -65,7 +65,7 @@ struct DerivedKinshipSection: View {
                 AnyLayout(HStackLayout(spacing: 10))) {
                 PersonAvatar(person: person, today: today, size: 38).frame(width: 38)
                 VStack(alignment: .leading, spacing: 2) {
-                    KinTitle(text: person.displayName, size: 14)
+                    KinTitle(text: person.displayName, size: KinTitleSize.compact)
                     Text(verbatim: KinshipLabel.titles(findings, gender: person.gender))
                         .font(.caption).foregroundStyle(KinTheme.secondary)
                     if review { Text("Needs review").font(.caption.weight(.semibold)) }
@@ -98,7 +98,7 @@ struct KinshipExplanationView: View {
                 explanation(subject, relative, store.kinship.result(between: subjectID, and: relativeID))
             } else { ContentUnavailableView("Person unavailable", systemImage: "person.crop.circle.badge.questionmark") }
         }
-        .kinForm().navigationTitle("Kinship").navigationBarTitleDisplayMode(.inline)
+        .kinForm().kinNavigationTitle("Kinship")
         .sheet(item: $parentEdit) { link in NavigationStack { RelationshipEditor(store: store, parent: link) } }
         .sheet(item: $partnerEdit) { link in NavigationStack { RelationshipEditor(store: store, partner: link) } }
         .sheet(item: $personEdit) { route in
@@ -123,10 +123,7 @@ struct KinshipExplanationView: View {
                             // each with its own edit action.
                             ForEach(conflict.peopleToCheck, id: \.self) { id in birthdayFact(id) }
                             ForEach(conflict.parentLinks(in: store.parentLinks)) { link in parentStep(link) }
-                            if let link = conflict.partnerLink(in: store.partnerLinks) {
-                                step(Text("\(name(link.firstID)) and \(name(link.secondID)) are recorded as partners. Status: \(link.status.rawValue)."),
-                                     between: link.firstID, and: link.secondID) { partnerEdit = link }
-                            }
+                            if let link = conflict.partnerLink(in: store.partnerLinks) { partnerStep(link) }
                         }
                     } header: { KinSectionHeading(text: "Needs review") } footer: {
                         Text("These records disagree. Kin hasn’t changed anything you entered. Edit the links listed here, or the birthdays on each profile.")
@@ -135,20 +132,24 @@ struct KinshipExplanationView: View {
                 }
                 if let link = result.partnerLink {
                     Section {
-                        step(Text("\(subject.displayName) and \(relative.displayName) are recorded as partners. Status: \(link.status.rawValue)."),
-                             between: link.firstID, and: link.secondID) { partnerEdit = link }
+                        partnerStep(link)
                     } header: { KinSectionHeading(text: "Recorded by you") }
                 }
                 ForEach(result.findings) { finding in
                     Section {
                         Text(verbatim: KinshipWording.summary(finding, subject: subject, relative: relative))
-                            .font(.headline).fixedSize(horizontal: false, vertical: true)
+                            .kinTitleFont(KinTitleSize.row).fixedSize(horizontal: false, vertical: true)
                         if let note = KinshipWording.note(finding) {
                             Text(verbatim: note).font(.subheadline).foregroundStyle(KinTheme.secondary)
                         }
                         ForEach(Array(finding.paths.enumerated()), id: \.offset) { index, path in
                             if finding.paths.count > 1 { SectionLabel(text: "Path \(index + 1)") }
-                            ForEach(path) { link in parentStep(link) }
+                            ForEach(path) { step in
+                                switch step {
+                                case .parent(let link): parentStep(link)
+                                case .partner(let link): partnerStep(link)
+                                }
+                            }
                         }
                     } header: {
                         KinSectionHeading(text: finding.kind.isRecordedLink ? "Recorded by you" : "Derived from recorded links")
@@ -156,7 +157,7 @@ struct KinshipExplanationView: View {
                 }
                 if !result.hasRecordedConnection {
                     Section {
-                        Text("No connection is recorded between \(subject.displayName) and \(relative.displayName). That doesn’t mean they’re unrelated: add parent links on their profiles and Kin will work out the rest.")
+                        Text("No connection is recorded between \(subject.displayName) and \(relative.displayName). They may still be related. Add parent or partner links on their profiles to help Kin work it out.")
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -169,7 +170,7 @@ struct KinshipExplanationView: View {
         if let person = person(id) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: person.displayName).font(.subheadline.weight(.semibold))
+                    KinTitle(text: person.displayName, size: KinTitleSize.compact)
                     Text(verbatim: birthdayDescription(person)).font(.subheadline).foregroundStyle(KinTheme.secondary)
                 }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                 ProfileRowEditAction(title: "Edit person",
@@ -192,6 +193,10 @@ struct KinshipExplanationView: View {
                  between: link.parentID, and: link.childID) { parentEdit = link }
         }
     }
+    private func partnerStep(_ link: PartnerLink) -> some View {
+        step(Text("\(name(link.firstID)) and \(name(link.secondID)) are recorded as partners. Status: \(link.status.rawValue)."),
+             between: link.firstID, and: link.secondID) { partnerEdit = link }
+    }
     private func step(_ text: Text, between first: UUID, and second: UUID, edit: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
             text.font(.subheadline).fixedSize(horizontal: false, vertical: true)
@@ -212,21 +217,20 @@ struct PersonChooser: View {
     let onChoose: (UUID) -> Void
     @State private var query = ""
 
-    private var choices: [Person] {
-        PeopleIndex.results(store.people, query: query, includeUnlisted: true).filter { $0.id != excluding }
-    }
     var body: some View {
+        let choices = ExistingPersonChoices.results(store.people, sourceID: excluding, query: query)
         List {
             Section {
                 ForEach(choices) { person in
                     Button { onChoose(person.id) } label: {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(verbatim: person.displayName + (person.isSelf ? " · You" : "")).foregroundStyle(KinTheme.text)
+                        VStack(alignment: .leading, spacing: KinSpacing.xs) {
+                            KinTitle(text: person.displayName + (person.isSelf ? " · You" : ""), size: KinTitleSize.row)
+                                .foregroundStyle(KinTheme.text)
                             if ExistingPersonChoices.needsReference(for: person, in: choices) {
                                 Text("Notebook reference \(person.reference)").font(.caption).foregroundStyle(KinTheme.secondary)
                             }
                         }.fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .frame(maxWidth: .infinity, minHeight: KinSize.minimumTapTarget, alignment: .leading)
                     }.accessibilityIdentifier("choose-person-" + person.id.uuidString)
                 }
             } header: { guidance.textCase(nil).foregroundStyle(KinTheme.helperText) }
@@ -236,8 +240,8 @@ struct PersonChooser: View {
                                        systemImage: "person.crop.circle.badge.questionmark")
                     .listRowBackground(KinTheme.background)
             }
-        }.kinForm().navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a person")
+        }.kinForm().kinNavigationTitle(title)
+            .kinSearch(query: $query, prompt: "Find a person")
             .notebookAvailability(store)
     }
 }

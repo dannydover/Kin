@@ -20,14 +20,42 @@ private func regressionDay(_ year: Int, _ month: Int, _ day: Int, zone: TimeZone
         #expect(rules.showsPartnerAndChildSections(for: birth, on: day.pickerDate) == expected)
         #expect(!rules.allowsPhoto(birth, on: day.pickerDate))
     }
-    @Test("Estimated age boundaries remain zero through 120", arguments: [0,80,120,-1,121,Int.max])
+    @Test("Estimated age boundaries remain zero through 120", arguments: [0, 80, 120, Int.min, -1, 121, Int.max])
     func estimatedAgeBoundaries(_ age: Int) {
-        let birthday = Birthday.estimated(age: age,referenceDate: CivilDate(year: 2026,month: 10,day: 15))
-        if (0...120).contains(age) {
-            #expect(throws: Never.self) { try AgeRules(calendar: regressionCalendar).validate(birthday,on: regressionDay(2026,10,15)) }
+        let rules = AgeRules(calendar: regressionCalendar)
+        let day = CivilDate(year: 2026, month: 10, day: 15)
+        let birthday = Birthday.estimated(age: age, referenceDate: day)
+        let valid = (0...120).contains(age)
+        #expect(birthday.isStructurallyValid == valid)
+        #expect(rules.allowsPhoto(birthday, on: day.pickerDate) == (valid && age >= 18))
+        if valid {
+            #expect(throws: Never.self) { try rules.validate(birthday, on: day.pickerDate) }
         } else {
-            #expect(throws: (any Error).self) { try AgeRules(calendar: regressionCalendar).validate(birthday,on: regressionDay(2026,10,15)) }
+            #expect(throws: KinError.invalidBirthday) { try rules.validate(birthday, on: day.pickerDate) }
         }
+    }
+    @Test("Estimate reference must allow the full birth interval", arguments: [
+        CivilDate(year: 121, month: 12, day: 31), CivilDate(year: 2026, month: 2, day: 29)
+    ])
+    func invalidEstimateReference(_ reference: CivilDate) {
+        let rules = AgeRules(calendar: regressionCalendar)
+        let birthday = Birthday.estimated(age: 120, referenceDate: reference)
+        let today = regressionDay(2026, 10, 15)
+        #expect(!birthday.isStructurallyValid)
+        #expect(rules.ageRange(for: birthday, on: today) == nil)
+        #expect(!rules.allowsPhoto(birthday, on: today))
+        #expect(throws: KinError.invalidBirthday) { try rules.validate(birthday, on: today) }
+    }
+    @Test("A future estimate stays readable but cannot be saved until its reference day")
+    func futureEstimate() throws {
+        let rules = AgeRules(calendar: regressionCalendar)
+        let birthday = Birthday.estimated(age: 18, referenceDate: CivilDate(year: 2026, month: 10, day: 16))
+        let today = regressionDay(2026, 10, 15), tomorrow = regressionDay(2026, 10, 16)
+        #expect(birthday.isStructurallyValid)
+        #expect(throws: KinError.invalidBirthday) { try rules.validate(birthday, on: today) }
+        #expect(!rules.allowsPhoto(birthday, on: today))
+        try rules.validate(birthday, on: tomorrow)
+        #expect(rules.allowsPhoto(birthday, on: tomorrow))
     }
     @Test("Every school grade remains mapped correctly", arguments: [
         (4, nil as String?), (5, "Kindergarten"), (6, "1st Grade"), (7, "2nd Grade"), (8, "3rd Grade"),

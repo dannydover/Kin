@@ -20,11 +20,11 @@ struct AgeRules: Sendable {
     }
     // This is an interval of possible birthdays, never a fabricated birthday.
     private func birthBounds(_ birthday: Birthday) -> (CivilDate, CivilDate)? {
+        guard birthday.isStructurallyValid else { return nil }
         switch birthday {
         case .unknown: return nil
-        case .exact(let day): return day.isValid ? (day, day) : nil
+        case .exact(let day): return (day, day)
         case .estimated(let age, let reference):
-            guard reference.isValid, Self.estimatedAgeRange.contains(age), reference.year > age + 1 else { return nil }
             let cal = CivilDate.pickerCalendar
             guard let oldest = cal.date(byAdding: .year, value: -age - 1, to: reference.pickerDate),
                   let earliest = cal.date(byAdding: .day, value: 1, to: oldest),
@@ -87,10 +87,9 @@ struct AgeRules: Sendable {
         let today = CivilDate(date, timeZone: calendar.timeZone)
         switch birthday {
         case .unknown: return
-        case .exact(let birth):
-            guard birth.isValid, birth <= today else { throw KinError.invalidBirthday }
-        case .estimated(let age, let reference):
-            guard reference.isValid, reference <= today, Self.estimatedAgeRange.contains(age), birthBounds(birthday) != nil else { throw KinError.invalidBirthday }
+        case .exact(let day), .estimated(_, let day):
+            // Only new edits depend on today's date. Saved records stay readable after a clock change.
+            guard day <= today, birthBounds(birthday) != nil else { throw KinError.invalidBirthday }
         }
     }
 }
