@@ -33,6 +33,10 @@ second copy or relying on a previous chat.
   Cancel behavior. Check affected UI at standard and largest accessibility
   sizes. When changing a shared component, update its Design Gallery example
   and check representative callers.
+- Never use the owner's personal Kin installation or notebook for QA. On the
+  owner's iPhone, use only Kin Dev with fictional data. Any production iPhone
+  testing requires a dedicated test device. Follow the
+  [upgrade and hardware rules](Development/DeviceQA.md#production-upgrade-and-hardware-checks).
 - Use synthetic data only. Keep notebook/Contacts data, signing materials,
   real screenshots, archives, logs, and local assistant settings out of Git.
   Do not change existing storage/identity, permissions, or privacy promises as

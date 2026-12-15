@@ -7,28 +7,20 @@ the exact candidate source and record their results before device QA or release.
 A smaller passing gate does not invalidate prior failures or establish native
 UI behavior. See [Device QA](DeviceQA.md) for checks that need a device.
 
-For changes that affect the app, steps 1 to 5 run on the PR's candidate commit
-before it merges: they produce the
-Kin Dev internal TestFlight build that the owner tests on an iPhone to decide
-whether the PR is ready to merge. Step 6 is the production build, and runs only
-after that merge, from the exact `main` commit.
+Run steps 1–5 on the final app PR candidate. After merge, run step 6 on
+the exact clean `main` commit chosen for production.
 
-The UI suite runs serially and takes about an hour per scheme on Mac Studio, so
-run only the scheme that matches the build being produced:
+| Stage | Simulator testing |
+| --- | --- |
+| Final PR candidate | Full `Kin Dev` unit, integration and UI suites. Record `Kin` suites as not run. |
+| Merged production candidate | [Focused production checks](#production-test-scope) when inputs match and QA evidence is complete. Otherwise run the full `Kin` suites and the Release startup check. |
 
-| Candidate | Full unit and UI suites | Not required |
-| --- | --- | --- |
-| Kin Dev QA build for a PR, before merge | `Kin Dev` scheme only | `Kin` scheme suites |
-| Production candidate on exact `main` | `Kin` scheme | — |
+Both stages require an unsigned Release build and `check-release.py`.
+The `Kin` scheme tests in Debug. Its archive uses Release.
 
-For a Kin Dev QA build, record the `Kin` scheme suites as **not run**, not as
-passed. The unsigned Release build and `check-release.py` in step 3 still apply;
-they take minutes. A Dev-only run does not establish the production scheme's
-behavior: the `Kin` scheme suites must pass on the exact `main` commit before
-the production archive in step 6.
-
-1. Freeze and review the candidate. Check out the PR's exact candidate commit,
-   confirm `git status --porcelain` is empty and record `git rev-parse
+1. Freeze and review the candidate. Check out the exact PR commit for Kin Dev
+   or the exact merged `main` commit for production. Confirm
+   `git status --porcelain` is empty and record `git rev-parse
    HEAD`, the source tree, Xcode version and build, installed SDK/runtime,
    scheme, version and build. Follow the [App Store Connect API guide](AppStoreConnect.md).
    Check the proposed build before running the suites. Use `dev` or `production`
@@ -41,8 +33,8 @@ the production archive in step 6.
    Do not override the checked-in version or build locally.
 
    <a id="check-the-production-version"></a>**Check the production version.**
-   Before running the production `Kin` suites on `main`, confirm the production
-   target, not only Kin Dev, carries the new release version and an unused build:
+   Before production checks on `main`, confirm that the `Kin` target has the
+   planned marketing version and an unused production build number.
 
    ```bash
    xcodebuild -project Kin.xcodeproj -scheme Kin -configuration Release -showBuildSettings 2>/dev/null | grep -E ' (MARKETING_VERSION|CURRENT_PROJECT_VERSION|PRODUCT_BUNDLE_IDENTIFIER) = '
@@ -54,20 +46,17 @@ the production archive in step 6.
    the previous release, update them in a PR and merge it before testing and
    archiving. Kin Dev's version/build (the `Kin Dev` scheme, `Dev`
    configuration) is separate and does not count.
-2. On an isolated, fresh simulator with synthetic fixtures, run the full iOS
-   unit/integration and UI suites for the scheme chosen in the table above,
-   using Xcode's Test action or the commands in the README. Record the selected tests, completed
-   result counts, failures, skips and simulator cleanup. A missing, partial,
-   failed or skipped required result is not a pass. Prepare synthetic Contacts
-   and Photos fixtures as the tests require; preserve all real user data. Native
-   Photos/Contacts manual testing is required when the changes affect those
-   flows. Do not claim physical device behavior from simulator results.
+2. Run the full `Kin Dev` suites on fresh isolated simulators using synthetic
+   fixtures. Use the same isolation and reporting rules for production tests
+   in step 6. Record test selections, completed counts, failures, skips and
+   simulator cleanup. Require a confirmed pass for each required result.
+   Prepare synthetic Contacts and Photos fixtures as needed. Preserve real
+   user data. Manually test native Contacts and Photos when changes affect
+   those flows. Do not claim physical device behavior from simulator results.
 
-   For a newly created and booted synthetic-only simulator, seed its photo and
-   grant Contacts to the relevant UI test runner and to the app under test
-   before the suite. The runner creates the synthetic contacts; the app asks
-   for Contacts access when an export reaches review, and without the grant
-   that system prompt fails the Contacts export tests:
+   Before a full suite, seed the new simulator with a synthetic photo and grant
+   Contacts to the runner and app for the selected scheme. This lets the runner
+   create synthetic contacts and the app reach export review.
 
    ```sh
    python3 scripts/create-simulator-photo.py "$TMPDIR/kin-synthetic-photo.png"
@@ -111,18 +100,23 @@ the production archive in step 6.
    and `TEST_RUNNER_KIN_TEST_CONTACT_SETTINGS`), so its one skip in the full
    groups is covered by that result.
 
-   Some UI tests are sensitive to machine load. If a test fails in the full
-   run, rerun it by itself with `--only` on the candidate and on `main`, and
-   report all of those results; a pass on rerun does not erase the failure.
+   If a Kin Dev test fails in the full run, rerun it by itself with `--only`
+   on the candidate and on `main`. Retain the failure and both results.
 
    While iterating on a PR, a focused pass on the tests for the changed area is
    enough between builds. Record it as a selected-test run, with the tests not
    selected listed as not run. Run the full Kin Dev gate on the final candidate
    commit before the build that goes to the owner's iPhone QA.
-3. Build and validate the unsigned Release device app on Mac Studio using
-   `scripts/build-unsigned-device.sh` and `scripts/check-release.py`. For a
-   production candidate, also run the `Kin` scheme's simulator tests locally;
-   skip them for a Kin Dev QA build. Record the outcome and toolchain. Keep all test results and build products private.
+3. Build and validate the unsigned Release device app on Mac Studio.
+   `scripts/dev-qa.py` runs this step for the full Dev suites. Repeat it on
+   the exact production commit in step 6. Record the outcome and toolchain
+   and keep results and build products private.
+
+   ```sh
+   scripts/build-unsigned-device.sh
+   python3 scripts/check-release.py DerivedData/Build/Products/Release-iphoneos/Kin.app
+   ```
+
 4. Archive **Kin Dev** from that candidate commit for TestFlight using the ordinary Xcode Archive
    action with its separate Dev bundle identifier and authorized
    Dev distribution profile. Verify signed identity and entitlements preserve
@@ -155,20 +149,28 @@ the production archive in step 6.
    owner and recheck the status after they complete it. If App Store Connect
    cannot be checked, report availability as unverified.
 
-   Install the available Kin Dev build via TestFlight and complete
-   the candidate-specific numbered [Kin Dev QA plan](DeviceQA.md). Include persistence and
-   regression checks where relevant. Document the result against the exact
-   commit and build on the PR. The owner decides from this QA whether the PR is
-   ready to merge. Dev QA does not establish production Release signing, existing-data
-   upgrade or the final production binary's behavior.
-6. For production, after the PR has merged, check out the exact `main` commit.
-   A squash merge creates a different SHA from the commit Kin Dev was built
-   from, so recheck it as the [release protocol](ReleaseProtocol.md) requires.
-   Separately archive the reviewed exact-main Release source,
-   preserve its archive/dSYMs and evidence, verify identity, version/build and
-   upgrade/device behavior, and obtain applicable approval before upload and
-   submission. Release is automatic after App Review approval, as the
-   [release protocol](ReleaseProtocol.md) says, so it needs no separate approval.
+   Give the owner a short, numbered [iPhone checklist](DeviceQA.md) in chat.
+   Cover changes that still need the installed build, physical hardware or
+   owner judgment. Record results against the PR commit and build. The owner
+   decides whether to merge.
+6. For production, check out the exact merged `main` commit. Repeat step 1
+   for `production`, run the [production checks](#production-test-scope)
+   and repeat step 3. Resolve failures before archiving. Record the test
+   selection and reason alongside both commits and trees.
+
+   With the applicable approval, archive that clean Release source. Verify
+   the signed archive’s production bundle, version/build, icon, privacy
+   manifest, signature, entitlements and matching dSYMs. Retain the archive,
+   dSYMs and private evidence.
+
+   Before submission, run the [in-place simulator upgrade](DeviceQA.md#production-upgrade-and-hardware-checks)
+   regardless of which simulator suites ran. Set `LAST` to the verified tag
+   of the last shipped production release. Review `git diff "$LAST" HEAD`
+   for storage, migration or data protection changes to decide whether
+   a dedicated test iPhone is required. Never use personal Kin for QA.
+
+   Obtain separate approvals for upload, metadata and submission. Keep release
+   automatic after App Review approval per the [release protocol](ReleaseProtocol.md).
 
    **Encryption check: only when related code changed.** The export compliance
    declaration rests on the owner-approved basis that Kin uses only Apple system
@@ -176,7 +178,7 @@ the production archive in step 6.
    encryption-related code since the last shipped release tag. Find out with:
 
    ```sh
-   LAST=v2.2.0   # the most recent shipped production tag
+   : "${LAST:?Set LAST to the last shipped production tag}"
    git diff --name-only "$LAST" HEAD -- Package.swift Package.resolved \
      '*.entitlements' '*Info.plist' '*.xcprivacy'
    git diff "$LAST" HEAD -- Kin.xcodeproj/project.pbxproj | grep -E \
@@ -200,3 +202,68 @@ the production archive in step 6.
    with the [storefront check](AppStoreConnect.md#verify-distribution). TestFlight, processing and submission are not store
    distribution. Only then prepare/publish the GitHub release using
    [RELEASING.md](../scripts/RELEASING.md).
+
+## Production test scope
+
+### Compare the actual inputs
+
+Use the full SHA from the Kin Dev build record as `TESTED_SHA`. Confirm the
+recorded tree, version/build, successful full simulator results and owner
+iPhone QA for that candidate. Compare both endpoints, including any changes
+from other PRs or conflict resolution. A three-dot diff can miss changes on
+`main`.
+
+```sh
+git status --porcelain
+git rev-parse HEAD 'HEAD^{tree}' "$TESTED_SHA^{tree}"
+git diff --no-renames --name-status "$TESTED_SHA" HEAD
+git diff --no-renames "$TESTED_SHA" HEAD
+```
+
+Stop if the checkout is dirty or the production SHA differs from the one
+selected for release. If the tested SHA or comparison cannot be verified,
+use the full suites. Review every difference. Documentation and
+release tooling changes that cannot affect the app or tests are compatible
+with focused checks. Include inputs outside `Kin/` such as resources, project
+settings, schemes, dependencies, plists, entitlements, generated files,
+tests and fixtures. Account for toolchain changes.
+
+- **Equivalent inputs and complete QA** — Run the focused checks below.
+- **Changed inputs or insufficient evidence** — Run the full `Kin` unit,
+  integration and UI suites on this commit using the [README command](../README.md#open-build-and-test)
+  and the fixture setup in step 2. Run the denied Contacts and Release
+  startup checks below separately. Cover new production-only behavior and
+  revisit affected device checks with the owner. A full run cannot replace
+  missing owner approval or resolve an outstanding QA failure by itself.
+
+### Focused production checks
+
+Step 1 verifies production identity and build availability. Step 3 checks
+that the compiled app uses the production bundle and icon and excludes debug
+fixtures. Use a fresh synthetic-only simulator for each row. For a full `Kin`
+run, count the granted Contacts test from the suite if it passed.
+`scripts/dev-qa.py` targets Kin Dev only.
+
+| Scheme and configuration | Test | Verify |
+| --- | --- | --- |
+| `KinReleaseStartup` · Release | `KinUITests/KinUITests/testNormalColdLaunchOpensNotebookAndPreservesSavedPerson` | Cold launch, save, terminate, reopen the same person in the normal notebook. |
+| `Kin` · Debug | `KinUITests/ContactExportUITests/testCreateOnceAndReviewTheSameContactOnRelaunch` | Grant Contacts to Kin and its runner per step 2. Verify the same synthetic contact updates after relaunch and cleanup succeeds. |
+| `Kin` · Debug | `KinUITests/ContactExportUITests/testDeniedOrLimitedAccessLinksToKinSettings` | Deny Contacts to Kin. Verify the Settings link opens Settings. |
+
+For each row set `SCHEME`, `CONFIGURATION` and `TEST_ID` from the table.
+Set `SIMULATOR_ID` to the isolated device and `RESULT` to a unique private
+`.xcresult` path outside Git. Only for the denied case, run
+`xcrun simctl privacy "$SIMULATOR_ID" revoke contacts com.intriguingideas.Kin`
+and prefix `xcodebuild` with `TEST_RUNNER_KIN_TEST_CONTACT_SETTINGS=denied`.
+
+```sh
+xcodebuild -project Kin.xcodeproj -scheme "$SCHEME" -configuration "$CONFIGURATION" \
+  -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -parallel-testing-enabled NO \
+  -collect-test-diagnostics never -resultBundlePath "$RESULT" \
+  -only-testing:"$TEST_ID" test CODE_SIGNING_ALLOWED=NO
+```
+
+Verify each selected test actually passed in its finalized result bundle.
+Stop and investigate any failure, missing result or unexpected skip. If
+equivalence is in doubt, expand to the full suites. Record unselected tests
+as not run. Keep simulator and signed production evidence separate.

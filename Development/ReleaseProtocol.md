@@ -7,17 +7,18 @@ Never put signing materials, device identifiers or personal notebook data in a P
 Use the [local App Store Connect API commands](AppStoreConnect.md) for both
 apps. Keep credentials on the release Mac. Run the read-only checks first.
 Each write requires the applicable owner approval and its own explicit flag.
+Never use the owner's personal Kin installation for QA. Only Kin Dev with
+fictional data may be tested on the owner's iPhone.
 
 1. Develop on a feature branch and open a draft PR early once publication is
    authorized. Run automated checks on the PR's candidate commit.
-2. For changes that affect the app, build Kin Dev from that candidate commit
-   before merging, send it to internal TestFlight, and have the owner run
-   iPhone QA on it, following
-   [local release validation](LocalRelease.md) and [device QA](DeviceQA.md).
-   Record the result against the exact commit and Kin Dev version/build. The
-   owner uses this QA to decide whether the PR is ready to merge. Deferred
-   checks remain explicitly deferred. Docs-only PRs can skip this step, not
-   review or required checks.
+2. For app changes, run the full `Kin Dev` suites on the final PR candidate
+   and cover affected flows in the simulator. Follow [local validation](LocalRelease.md)
+   and send that commit to internal TestFlight with owner approval. Give the
+   owner a short, numbered [iPhone checklist](DeviceQA.md) in chat for changes
+   that still need device testing. Record the tested commit and tree, Dev
+   version/build, simulator results and owner feedback. Keep deferrals explicit.
+   Docs-only PRs still need review and required checks.
 3. Freeze code, assets, version/build and the reviewed notes. Kin and Kin Dev
    have separate version settings: setting Kin Dev's version/build for TestFlight
    does not change the App Store app. Before the last PR for a release merges,
@@ -26,15 +27,30 @@ Each write requires the applicable owner approval and its own explicit flag.
    `CURRENT_PROJECT_VERSION` to a build number App Store Connect has not used,
    with the matching expectation in `scripts/tests/test_dev_identity.py`. See
    [check the production version](LocalRelease.md#check-the-production-version).
-   Merge only after
-   the owner's approval and required checks, without bypassing branch protections. Recheck
-   the resulting main commit: a squash merge creates a different SHA from the
-   feature branch and from any archive built before that merge.
-4. Archive a clean checkout of that exact main SHA for production Kin using existing authorized
-   signing. Verify the archive's actual bundle identity, version/build, icon,
+   Merge only with owner approval and passing required checks. Respect branch
+   protections. Record the exact resulting `main` commit and tree.
+4. [Choose production tests](LocalRelease.md#production-test-scope) on that
+   clean `main` commit. Compare its contents directly with the tested Kin Dev
+   commit, including changes introduced by the merge. When the app and test
+   inputs match and QA evidence is complete, run focused production checks
+   for identity, launch, persistence and permissions. Run the full `Kin` suites
+   if those inputs changed or the evidence is insufficient. A new squash SHA alone
+   does not require repeating the suites.
+
+   Always validate the unsigned Release build. Archive production Kin only
+   from the verified `main` commit with authorized signing. Verify the
+   archive's actual bundle identity, version/build, icon,
    privacy/entitlements and dSYM identity. Preserve the archive, dSYMs and a private
    build manifest binding source SHA/tree, toolchain, settings, artifact hashes,
-   tests and any limitations. Do not substitute branch or squash SHAs in the record.
+   test scope, results and any limitations. Keep the Dev and production
+   source records distinct.
+
+   Starting with 2.3.1, verify a [populated simulator upgrade](DeviceQA.md#production-upgrade-and-hardware-checks)
+   for every release before submission. Compare the merged candidate with
+   the last shipped version. If storage, migrations and data protection are
+   unchanged, retain Kin Dev iPhone QA and record production hardware checks
+   as unverified. If any changed or the impact is unclear, also complete
+   production upgrade and protection checks on a dedicated test iPhone.
 5. Validate with Apple, then upload only after the relevant authorization. Wait
    for processing with `status production`. Use `prepare` for the exact build
    and approved public notes, then verify the result with `store`.

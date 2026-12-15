@@ -43,11 +43,12 @@ scripts/build-unsigned-device.sh
 python3 scripts/check-release.py DerivedData/Build/Products/Release-iphoneos/Kin.app
 ```
 
-Run KinTests with each scheme on a fresh isolated iPhone simulator. Release
-unit tests use `@testable import`, so pass `ENABLE_TESTABILITY=YES` only on
-the test command; do not change the checked-in Release settings. Automated
-UI tests require the documented synthetic Photos fixture. Never test against a
-personal notebook. Simulator results do not establish physical device behavior.
+Choose simulator tests using [local release validation](LocalRelease.md).
+Run the full Kin Dev suites on the final PR candidate. On merged `main`,
+[compare the tested inputs](LocalRelease.md#production-test-scope) to decide
+whether focused production checks suffice. Use fresh isolated simulators and
+the documented synthetic fixtures. Never test against a personal notebook.
+Keep the checked-in Release settings intact.
 
 ## Physical installation gate
 
@@ -64,10 +65,12 @@ python3 scripts/check-dev-app.py --require-signed \
   DerivedData/Build/Products/Dev-iphoneos/Kin.app
 ```
 
-After this passes, use `xcrun devicectl` to install only that verified app on the
-existing trusted phone. Query both bundle identifiers to verify coexistence.
-Launch only `com.intriguingideas.Kin.dev`; report installation and actual launch
-separately. Never uninstall or replace the App Store Kin.
+After verification and installation approval, use `xcrun devicectl` to install
+and launch only `com.intriguingideas.Kin.dev` on the authorized phone. Verify
+its identity and report installation and launch separately. On the owner's
+iPhone, use Kin Dev with fictional data only. Never use personal Kin for QA.
+Reserve [production hardware checks](DeviceQA.md#production-upgrade-and-hardware-checks)
+for a dedicated test iPhone.
 
 The development icon is a native SVG blueprint interpretation of the same
 outlined two-disc K design used by the production icon. See
