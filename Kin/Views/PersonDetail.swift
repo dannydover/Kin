@@ -90,16 +90,7 @@ struct PersonDetail: View {
         let partners = showsPartnersAndChildren ? store.partnerLinks.filter { $0.firstID == personID || $0.secondID == personID } : []
         let children = showsPartnersAndChildren ? store.parentLinks.filter { $0.parentID == personID } : []
         let parents = store.parentLinks.filter { $0.childID == personID }
-        let hasPets = !store.pets(on: personID).isEmpty
         let available: [AddRelationshipKind] = showsPartnersAndChildren ? [.partner, .child, .parent] : [.parent]
-        let linked = available.filter { kind in
-            switch kind {
-            case .partner: !partners.isEmpty
-            case .child: !children.isEmpty
-            case .parent: !parents.isEmpty
-            }
-        }
-        let missing = available.filter { !linked.contains($0) }
         return List {
             Section {
                 ProfileIdentity(person: person, today: today, names: store.names)
@@ -109,35 +100,21 @@ struct PersonDetail: View {
             }
             notebookCard(person, rules: rules)
             Group {
-                if !linked.isEmpty {
-                    Section {
-                        ForEach(partners) { link in
-                            relationshipRow(link.other(than: personID), subtitle: "\(link.status.rawValue.capitalized) partner") { partnerEdit = link }
-                        }
-                        if typeSize.isAccessibilitySize && !partners.isEmpty { addAction(.partner) }
-                        ForEach(children) { link in
-                            relationshipRow(link.childID, subtitle: "Child · \(link.parentage.rawValue.capitalized) parentage",
-                                            child: true) { parentEdit = link }
-                        }
-                        if typeSize.isAccessibilitySize && !children.isEmpty { addAction(.child) }
-                        ForEach(parents) { link in
-                            relationshipRow(link.parentID, subtitle: "\(link.parentage.rawValue.capitalized) parent") { parentEdit = link }
-                        }
-                        if typeSize.isAccessibilitySize {
-                            if !parents.isEmpty { addAction(.parent) }
-                        } else {
-                            addActions(linked)
-                        }
-                    } header: { KinSectionHeading(text: "Family") }
-                }
-                if hasPets {
-                    PetProfileSection(store: store, personID: person.id) { petSheet = $0 }
-                }
-                if !missing.isEmpty || !hasPets {
-                    Section {
-                        addActions(missing, includePet: !hasPets)
-                    } header: { KinSectionHeading(text: "Add a link") }
-                }
+                Section {
+                    ForEach(partners) { link in
+                        relationshipRow(link.other(than: personID), subtitle: "\(link.status.rawValue.capitalized) partner") { partnerEdit = link }
+                    }
+                    ForEach(children) { link in
+                        relationshipRow(link.childID, subtitle: "Child · \(link.parentage.rawValue.capitalized) parentage",
+                                        child: true) { parentEdit = link }
+                    }
+                    ForEach(parents) { link in
+                        relationshipRow(link.parentID, subtitle: "\(link.parentage.rawValue.capitalized) parent") { parentEdit = link }
+                    }
+                    PetProfileRows(store: store, personID: person.id) { petSheet = $0 }
+                    ForEach(available, id: \.self) { addAction($0) }
+                    addPet
+                } header: { KinSectionHeading(text: "Family") }
                 DerivedKinshipSection(store: store, personID: personID, today: today, open: open)
                 Section {
                     VStack(alignment: .leading, spacing: KinSpacing.m) {
@@ -156,11 +133,6 @@ struct PersonDetail: View {
 
     private func addAction(_ kind: AddRelationshipKind) -> some View {
         RelationshipProfileAction(title: kind.title, systemImage: "plus") { sheet = .add(kind) }
-    }
-
-    @ViewBuilder private func addActions(_ kinds: [AddRelationshipKind], includePet: Bool = false) -> some View {
-        ForEach(kinds, id: \.self) { addAction($0) }
-        if includePet { addPet }
     }
 
     private var addPet: some View {

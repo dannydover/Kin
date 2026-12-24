@@ -232,7 +232,7 @@ without mistaking it for the primary next step.
 | Profile or relationship action | One `RelationshipProfileAction` per row in a shared section | Add child, Add pet, Compare with someone, View family tree |
 | Pinned or scrolling family tree shortcuts | `FamilyTreeActionBar` with the eligible relationship kinds | Parent, Partner, Child or the Add relative chooser |
 | Edit alongside a person or relationship | `ProfileEditableRow` with a separate `ProfileRowEditAction` | Edit relationship, Edit person |
-| Profile row that opens an editor directly | A single tappable row with a decorative `ProfileRowEditGlyph`; no duplicate edit target | Edit pet from a person’s Pets section |
+| Profile row that opens an editor directly | A single tappable row with a decorative `ProfileRowEditGlyph`; no duplicate edit target | Edit pet from a person’s Family section |
 | Person name or heading | `KinTitle` with a `KinTitleSize`, or `.kinTitleFont(_:relativeTo:)` on a `Text`; `KinSectionHeading` for every section title, in forms and in scroll views | Profile header, section titles, About Kin |
 | Person in a list | `PersonRow` (navigation) or `FamilyIndexRow` (Main list card) | All people, Main list |
 | Person avatar | `PersonAvatar` (applies age and photo rules) or `InitialAvatar` | Rows, cards, editor |
@@ -302,12 +302,13 @@ the navigation bar. Show the inline title when the identity scrolls away.
 Use a `KinCard` for the birthday or age estimate, grade, recorded allergies,
 relationship to you and notes. Let facts stack when needed. Keep the full
 note below the facts and divide them only when both are present. Omit an
-empty card. Group recorded partners, children and parents in **Family**.
-Keep each person's navigation link separate from the `ProfileRowEditAction`
-pencil. Use `RelationshipProfileAction` for add commands. Place them after
-the linked people, or after each group at accessibility sizes. Put commands
-for missing groups under **Add a link**. Preserve age restrictions. Keep
-pets and derived relatives separate. Use **Family tree** for the comparison
+empty card. Always show a single **Family** section, even without links.
+List recorded partners, children, parents and pets first. Keep each person's
+navigation link separate from the `ProfileRowEditAction` pencil and pets as
+direct editor rows. Group all eligible `RelationshipProfileAction` add commands
+below those rows in a consistent order (partner, child, parent, pet), at every
+text size. Never move an add command into a different section after linking.
+Preserve age restrictions. Keep derived relatives separate. Use **Family tree** for the comparison
 and tree actions when there are no derived relatives. Show recorded gender
 and list visibility under **Details**.
 

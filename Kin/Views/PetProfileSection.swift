@@ -17,32 +17,26 @@ enum PetEditorRoute: Identifiable {
     }
 }
 
-struct PetProfileSection: View {
+struct PetProfileRows: View {
     let store: KinStore
     let personID: UUID
     let edit: (PetEditorRoute) -> Void
     var body: some View {
-        Section {
-            ForEach(store.pets(on: personID)) { pet in
-                Button { edit(.edit(pet)) } label: {
-                    HStack(spacing: 8) {
-                        PetSummary(pet: pet, shared: store.petMemberIDs(for: pet.id).count > 1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        ProfileRowEditGlyph().accessibilityHidden(true)
-                    }
-                    .frame(minHeight: 48)
-                    .contentShape(Rectangle())
+        ForEach(store.pets(on: personID)) { pet in
+            Button { edit(.edit(pet)) } label: {
+                HStack(spacing: 8) {
+                    PetSummary(pet: pet, shared: store.petMemberIDs(for: pet.id).count > 1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    ProfileRowEditGlyph().accessibilityHidden(true)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("Opens this pet’s editor.")
-                .accessibilityIdentifier("pet-profile-row-\(pet.id.uuidString)")
-                .padding(.vertical, 3)
-                .listRowInsets(.horizontal, KinSpacing.l)
+                .frame(minHeight: 48)
+                .contentShape(Rectangle())
             }
-            RelationshipProfileAction(title: "Add pet", systemImage: "plus") { edit(.add) }
-                .accessibilityIdentifier("add-pet")
-        } header: {
-            KinSectionHeading(text: "Pets")
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens this pet’s editor.")
+            .accessibilityIdentifier("pet-profile-row-\(pet.id.uuidString)")
+            .padding(.vertical, 3)
+            .listRowInsets(.horizontal, KinSpacing.l)
         }
     }
 }

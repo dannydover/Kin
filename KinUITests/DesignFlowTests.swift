@@ -4,9 +4,10 @@ final class DesignFlowTests: XCTestCase {
     @MainActor func testIdentityCardOmitsMissingDetailsAtBothTextSizes() {
         checkIdentityCard(for: "Jordan Park") { app, size in
             for item in ["profile-basics", "Age unknown", "Unspecified", "Birthday", "School grade",
-                         "Allergies", "profile-notes", "Family"] {
+                         "Allergies", "profile-notes", "Add a link"] {
                 XCTAssertFalse(app.staticTexts[item].exists, "Unexpected \(item) on a name-only profile")
             }
+            revealProfileItem(app.staticTexts["Family"], in: app)
             capture("Name only - " + size)
             let actions = [
                 ("Add partner", "Add partner"), ("Add child", "Add child"),
@@ -60,6 +61,12 @@ final class DesignFlowTests: XCTestCase {
             revealProfileItem(family, in: app)
             XCTAssertLessThan(note.frame.maxY, family.frame.minY)
             capture("Saved note and family - " + size)
+            for id in ["Add partner", "Add child", "Add parent", "add-pet"] {
+                revealProfileItem(app.buttons[id], in: app)
+                XCTAssertEqual(app.buttons.matching(identifier: id).count, 1)
+            }
+            XCTAssertFalse(app.staticTexts["Add a link"].exists)
+            capture("Grouped add actions after links - " + size)
         }
     }
 

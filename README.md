@@ -33,8 +33,8 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
   Link an existing person opens a separate searchable list populated immediately.
   Tapping a person opens an unsaved relationship editor with Save/Cancel; duplicate
   names include notebook references. Relationship details follow Create and Link.
-  Add parent is available on every profile, under Add a link for the first
-  parent and under Family after that. Reuse a person or create/import one
+  Add parent is available on every profile, in the Family section alongside
+  the other eligible add commands. Reuse a person or create/import one
   through the shared editor. The selected person is the parent of the open profile.
   Multiple explicit parents are allowed. Removing a relationship keeps both people.
 - Record multiple pets in a person's profile. Choose a species, then optionally
