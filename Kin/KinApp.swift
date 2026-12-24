@@ -86,6 +86,7 @@ private struct NotebookRoot: View {
                     case "import-preservation": store = try DevelopmentPreview.importPreservationNotebook()
                     case "filter-fixture": store = try DevelopmentPreview.filterNotebook()
                     case "family-tree": store = try DevelopmentPreview.familyTreeNotebook()
+                    case "identity-card": store = try DevelopmentPreview.identityCardNotebook()
                     case "relationship-actions": store = try DevelopmentPreview.relationshipActionsNotebook()
                     case "relationships-empty": store = try DevelopmentPreview.relationshipNotebook(onlySource: true)
                     case "delete-failure": store = try DevelopmentPreview.relationshipNotebook(failDeletion: true)

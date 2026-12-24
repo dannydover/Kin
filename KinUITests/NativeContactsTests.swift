@@ -139,12 +139,13 @@ final class NativeContactsTests: XCTestCase {
             attachment.lifetime = .keepAlways; add(attachment)
             app.buttons["contact-import"].tap()
             XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
+            let birthday = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",String(birthYear))).firstMatch
+            XCTAssertTrue(birthday.waitForExistence(timeout: 5))
             if isAdult {
+                revealProfileDetails(in: app)
                 XCTAssertTrue(app.staticTexts["Gender"].exists)
                 XCTAssertTrue(app.staticTexts["Female"].exists)
             }
-            let birthday = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",String(birthYear))).firstMatch
-            XCTAssertTrue(birthday.waitForExistence(timeout: 5))
             app.terminate(); app.launch(); app.staticTexts[name].tap()
             XCTAssertTrue(birthday.waitForExistence(timeout: 5))
             app.navigationBars.buttons["Edit"].tap(); app.swipeUp()

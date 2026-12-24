@@ -1,6 +1,96 @@
 import XCTest
 
 final class DesignFlowTests: XCTestCase {
+    @MainActor func testIdentityCardOmitsMissingDetailsAtBothTextSizes() {
+        checkIdentityCard(for: "Jordan Park") { app, size in
+            for item in ["profile-basics", "Age unknown", "Unspecified", "Birthday", "School grade",
+                         "Allergies", "profile-notes", "Family"] {
+                XCTAssertFalse(app.staticTexts[item].exists, "Unexpected \(item) on a name-only profile")
+            }
+            capture("Name only - " + size)
+            revealProfileItem(app.buttons["Add parent"], in: app)
+        }
+    }
+
+    @MainActor func testIdentityCardShowsFactsAndNoteBeforeFamilyAtBothTextSizes() {
+        checkIdentityCard(for: "Katie Chen") { app, size in
+            let basics = app.staticTexts["profile-basics"]
+            XCTAssertEqual(basics.label, "38 years · Friend")
+            XCTAssertLessThanOrEqual(app.staticTexts["profile-name"].frame.maxY, basics.frame.minY)
+            capture("Adult with photo - " + size)
+
+            let birthday = app.staticTexts["Birthday"]
+            let note = app.staticTexts["profile-notes"]
+            let family = app.staticTexts["Family"]
+            revealProfileItem(birthday, in: app)
+            revealProfileItem(note, in: app)
+            XCTAssertEqual(note.label, "Ask how the pottery class went.")
+            XCTAssertLessThan(birthday.frame.maxY, note.frame.minY)
+            revealProfileItem(family, in: app)
+            XCTAssertLessThan(note.frame.maxY, family.frame.minY)
+            capture("Saved note and family - " + size)
+        }
+    }
+
+    @MainActor func testIdentityCardChildShowsGradeAndLinksAtBothTextSizes() {
+        checkIdentityCard(for: "Katie Chen") { app, size in
+            let child = app.staticTexts["Mina Chen"]
+            revealProfileItem(child, in: app)
+            child.tap()
+            XCTAssertTrue(app.navigationBars["Mina Chen"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["profile-name"].label, "Mina Chen")
+            XCTAssertEqual(app.staticTexts["profile-basics"].label, "8 years")
+            capture("Child without a photo - " + size)
+
+            // The fixture has a January birthday. Kin changes grades on September 1.
+            let month = Calendar(identifier: .gregorian).component(.month, from: Date())
+            revealProfileItem(app.staticTexts[month < 9 ? "2nd Grade" : "3rd Grade"], in: app)
+            revealProfileItem(app.staticTexts["Cashews"], in: app)
+            let note = app.staticTexts["profile-notes"]
+            revealProfileItem(note, in: app)
+            XCTAssertEqual(note.label, "Bring the star map.")
+            capture("Child details - " + size)
+
+            let parent = app.staticTexts["Sam Lee"]
+            revealProfileItem(parent, in: app)
+            capture("Child family links - " + size)
+            parent.tap()
+            XCTAssertTrue(app.navigationBars["Sam Lee"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["profile-name"].label, "Sam Lee")
+        }
+    }
+
+    @MainActor private func checkIdentityCard(for name: String, check: (XCUIApplication, String) -> Void) {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for (category, size) in [("UICTContentSizeCategoryL", "standard"),
+                                 ("UICTContentSizeCategoryAccessibilityXXXL", "largest")] {
+            app.launchArguments = ["--kin-preview", "identity-card", "-UIPreferredContentSizeCategoryName", category]
+            app.launch()
+            XCTAssertTrue(app.navigationBars["Main list"].waitForExistence(timeout: 10))
+            let person = app.staticTexts[name]
+            revealProfileItem(person, in: app)
+            person.tap()
+            XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["profile-name"].label, name)
+            XCTAssertTrue(app.navigationBars.buttons["Edit"].isHittable)
+            check(app, size)
+            app.terminate()
+        }
+    }
+
+    @MainActor private func revealProfileItem(_ item: XCUIElement, in app: XCUIApplication,
+                                             file: StaticString = #filePath, line: UInt = #line) {
+        // Move a little at a time so adjacent facts stay visible at the largest text size.
+        for _ in 0..<16 {
+            if item.exists && item.isHittable && item.frame.midY < app.frame.maxY - 44 { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        }
+        XCTFail("Could not reveal \(item)", file: file, line: line)
+    }
+
     @MainActor func testFourChildPreviewAndEditSheet() {
         continueAfterFailure = false
         let app = XCUIApplication()

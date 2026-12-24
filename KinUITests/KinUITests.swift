@@ -2,6 +2,14 @@ import XCTest
 import Contacts
 import UIKit
 
+/// Details is the last profile section. Load its rows before checking optional facts.
+@MainActor func revealProfileDetails(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    let visibility = app.staticTexts["List visibility"]
+    for _ in 0..<5 where !visibility.isHittable { app.swipeUp() }
+    XCTAssertTrue(visibility.isHittable, file: file, line: line)
+    XCTAssertTrue(app.staticTexts["Details"].exists, file: file, line: line)
+}
+
 final class KinUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -347,10 +355,15 @@ final class KinUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Biological parent"].exists)
         app.staticTexts["John Appleseed"].tap()
         XCTAssertTrue(app.navigationBars["John Appleseed"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Gender"].exists)
-        XCTAssertTrue(app.staticTexts["Unspecified"].exists)
+        XCTAssertTrue(app.staticTexts["Family"].exists)
         XCTAssertTrue(app.staticTexts["Synthetic Named"].exists)
         capture(app,"Imported parent links back to the original child")
+        revealProfileDetails(in: app)
+        XCTAssertFalse(app.staticTexts["Gender"].exists)
+        XCTAssertFalse(app.staticTexts["Unspecified"].exists)
+        app.navigationBars.buttons["Edit"].tap()
+        XCTAssertEqual(app.buttons["gender-choice"].value as? String, "Unspecified")
+        app.navigationBars["Edit person"].buttons["Cancel"].tap()
         app.terminate(); app.launch()
         XCTAssertFalse(app.staticTexts["John Appleseed"].exists)
         app.staticTexts["Synthetic Named"].tap(); reveal(app.staticTexts["John Appleseed"],in: app)
@@ -517,9 +530,11 @@ final class KinUITests: XCTestCase {
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Child 3"].waitForExistence(timeout: 5))
         app.staticTexts["Child 3"].tap()
-        app.swipeUp()
+        XCTAssertTrue(app.navigationBars["Child 3"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Synthetic A"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Synthetic B"].exists)
+        XCTAssertTrue(app.buttons["Edit relationship with Synthetic A"].exists)
+        XCTAssertTrue(app.buttons["Edit relationship with Synthetic B"].exists)
         app.navigationBars.buttons["Edit"].tap()
         app.textFields["First name (optional)"].tap(); app.textFields["First name (optional)"].typeText("Synthetic Shared Child")
         app.buttons["Save"].tap()
@@ -549,9 +564,12 @@ final class KinUITests: XCTestCase {
             app.staticTexts[name].tap()
             XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
             XCTAssertTrue(app.buttons["Edit"].exists)
-            XCTAssertTrue(app.staticTexts["Gender"].exists)
-            XCTAssertTrue(app.staticTexts["Unspecified"].exists)
+            let relative = name == "Synthetic Named" ? "Synthetic Unlisted" : "Synthetic Named"
+            XCTAssertTrue(app.buttons["Edit relationship with " + relative].exists)
             capture(app, "All people opens selected profile " + name)
+            revealProfileDetails(in: app)
+            XCTAssertFalse(app.staticTexts["Gender"].exists)
+            XCTAssertFalse(app.staticTexts["Unspecified"].exists)
             app.navigationBars.buttons["All people"].tap()
             XCTAssertTrue(app.navigationBars["All people"].exists)
         }
@@ -750,16 +768,22 @@ final class KinUITests: XCTestCase {
         app.buttons["Estimated age"].tap()
         chooseAge(app,value: 3)
         app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["Add a link"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add parent"].exists)
         XCTAssertFalse(app.buttons["Add partner"].exists); XCTAssertFalse(app.buttons["Add child"].exists)
         XCTAssertFalse(app.staticTexts["Partners"].exists); XCTAssertFalse(app.staticTexts["Children"].exists)
-        XCTAssertTrue(app.staticTexts["Parents"].exists)
-        capture(app, "Under sixteen profile keeps Parents and hides family add controls")
+        XCTAssertFalse(app.staticTexts["Parents"].exists)
+        XCTAssertFalse(app.staticTexts["Family"].exists)
+        capture(app, "Under sixteen profile keeps Add parent and hides Add partner and Add child")
         app.navigationBars.buttons["Edit"].tap()
         let birthday = editorBirthInformation(app, expected: "Birth information, Estimated age")
         birthday.tap()
         XCTAssertTrue(app.buttons["Unknown"].waitForExistence(timeout: 5))
         app.buttons["Unknown"].tap(); app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Add partner"].waitForExistence(timeout: 5)); XCTAssertTrue(app.buttons["Add child"].exists)
+        XCTAssertTrue(app.buttons["Add parent"].exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Age unknown")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["Age estimate"].exists)
     }
     @MainActor func testEstimatedAgeWheelBoundariesAndCancel() {
         let app = XCUIApplication(); app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "estimated-age-boundary"]
@@ -1160,7 +1184,8 @@ final class KinUITests: XCTestCase {
         XCTAssertEqual(surname.value as? String,"Last name")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Child 2"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Biological parentage"].exists)
+        XCTAssertTrue(app.staticTexts["Child · Biological parentage"].exists)
+        XCTAssertFalse(app.staticTexts["Age unknown"].exists)
         app.navigationBars.buttons["Main list"].tap()
         let unknown = app.staticTexts["Age unknown"].firstMatch
         XCTAssertTrue(unknown.exists)

@@ -186,7 +186,7 @@ struct KinTitleFont: ViewModifier {
 extension View {
     /// Keep the native title for navigation history, Back and accessibility.
     /// The principal item supplies Kin’s typeface without styling system screens.
-    func kinNavigationTitle(_ title: String) -> some View {
+    func kinNavigationTitle(_ title: String, showsTitle: Bool = true) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -196,6 +196,8 @@ extension View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .accessibilityAddTraits(.isHeader)
+                        .opacity(showsTitle ? 1 : 0)
+                        .accessibilityHidden(!showsTitle)
                 }
             }
     }

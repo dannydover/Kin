@@ -162,6 +162,7 @@ Buttons that commit or cancel use a `Capsule`, not a rounded rectangle.
 | Element | Component | Size |
 | --- | --- | --- |
 | Adult by default | `PersonAvatar` / `InitialAvatar` (clay disc, serif initials) | 48 default, 64 in the editor |
+| Profile identity | `ProfileIdentity` with the same `PersonAvatar` for a monogram or an eligible photo | 88 |
 | Family tree, all ages | `PersonAvatar` with `colorByGender: true` | 42 in Tree, 38 in List |
 | Child preview on the Main list | `PersonAvatar` with `colorByGender: true` | `KinTheme.childDiscDiameter` (34, scaled) |
 | Pet | `PetBadge` (brown disc, accent glyph) | 34, scaled |
@@ -253,13 +254,23 @@ Start a new screen from the closest recipe and the existing screen it names.
 search through `.kinSearch`. Rows are `.kinPanel()` cards or `PersonRow`s.
 Filtered-out results get an empty state with a “Clear search and filters” path.
 
-**Profile** ([PersonDetail](../Kin/Views/PersonDetail.swift)). An
-`.insetGrouped` list with `.kinForm()`. The header card is avatar + `KinTitle`
-(`profile`) + subtitle, then a `divider` rule and caption-labelled facts. One
-`KinSectionHeading` section per relationship type. Rows are tappable people
-with a pencil `ProfileRowEditAction`. Each section ends with its
-`RelationshipProfileAction` (“Add …”). Explanations go in section footers in
-`helperText`. **Edit** is in the navigation bar.
+**Profile** ([PersonDetail](../Kin/Views/PersonDetail.swift)). Start with
+an `.insetGrouped` list and `.kinForm()`. Center `ProfileIdentity` on the
+backdrop. The monogram or eligible photo sits above the full `KinTitle`
+(`profile`) and any known age or connections. Keep **Edit** and Back in
+the navigation bar. Show the inline title when the identity scrolls away.
+
+Use a `KinCard` for the birthday or age estimate, grade, recorded allergies,
+relationship to you and notes. Let facts stack when needed. Keep the full
+note below the facts and divide them only when both are present. Omit an
+empty card. Group recorded partners, children and parents in **Family**.
+Keep each person's navigation link separate from the `ProfileRowEditAction`
+pencil. Use `RelationshipProfileAction` for add commands. Place them after
+the linked people, or after each group at accessibility sizes. Put commands
+for missing groups under **Add a link**. Preserve age restrictions. Keep
+pets and derived relatives separate. Use **Family tree** for the comparison
+and tree actions when there are no derived relatives. Show recorded gender
+and list visibility under **Details**.
 
 **Editor sheet** ([PersonEditor](../Kin/Views/PersonEditor.swift),
 [QuickAddPersonView](../Kin/Views/QuickAddPersonView.swift)). A
@@ -375,7 +386,7 @@ anything. It isn't available in the production Release build. The equivalent
 debug launch argument is `--kin-design-gallery`.
 
 To see real screens with synthetic data, launch a Debug build with
-`--kin-preview family-tree` (or `index-pets`, `relationships`, `babies`). These
+`--kin-preview family-tree` (or `identity-card`, `index-pets`, `relationships`, `babies`). These
 notebooks are memory-only.
 
 When changing a style, compare enabled and disabled examples, tap the

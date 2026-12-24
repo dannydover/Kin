@@ -73,6 +73,12 @@ struct KinDesignGallery: View {
                 } header: {
                     KinSectionHeading(text: "Sheet actions")
                 }
+                Section {
+                    ProfileIdentity(person: Person(firstName: "Jordan", lastName: "Park"), today: Date())
+                        .listRowBackground(Color.clear)
+                } header: {
+                    KinSectionHeading(text: "Profile identity")
+                }
                 // Foundations follow the components so the component examples stay
                 // on screen at launch, where DesignGalleryUITests checks them.
                 KinGalleryFoundations()

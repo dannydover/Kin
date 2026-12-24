@@ -19,6 +19,7 @@ final class IndexMembershipUITests: XCTestCase {
         XCTAssertEqual(editorSwitchWrapper("Friend", in: app).value as? String,"0")
         XCTAssertTrue(app.buttons["Save"].isEnabled); app.buttons["Save"].doubleTap()
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
+        revealProfileDetails(in: app)
         XCTAssertTrue(app.staticTexts["On the Main list"].exists)
         XCTAssertFalse(app.staticTexts["Not on the Main list. Listed in All people."].exists)
         let editID = app.navigationBars[name].buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@","edit-person-")).firstMatch.identifier
@@ -51,8 +52,12 @@ final class IndexMembershipUITests: XCTestCase {
         app.buttons["Cancel"].tap(); XCTAssertTrue(app.staticTexts["Keep your people close."].exists)
         app.buttons["Add person"].tap(); first.tap(); first.typeText("Synthetic Source")
         app.buttons["Save"].doubleTap(); XCTAssertTrue(app.navigationBars["Synthetic Source"].waitForExistence(timeout: 5))
+        revealProfileDetails(in: app)
         XCTAssertTrue(app.staticTexts["On the Main list"].exists)
-        app.buttons["Add child"].tap(); app.buttons["Create new person"].tap()
+        let addChild = app.buttons["Add child"]
+        for _ in 0..<5 where !addChild.isHittable { app.swipeDown() }
+        XCTAssertTrue(addChild.isHittable)
+        addChild.tap(); app.buttons["Create new person"].tap()
         first.tap(); first.typeText("Synthetic Linked Child")
         XCTAssertEqual(inclusion(app).value as? String,"0")
         XCTAssertEqual(editorSwitchWrapper("Friend", in: app).value as? String,"0")
@@ -60,6 +65,7 @@ final class IndexMembershipUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Edit relationship with Synthetic Linked Child"].waitForExistence(timeout: 5))
         app.staticTexts["Synthetic Linked Child"].tap()
         XCTAssertTrue(app.navigationBars["Synthetic Linked Child"].waitForExistence(timeout: 5))
+        revealProfileDetails(in: app)
         XCTAssertTrue(app.staticTexts["Not on the Main list. Listed in All people."].exists)
         XCTAssertFalse(app.staticTexts["On the Main list"].exists)
         app.navigationBars.buttons["Synthetic Source"].tap()

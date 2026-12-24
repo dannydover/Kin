@@ -478,6 +478,9 @@ Run 42050345797 also ended with UI-3 cancelled and no retained result or simulat
 | `ContactExportUITests.testSavedEditorGroupsContactsBelowPhotoAtBothTextSizes` | app UI | Saved editor section order, explanatory copy, and access to export at standard and largest text. |
 | `DesignFlowTests.testEditorSectionSpacingWithFootersAtBothTextSizes` | app UI | Child editor sections with footers at standard and largest text. |
 | `DesignFlowTests.testFamilyIndexOmitsUnknownPetAgeAndKeepsKnownAge` | app UI | Pet age labels in Main list show known values and omit unknown values. |
+| `DesignFlowTests.testIdentityCardOmitsMissingDetailsAtBothTextSizes` | app UI | Name-only profiles omit missing basics, facts, notes and family rows while keeping add actions reachable. |
+| `DesignFlowTests.testIdentityCardShowsFactsAndNoteBeforeFamilyAtBothTextSizes` | app UI | An eligible adult profile shows the name, age, category, birthday and saved note before family links. |
+| `DesignFlowTests.testIdentityCardChildShowsGradeAndLinksAtBothTextSizes` | app UI | Open a child and a linked parent, checking grade, allergies and note at standard and largest text. |
 | `DesignFlowTests.testMainListCardWithoutChildrenOmitsPlaceholder` | app UI | Main list omits its empty children section. |
 | `DesignFlowTests.testNewContactCanSaveWithStandaloneNoPhotoButtonAtLargestText` | app UI | Synthetic Contacts review and save without a photo at largest text. |
 | `DesignFlowTests.testPetBadgesOnMainListAndProfileAtBothTextSizes` | app UI | Pet badge presentation and direct editing from a person’s profile at both sizes. |

@@ -5,6 +5,30 @@ import SwiftUI
 
 /// Synthetic, memory-only fixture for age/layout regressions. Never opens a notebook.
 @MainActor enum DevelopmentPreview {
+    /// A name alone, an eligible image, and a school-age child with two recorded parents.
+    static func identityCardNotebook(today: Date = Date()) throws -> KinStore {
+        let store = try KinStore(inMemory: true)
+        let year = CivilDate(today, timeZone: .current).year
+        func birthday(_ years: Int) -> Birthday {
+            .exact(CivilDate(year: year - years, month: 1, day: 1))
+        }
+        var sparse = Person(firstName: "Jordan", lastName: "Park")
+        sparse.isListed = true
+        var katie = Person(firstName: "Katie", lastName: "Chen", gender: .female, birthday: birthday(38),
+                           connections: [.friend], photo: UIImage(named: "KinLogo")?.pngData())
+        katie.notes = "Ask how the pottery class went."
+        let sam = Person(firstName: "Sam", lastName: "Lee", birthday: birthday(40))
+        var mina = Person(firstName: "Mina", lastName: "Chen", gender: .female, birthday: birthday(8))
+        mina.notes = "Bring the star map."
+        mina.allergies = "Cashews"
+        try store.savePerson(sparse, today: today)
+        try store.savePerson(katie, today: today)
+        try store.savePerson(sam, today: today, relationship: .partner(of: katie.id, status: .current))
+        try store.savePerson(mina, today: today, relationship: .child(of: katie.id, parentage: .biological))
+        try store.saveParentLink(ParentLink(parentID: sam.id, childID: mina.id, parentage: .biological))
+        return store
+    }
+
     static func relationshipNotebook(onlySource: Bool = false, failDeletion: Bool = false) throws -> KinStore {
         let store = try KinStore(inMemory: true,saveContext: { context in
             if failDeletion && !context.deletedObjects.isEmpty { throw CocoaError(.fileWriteNoPermission) }

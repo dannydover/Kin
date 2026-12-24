@@ -16,6 +16,9 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
 
 - One authoritative Person with a stable identity, optional names, gender, notes,
   optional protected adult photo, and unknown, exact, or estimated birth information.
+- Each profile starts with initials or an eligible photo, the person's name and
+  any known age and connections. Saved facts and notes appear above Family.
+  Tap a name to open a relative's profile or the pencil to edit the relationship.
 - Independent Friend, Family, and Colleague connections under Your connection.
   Optional connection labels are independent of the explicit Show on main list choice.
   Direct additions start listed; relationship-based additions start unlisted. All people,
@@ -28,9 +31,9 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
   Link an existing person opens a separate searchable list populated immediately.
   Tapping a person opens an unsaved relationship editor with Save/Cancel; duplicate
   names include notebook references. Relationship details follow Create and Link.
-  Add parent is available in every profile’s Parents section, including children
-  under 16 and profiles with no parents yet. Reuse a person or create/import one
-  through the shared editor; the selected person is the parent of the open profile.
+  Add parent is available on every profile, under Add a link for the first
+  parent and under Family after that. Reuse a person or create/import one
+  through the shared editor. The selected person is the parent of the open profile.
   Multiple explicit parents are allowed. Removing a relationship keeps both people.
 - Record multiple pets in a person's profile. Choose a species, then optionally
   record an exact birthday or a life-stage estimate for a dog (Puppy, Middle-aged,
@@ -60,8 +63,8 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
 - Shared Add/Edit workflows, one-time Contacts imports, and explicit Save/Cancel.
   Review eligible Contacts photos before importing; reviewed age and explicit
   photo choices retain the same established-adult rules.
-- Record optional allergies for a child. Saved text is visible in the child's
-  profile and on the parent's Children section, and stays in Kin.
+- Record optional allergies for a child. Saved text appears on the child's
+  profile and in the parent's Family section, and stays in Kin.
 - Export a saved person to Apple Contacts from their editor after reviewing the
   fields and account. An eligible photo is opt-in; the destination account may
   sync the card. See [supported fields and account rules](Development/ContactsExport.md).
@@ -82,9 +85,10 @@ profile to include that person on the Main list. Changing categories never chang
 The toggle explains: “Show this person on the main list.”
 Legacy payloads without the optional inclusion field retain their previous
 category-based visibility. Opening them does not rewrite records or reset data.
-Profiles with a recorded current age under 16 hide Partners and Children, including
-their add controls; Parents, Add parent, and all stored links remain. Unknown ages are not assumed
-to be under 16. This display rule is separate from the adult-photo requirement.
+Profiles with a recorded current age under 16 hide partner and child rows
+and their add controls. Parent links and Add parent remain visible. All stored
+links remain intact. Unknown ages are not assumed to be under 16. This display
+rule is separate from the adult-photo requirement.
 
 Estimated ages use a native scrollable wheel from 0 to 120 in a compact sheet,
 with a larger sheet at accessibility text sizes. Done applies the chosen age to

@@ -44,12 +44,32 @@ import Testing
         #expect(try render(.other, .unknown) == cream)
         #expect(try render(.male, adult, colorByGender: false) != blue)
 
-        let photo = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).pngData { context in
-            UIColor.white.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
-        }
+        let photo = syntheticPhoto()
         #expect(try render(.male, adult, photo: photo) != blue)
         #expect(try render(.male, minor, photo: photo) == blue)
         #expect(try render(.male, .unknown, photo: photo) == blue)
+    }
+
+    @Test("Profile identity uses a photo only for an established adult")
+    func profileIdentityPhotoEligibility() throws {
+        let today = CivilDate(year: 2026, month: 10, day: 23).pickerDate
+        let photo = syntheticPhoto()
+        func render(_ birthday: Birthday, photo: Data?) throws -> Data {
+            let person = Person(firstName: "Jordan", lastName: "Park", birthday: birthday, photo: photo)
+            let identity = ProfileIdentity(person: person, today: today).frame(width: 320)
+            return try #require(ImageRenderer(content: identity).uiImage?.pngData())
+        }
+        let adult = Birthday.exact(CivilDate(year: 1980, month: 1, day: 1))
+        let minor = Birthday.exact(CivilDate(year: 2020, month: 1, day: 1))
+        #expect(try render(adult, photo: photo) != render(adult, photo: nil))
+        #expect(try render(minor, photo: photo) == render(minor, photo: nil))
+        #expect(try render(.unknown, photo: photo) == render(.unknown, photo: nil))
+    }
+
+    private func syntheticPhoto() -> Data {
+        UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).pngData { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
     }
 }

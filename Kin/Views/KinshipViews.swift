@@ -29,8 +29,7 @@ enum KinRoute: Hashable {
     }
 }
 
-/// Derived relatives on a profile. Recorded parents, children and partners
-/// keep their own sections, so recorded and derived never share a row.
+/// Keep derived relatives separate from the recorded links in Family.
 struct DerivedKinshipSection: View {
     let store: KinStore
     let personID: UUID
@@ -50,11 +49,11 @@ struct DerivedKinshipSection: View {
             RelationshipProfileAction(title: "View family tree", systemImage: "tree") {
                 open(.familyTree(center: personID))
             }
-        } header: { KinSectionHeading(text: "Derived relatives") } footer: {
-            Text(relatives.isEmpty
-                 ? "Kin uses parent and current partner links to find relatives such as siblings, cousins and in-laws. None are established yet."
-                 : "These relatives update when parent or current partner links change. Open one to see how.")
-                .foregroundStyle(KinTheme.helperText)
+        } header: { KinSectionHeading(text: relatives.isEmpty ? "Family tree" : "Derived relatives") } footer: {
+            if !relatives.isEmpty {
+                Text("These relatives update when parent or current partner links change. Open one to see how.")
+                    .foregroundStyle(KinTheme.helperText)
+            }
         }
     }
 
