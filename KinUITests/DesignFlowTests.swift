@@ -327,7 +327,12 @@ final class DesignFlowTests: XCTestCase {
             XCTAssertEqual(app.staticTexts["profile-basics"].label, "42 years · Friend")
             capture(large ? "Profile age - largest" : "Profile age - standard")
             for spokenAge in ["1 year", "3 months", "1 month"] {
+                // Relationship rows may be ordered independently from Main list previews.
+                // Search each age from the top rather than assuming its position.
                 let age = app.staticTexts[spokenAge].firstMatch
+                if !age.exists || !age.isHittable {
+                    for _ in 0..<5 { app.swipeDown() }
+                }
                 revealProfileItem(age, in: app)
                 XCTAssertEqual(age.label, spokenAge)
                 XCTAssertLessThanOrEqual(age.frame.maxX, app.frame.maxX)
