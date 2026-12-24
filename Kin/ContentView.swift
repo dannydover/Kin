@@ -227,7 +227,6 @@ struct FamilyIndexRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var adultSize = 40.0
     @ScaledMetric(relativeTo: .body) private var childSize = KinTheme.childDiscDiameter
-    private let avatarTextSpacing: CGFloat = 12
     private var rules: AgeRules { AgeRules(calendar: .current) }
     private let childPreviewLimit = 4
     private let petPreviewLimit = 4
@@ -235,10 +234,10 @@ struct FamilyIndexRow: View {
     private var previewRowLayout: AnyLayout {
         typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: avatarTextSpacing))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: KinSpacing.m))
     }
     private var previewColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading),
+        Array(repeating: GridItem(.flexible(), spacing: KinSpacing.m, alignment: .topLeading),
               count: typeSize.isAccessibilitySize ? 1 : 2)
     }
     private var children: [Person] {
@@ -256,6 +255,9 @@ struct FamilyIndexRow: View {
 
     var spokenSummary: String {
         var details = [person.displayName]
+        if rules.age(for: person.birthday, on: today) != nil {
+            details.append(spokenAgeOrGrade(rules.displayAge(for: person.birthday, on: today)))
+        }
         if let partnerSummary { details.append(partnerSummary) }
         let children = children
         for child in children.prefix(childPreviewLimit) {
@@ -301,45 +303,95 @@ struct FamilyIndexRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: avatarTextSpacing))) {
+        VStack(alignment: .leading, spacing: KinSpacing.m) {
+            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: KinSpacing.m)) : AnyLayout(HStackLayout(spacing: KinSpacing.m))) {
                 PersonAvatar(person: person, today: today, size: adultSize)
-                VStack(alignment: .leading, spacing: 1) {
-                    KinTitle(text: person.displayName)
-                        .foregroundStyle(KinTheme.text)
-                        .background(KinTheme.surface)
+                VStack(alignment: .leading, spacing: KinSpacing.xxs) {
+                    nameAndAge(person, isPreview: false)
                     if let partnerSummary {
                         Text(verbatim: partnerSummary)
                             .font(.subheadline).foregroundStyle(KinTheme.secondary)
                     }
                 }.fixedSize(horizontal: false, vertical: true)
             }
-            if !children.isEmpty {
-                LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 12) {
-                    ForEach(children.prefix(childPreviewLimit)) { child in
-                        previewRowLayout {
-                            PersonAvatar(person: child, today: today, size: childSize, colorByGender: true)
-                                .frame(width: adultSize)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(verbatim: child.displayName).font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(KinTheme.text)
-                                Text(verbatim: rules.displayAge(for: child.birthday, on: today))
-                                    .font(.caption).foregroundStyle(KinTheme.secondary)
-                                if let grade = rules.grade(for: child.birthday, on: today) {
-                                    SchoolGradeLabel(grade: grade).font(.caption).foregroundStyle(KinTheme.secondary)
-                                }
-                            }.fixedSize(horizontal: false, vertical: true)
-                        }.accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("child-preview-" + child.id.uuidString)
-                    }
-                    if children.count > childPreviewLimit { Text("+\(children.count - childPreviewLimit) more").font(.caption).foregroundStyle(KinTheme.secondary) }
-                }
-            }
+            childPreviews
             if !pets.isEmpty { petPreviews }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(13)
         .kinPanel()
+    }
+
+    @ViewBuilder private func displayName(_ subject: Person, isPreview: Bool) -> some View {
+        if isPreview {
+            Text(verbatim: subject.displayName).font(.subheadline.weight(.semibold))
+                .foregroundStyle(KinTheme.text)
+        } else {
+            KinTitle(text: subject.displayName, size: KinTitleSize.card)
+                .foregroundStyle(KinTheme.text)
+                .background(KinTheme.surface)
+        }
+    }
+
+    /// Keep each parenthesized age together, moving it below the name when needed.
+    @ViewBuilder private func nameAndAge(_ subject: Person, isPreview: Bool) -> some View {
+        let name = displayName(subject, isPreview: isPreview)
+        if let age = rules.mainListAge(for: subject.birthday, on: today) {
+            let label = Text(verbatim: age)
+                .font(isPreview ? .caption : .subheadline)
+                .foregroundStyle(KinTheme.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: KinSpacing.xs) { name; label }
+                    .fixedSize()
+                VStack(alignment: .leading, spacing: KinSpacing.xxs) { name; label }
+            }
+        } else {
+            name
+            if isPreview {
+                Text(verbatim: rules.displayAge(for: subject.birthday, on: today))
+                    .font(.caption).foregroundStyle(KinTheme.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder private var childPreviews: some View {
+        let all = children
+        let visible = all.prefix(childPreviewLimit)
+        // An unpaired child has the full card width for their name and age.
+        let pairs = visible.prefix(visible.count - visible.count % 2)
+        if !pairs.isEmpty {
+            // Give each name the whole column before switching to a single column.
+            let layout = typeSize == .xxLarge || typeSize == .xxxLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: KinSpacing.xs))
+                : previewRowLayout
+            LazyVGrid(columns: previewColumns, alignment: .leading, spacing: KinSpacing.m) {
+                ForEach(pairs) { childPreview($0, layout: layout) }
+            }
+        }
+        if visible.count > pairs.count, let last = visible.last {
+            // Keep the unpaired preview's accessibility identifier local to its cell.
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading)], alignment: .leading) {
+                childPreview(last, layout: previewRowLayout)
+            }
+        }
+        if all.count > visible.count {
+            Text("+\(all.count - visible.count) more").font(.caption).foregroundStyle(KinTheme.secondary)
+        }
+    }
+
+    private func childPreview(_ child: Person, layout: AnyLayout) -> some View {
+        layout {
+            PersonAvatar(person: child, today: today, size: childSize, colorByGender: true)
+                .frame(width: adultSize)
+            VStack(alignment: .leading, spacing: KinSpacing.xxs) {
+                nameAndAge(child, isPreview: true)
+                if let grade = rules.grade(for: child.birthday, on: today) {
+                    SchoolGradeLabel(grade: grade).font(.caption).foregroundStyle(KinTheme.secondary)
+                }
+            }.fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("child-preview-" + child.id.uuidString)
     }
 
     private var petPreviews: some View {

@@ -79,6 +79,7 @@ private struct NotebookRoot: View {
                 if let index = arguments.firstIndex(of: "--kin-preview"), arguments.indices.contains(index + 1) {
                     switch arguments[index + 1] {
                     case "babies": store = try DevelopmentPreview.babyNotebook()
+                    case "main-list-ages": store = try DevelopmentPreview.mainListAgesNotebook()
                     case "index-alignment": store = try DevelopmentPreview.indexAlignmentNotebook()
                     case "index-pets": store = try DevelopmentPreview.indexAlignmentNotebook(includePets: true)
                     case "index-shared-pet": store = try DevelopmentPreview.indexAlignmentNotebook(includePets: true, shareDog: true)

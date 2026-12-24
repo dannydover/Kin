@@ -114,6 +114,30 @@ import SwiftUI
         }
         return store
     }
+    static func mainListAgesNotebook(today: Date = Date()) throws -> KinStore {
+        let store = try KinStore(inMemory: true)
+        let day = CivilDate(today, timeZone: .current)
+        func monthsAgo(_ months: Int) -> Birthday {
+            let calendar = CivilDate.pickerCalendar
+            let birth = calendar.date(byAdding: .month, value: -months, to: day.pickerDate)!
+            return .exact(CivilDate(birth, timeZone: calendar.timeZone))
+        }
+        let marcus = Person(firstName: "Marcus", lastName: "Hill",
+                            birthday: .exact(CivilDate(year: day.year - 42, month: 1, day: 1)), connections: [.friend])
+        try store.savePerson(marcus, today: today)
+        try store.savePerson(Person(firstName: "Sam", lastName: "Lee"), today: today,
+                             relationship: .partner(of: marcus.id, status: .current))
+        let children = [
+            Person(firstName: "Eli", lastName: "Hill", gender: .male, birthday: monthsAgo(12)),
+            Person(firstName: "Ada", lastName: "Hill", gender: .female, birthday: monthsAgo(3)),
+            Person(firstName: "June", lastName: "Hill", gender: .female, birthday: monthsAgo(1))
+        ]
+        for child in children {
+            try store.savePerson(child, today: today, relationship: .child(of: marcus.id, parentage: .unspecified))
+        }
+        return store
+    }
+
     static func indexAlignmentNotebook(today: Date = Date(), includePets: Bool = false, shareDog: Bool = false) throws -> KinStore {
         let store = try KinStore(inMemory: true)
         let parent = Person(firstName: "Synthetic Index Parent", connections: [.friend])

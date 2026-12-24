@@ -7,6 +7,45 @@ private func regressionDay(_ year: Int, _ month: Int, _ day: Int, zone: TimeZone
     CivilDate.gregorian(in: zone).date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
 }
 @Suite("Retained civil age and presentation regressions") struct PersonAgeRegressionTests {
+    @Test("Main list ages follow edits and preserve full spoken units")
+    func mainListAgeEdits() {
+        let rules = AgeRules(calendar: regressionCalendar)
+        let day = CivilDate(year: 2026, month: 10, day: 15)
+        var person = Person(firstName: "Synthetic Example")
+        for (birthday, compact, full) in [
+            (Birthday.estimated(age: 0, referenceDate: day), "(~0 yo)", "~0 years"),
+            (Birthday.estimated(age: 5, referenceDate: day), "(~5 yo)", "~5 years"),
+            (Birthday.estimated(age: 42, referenceDate: day), "(~42)", "~42 years"),
+            (Birthday.exact(CivilDate(year: 1988, month: 10, day: 15)), "(38)", "38 years")
+        ] {
+            person.birthday = birthday
+            #expect(rules.mainListAge(for: person.birthday, on: day.pickerDate) == compact)
+            #expect(rules.displayAge(for: person.birthday, on: day.pickerDate) == full)
+        }
+        person.birthday = .unknown
+        #expect(rules.mainListAge(for: person.birthday, on: day.pickerDate) == nil)
+        #expect(rules.displayAge(for: person.birthday, on: day.pickerDate) == "Age unknown")
+    }
+    @Test("Main list switches from calendar months to years on the first birthday")
+    func mainListBabyAge() {
+        let rules = AgeRules(calendar: regressionCalendar)
+        let birth = Birthday.exact(CivilDate(year: 2026, month: 1, day: 31))
+        #expect(rules.mainListAge(for: birth, on: regressionDay(2026, 1, 30)) == nil)
+        #expect(rules.mainListAge(for: birth, on: regressionDay(2026, 2, 27)) == "(Less than 1 month)")
+        #expect(rules.mainListAge(for: birth, on: regressionDay(2026, 2, 28)) == "(1 month)")
+        #expect(rules.mainListAge(for: birth, on: regressionDay(2026, 4, 30)) == "(3 months)")
+        #expect(rules.mainListAge(for: birth, on: regressionDay(2027, 1, 30)) == "(11 months)")
+        #expect(rules.mainListAge(for: birth, on: regressionDay(2027, 1, 31)) == "(1 yo)")
+    }
+    @Test("Main list drops the child suffix when the displayed age reaches eighteen", arguments: [
+        (Birthday.exact(CivilDate(year: 2008, month: 10, day: 15)), "(17 yo)", "(18)"),
+        (.estimated(age: 17, referenceDate: CivilDate(year: 2025, month: 10, day: 15)), "(~17 yo)", "(~18)")
+    ])
+    func mainListAdultBoundary(_ birthday: Birthday, _ before: String, _ after: String) {
+        let rules = AgeRules(calendar: regressionCalendar)
+        #expect(rules.mainListAge(for: birthday, on: regressionDay(2026, 10, 14)) == before)
+        #expect(rules.mainListAge(for: birthday, on: regressionDay(2026, 10, 15)) == after)
+    }
     @Test("Profile relationship sections use recorded age with an independent sixteen boundary", arguments: [
         (Birthday.unknown, CivilDate(year: 2026, month: 10, day: 15), true),
         (.exact(CivilDate(year: 2010, month: 10, day: 15)), CivilDate(year: 2026, month: 10, day: 14), false),
@@ -52,6 +91,7 @@ private func regressionDay(_ year: Int, _ month: Int, _ day: Int, zone: TimeZone
         let birthday = Birthday.estimated(age: 18, referenceDate: CivilDate(year: 2026, month: 10, day: 16))
         let today = regressionDay(2026, 10, 15), tomorrow = regressionDay(2026, 10, 16)
         #expect(birthday.isStructurallyValid)
+        #expect(rules.mainListAge(for: birthday, on: today) == nil)
         #expect(throws: KinError.invalidBirthday) { try rules.validate(birthday, on: today) }
         #expect(!rules.allowsPhoto(birthday, on: today))
         try rules.validate(birthday, on: tomorrow)
@@ -104,6 +144,7 @@ private func regressionDay(_ year: Int, _ month: Int, _ day: Int, zone: TimeZone
         let rules = AgeRules(calendar: regressionCalendar), bad = Birthday.estimated(age: age,referenceDate: CivilDate(year: 2020,month: 1,day: 1))
         #expect(rules.age(for: bad,on: regressionDay(2026,10,15)) == nil)
         #expect(rules.displayAge(for: bad,on: regressionDay(2026,10,15)) == "Age unknown")
+        #expect(rules.mainListAge(for: bad, on: regressionDay(2026, 10, 15)) == nil)
         #expect(rules.grade(for: bad,on: regressionDay(2026,10,15)) == nil)
         #expect(!rules.allowsPhoto(bad,on: regressionDay(2026,10,15)))
     }

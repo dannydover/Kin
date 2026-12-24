@@ -101,6 +101,19 @@ Kin uses two families:
   | Small all-caps label (`SectionLabel`) | `.caption.weight(.medium)`, tracking 1.5 | `KinTheme.secondary` |
   | Feature names inside sentences | `FeatureReference` (semibold) | inherits |
 
+On Main list cards, `FamilyIndexRow` places a known age beside the name in
+`KinTheme.secondary`. Use `.subheadline` for the main age and `.caption` for
+child previews. Move the age below the name if the pair needs more room.
+Use `AgeRules.mainListAge` for (42), (1 yo), (1 month) and (3 months).
+Whole years use “yo” below 18. Estimates retain “~”. Omit an unknown age
+from the heading and keep “Age unknown” in child previews. The card's
+accessibility label uses full units and speaks “Approximately” for estimates.
+
+Pair up to four child previews, with a full-width final row for an unpaired
+child. At the two largest regular text sizes, stack each paired child's avatar
+above the text. Use one column at accessibility sizes. Check the real card
+with `--kin-preview main-list-ages` in Kin Dev.
+
 Use `.kinNavigationTitle(…)` for inline screen titles. It keeps the native
 navigation title and displays a `card`-size serif heading in the toolbar. The
 Main list has its own wordmark. The long Contacts import heading wraps in

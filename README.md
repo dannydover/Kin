@@ -52,8 +52,9 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
 - Filter the selected people list by All, Friend, Family or Colleague alongside
   name search. All includes visible people without a category; filters do not
   change records or list inclusion.
-- The Main list previews explicitly linked children with age and approximate
-  school-grade cues; the indexed person’s own age stays on their profile.
+- The Main list shows known ages beside names, including (42) for adults,
+  (1 yo) for children and (3 months) for babies. Estimates keep the ~ marker.
+  Cards preview up to four explicitly linked children with school grades when available.
 - Exact birthdays show completed calendar months before the first birthday, with
   “Less than 1 month” for newborns, then years. Estimates retain their precision.
 - A fresh Add child draft suggests the source person's surname once; it can be

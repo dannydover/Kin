@@ -136,7 +136,8 @@ final class DesignFlowTests: XCTestCase {
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "child-preview-"))
         XCTAssertEqual(previews.count, 4)
         XCTAssertTrue(app.staticTexts["+2 more"].exists)
-        let familySummary = "Synthetic Parent. Synthetic Unknown, Age unknown. Synthetic Newborn, Less than 1 month. Synthetic One Month, 1 month. Synthetic Eleven Months, 11 months. 2 more children"
+        let parentAge = Calendar(identifier: .gregorian).component(.year, from: Date()) - 1980
+        let familySummary = "Synthetic Parent. \(parentAge) years. Synthetic Unknown, Age unknown. Synthetic Newborn, Less than 1 month. Synthetic One Month, 1 month. Synthetic Eleven Months, 11 months. 2 more children"
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", familySummary)).firstMatch.isHittable)
         capture("Kin 2 index")
 
@@ -224,6 +225,8 @@ final class DesignFlowTests: XCTestCase {
             XCTAssertTrue(withGrade.exists)
             XCTAssertTrue(withoutGrade.exists)
             XCTAssertTrue(exactGrade.exists)
+            XCTAssertTrue(withGrade.label.contains("(~5 yo)"))
+            XCTAssertTrue(exactGrade.label.contains("(6 yo)"))
             XCTAssertTrue(withGrade.label.contains("Approximately Kindergarten"))
             XCTAssertFalse(withGrade.label.contains("~Kindergarten"))
             XCTAssertTrue(exactGrade.label.contains("1st Grade"))
@@ -263,6 +266,59 @@ final class DesignFlowTests: XCTestCase {
         XCTAssertTrue(card.exists, "The accessible card label should contain only the person's name.")
         card.tap()
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
+    }
+
+    @MainActor func testMainListCardAgesAtBothTextSizes() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        defer { app.terminate() }
+        for large in [false, true] {
+            app.launchArguments = ["--kin-preview", "main-list-ages", "-UIPreferredContentSizeCategoryName",
+                                   large ? "UICTContentSizeCategoryAccessibilityXXXL" : "UICTContentSizeCategoryL"]
+            app.launch()
+            let name = app.staticTexts["Marcus Hill"]
+            XCTAssertTrue(name.waitForExistence(timeout: 10))
+            let age = app.staticTexts["(42)"]
+            let partner = app.staticTexts["Partner: Sam Lee"]
+            XCTAssertTrue(age.exists && partner.exists)
+            XCTAssertFalse(name.frame.intersects(age.frame))
+            XCTAssertLessThanOrEqual(max(name.frame.maxY, age.frame.maxY), partner.frame.minY + 1)
+            if !large {
+                XCTAssertGreaterThan(age.frame.minX, name.frame.maxX)
+                XCTAssertTrue((name.frame.minY...name.frame.maxY).contains(age.frame.midY))
+            }
+            capture(large ? "Main list ages - largest" : "Main list ages - standard")
+
+            // The card speaks full units even when its child previews abbreviate years.
+            let summary = "Marcus Hill. 42 years. Partner: Sam Lee. Eli Hill, 1 year. Ada Hill, 3 months. June Hill, 1 month"
+            let card = app.buttons[summary]
+            XCTAssertTrue(card.exists)
+            let previews = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "child-preview-"))
+            func preview(_ name: String, _ age: String) -> XCUIElement {
+                previews.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", name, age)).firstMatch
+            }
+            XCTAssertEqual(previews.count, 3)
+            let eli = preview("Eli Hill", "(1 yo)")
+            let ada = preview("Ada Hill", "(3 months)")
+            let june = preview("June Hill", "(1 month)")
+            if large {
+                if !ada.isHittable { app.swipeUp() }
+                XCTAssertGreaterThan(ada.frame.minY, eli.frame.maxY)
+                if !june.isHittable { app.swipeUp() }
+                capture("Main list child ages - largest")
+            } else {
+                XCTAssertEqual(eli.frame.minY, ada.frame.minY, accuracy: 2)
+                XCTAssertGreaterThan(ada.frame.minX, eli.frame.maxX)
+            }
+            XCTAssertGreaterThan(june.frame.minY, ada.frame.maxY)
+            // At the largest size the card's center can be behind the search field.
+            let target = large ? june : card
+            XCTAssertTrue(target.isHittable)
+            target.tap()
+            XCTAssertTrue(app.navigationBars["Marcus Hill"].waitForExistence(timeout: 5))
+            app.terminate()
+        }
     }
 
     @MainActor func testFamilyIndexOmitsUnknownPetAgeAndKeepsKnownAge() {

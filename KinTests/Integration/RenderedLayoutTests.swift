@@ -23,6 +23,25 @@ import Testing
         #expect(standard.pngData() != nil && largest.pngData() != nil)
     }
 
+    @Test("Main list summaries speak estimates and refresh a child's age on their birthday")
+    func mainListSpokenAges() throws {
+        let store = try KinStore(inMemory: true)
+        let calendar = CivilDate.gregorian(in: .current)
+        let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 14, hour: 12)))
+        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: today))
+        let parent = Person(firstName: "Katie", lastName: "Chen",
+                            birthday: .estimated(age: 42, referenceDate: CivilDate(today, timeZone: .current)),
+                            connections: [.friend])
+        let child = Person(firstName: "Mina", lastName: "Chen",
+                           birthday: .exact(CivilDate(year: 2025, month: 6, day: 15)))
+        try store.savePerson(parent, today: today)
+        try store.savePerson(child, today: today, relationship: .child(of: parent.id, parentage: .unspecified))
+        let before = FamilyIndexRow(person: parent, store: store, today: today)
+        let after = FamilyIndexRow(person: parent, store: store, today: tomorrow)
+        #expect(before.spokenSummary == "Katie Chen. Approximately 42 years. Mina Chen, 11 months")
+        #expect(after.spokenSummary == "Katie Chen. Approximately 42 years. Mina Chen, 1 year")
+    }
+
     @Test("Family tree initials match child preview colors at any age and retain photo eligibility")
     func familyTreeAvatars() throws {
         let today = CivilDate(year: 2026, month: 10, day: 23).pickerDate
