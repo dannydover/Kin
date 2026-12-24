@@ -184,8 +184,32 @@ final class DesignFlowTests: XCTestCase {
                 app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
                 app.launch()
             }
+            XCTAssertTrue(app.navigationBars["Main list"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.staticTexts[longName].waitForExistence(timeout: 5))
             app.buttons["people-menu"].tap()
-            app.buttons["All People"].tap()
+            let allPeople = app.buttons["All People"]
+            // Under parallel simulator load the native menu can report its row
+            // before the presentation settles. Wait for a stable, hittable row
+            // before the single tap; the destination and trailing-edge checks
+            // still have to pass without retries.
+            var lastFrame: CGRect?
+            var stableSince = Date()
+            let menuReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                guard allPeople.exists && allPeople.isHittable else {
+                    lastFrame = nil
+                    return false
+                }
+                let frame = allPeople.frame
+                guard lastFrame == frame else {
+                    lastFrame = frame
+                    stableSince = Date()
+                    return false
+                }
+                return Date().timeIntervalSince(stableSince) >= 1
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [menuReady], timeout: 8), .completed,
+                           "Wait for the native navigation menu to settle")
+            allPeople.tap()
             XCTAssertTrue(app.navigationBars["All people"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.staticTexts[longName].exists)
             capture(large ? "All people cards - accessibility text" : "All people cards - standard text")
