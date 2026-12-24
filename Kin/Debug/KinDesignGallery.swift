@@ -144,7 +144,7 @@ struct KinDesignGallery: View {
                                 .kinSearch(query: $query)
                             }
                         } footer: {
-                            Text("Save and Cancel use Kin’s standard sheet toolbar.")
+                            Text("Check that Cancel stays legible on dark glass while scrolling and Save stands out in clay.")
                         }.listRowBackground(KinTheme.editableFormRow)
                     }
                         .kinForm()

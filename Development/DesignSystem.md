@@ -222,7 +222,7 @@ without mistaking it for the primary next step.
 | Secondary command below form content | `KinFormAction(primary: false)` in its own action section | Find existing contacts, Import from Contacts, Export to Contacts, This isn’t me |
 | Secondary button that must stay inside a grouped form | Same component with `inFormGroup: true` | Keep a button visibly styled when it intentionally stays in its group; never substitute a plain text row |
 | Destructive command below form content | `KinFormAction(role: .destructive)` in its own action section | Remove relationship, Delete person, Remove pet, Remove photo, Clear allergies, Delete all people |
-| Modal navigation-bar actions | `SheetEditActions` | Native glass Cancel; clay confirmation for Save, Done, or Import |
+| Modal navigation-bar actions | `SheetEditActions` | Tint the native Cancel glass with `KinTheme.surface` for contrast behind `KinTheme.text`. Use clay for Save, Done, or Import. |
 | Profile or relationship action | One `RelationshipProfileAction` per row in a shared section | Add child, Add pet, Compare with someone, View family tree |
 | Pinned or scrolling family tree shortcuts | `FamilyTreeActionBar` with the eligible relationship kinds | Parent, Partner, Child or the Add relative chooser |
 | Edit alongside a person or relationship | `ProfileEditableRow` with a separate `ProfileRowEditAction` | Edit relationship, Edit person |

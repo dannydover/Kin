@@ -431,7 +431,7 @@ struct SheetEditActions: ToolbarContent {
                         .padding(.horizontal, 12)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
-                        .glassEffect(.regular.interactive())
+                        .glassEffect(.regular.tint(KinTheme.surface).interactive())
                         // Hold the whole capsule at its natural width, like Save.
                         .fixedSize(horizontal: true, vertical: true)
                 }
