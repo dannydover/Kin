@@ -85,7 +85,7 @@ struct PersonDetail: View {
                     Section { Text(person.notes) } header: { KinSectionHeading(text: "Notes") }
                 }
             }.listRowBackground(KinTheme.editableFormRow)
-        }.listStyle(.insetGrouped).kinForm().kinNavigationTitle(person.displayName)
+        }.listStyle(.insetGrouped).kinForm().kinNavigationTitle(store.names.displayName(for: person))
     }
     /// Delete only once the editor sheet has closed, then leave the deleted person's profile.
     private func deleteAfterEditorCloses() {
@@ -109,7 +109,7 @@ struct PersonDetail: View {
             HStack(alignment: .center, spacing: 12) {
                 PersonAvatar(person: person, today: today)
                 VStack(alignment: .leading, spacing: 3) {
-                    KinTitle(text: person.displayName, size: KinTitleSize.profile)
+                    KinTitle(text: store.names.displayName(for: person), size: KinTitleSize.profile)
                     Text(([rules.displayAge(for: person.birthday, on: today)] + connections).joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(KinTheme.secondary)
                 }
@@ -159,6 +159,7 @@ struct PersonDetail: View {
 
     @ViewBuilder private func relationshipRow(_ id: UUID, subtitle: String, child: Bool = false, edit: @escaping () -> Void) -> some View {
         if let person = store.people.first(where: { $0.id == id }) {
+            let name = store.names.displayName(for: person, parentID: child ? personID : nil)
             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) :
                 AnyLayout(HStackLayout(spacing: 8))) {
                 NavigationLink(value: id) {
@@ -167,7 +168,7 @@ struct PersonDetail: View {
                         PersonAvatar(person: person, today: today, size: child ? 32 : 38, colorByGender: child)
                             .frame(width: 38)
                         VStack(alignment: .leading, spacing: 2) {
-                            KinTitle(text: person.displayName, size: KinTitleSize.compact)
+                            KinTitle(text: name, size: KinTitleSize.compact)
                             Text(AgeRules(calendar: .current).displayAge(for: person.birthday, on: today))
                                 .font(child ? .subheadline.weight(.semibold) : .caption)
                                 .foregroundStyle(child ? KinTheme.text : KinTheme.secondary)
@@ -179,7 +180,7 @@ struct PersonDetail: View {
                     }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain)
-                RelationshipEditAction(personName: person.displayName, action: edit)
+                RelationshipEditAction(personName: name, action: edit)
             }.padding(.vertical, 3)
         }
     }
@@ -303,9 +304,10 @@ struct AddRelationshipView: View {
     }
 }
 
-private func reviewName(_ person: Person, in people: [Person]) -> String {
-    ExistingPersonChoices.needsReference(for: person, in: people)
-        ? "\(person.displayName) · Notebook reference \(person.reference)" : person.displayName
+private func reviewName(_ person: Person, in people: [Person], names: PersonNames) -> String {
+    let name = names.displayName(for: person)
+    return ExistingPersonChoices.needsReference(for: person, in: people, names: names)
+        ? "\(name) · Notebook reference \(person.reference)" : name
 }
 
 /// Both child-entry routes keep the chosen ID in the draft until Save.
@@ -320,7 +322,7 @@ struct OtherParentPicker: View {
         } label: {
             LabeledContent("Other parent") {
                 if let person = store.people.first(where: { $0.id == selection }) {
-                    KinTitle(text: reviewName(person, in: store.people), size: KinTitleSize.row)
+                    KinTitle(text: reviewName(person, in: store.people, names: store.names), size: KinTitleSize.row)
                 } else {
                     Text(selection == nil ? "No other parent" : "Person unavailable")
                 }
@@ -339,12 +341,12 @@ private struct OtherParentChooser: View {
     var body: some View {
         let hasQuery = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let choices = ExistingPersonChoices.otherParents(store.people, sourceID: sourceID, query: query,
-                                                         partners: store.partnerLinks)
+                                                         partners: store.partnerLinks, names: store.names)
         List {
             Section {
                 choice(nil) { Text("No other parent") }
                 ForEach(choices) { person in
-                    choice(person.id) { ExistingPersonLabel(person: person, choices: choices) }
+                    choice(person.id) { ExistingPersonLabel(person: person, choices: choices, names: store.names) }
                         .accessibilityIdentifier("other-parent-" + person.id.uuidString)
                 }
             } header: {
@@ -380,11 +382,12 @@ private struct OtherParentChooser: View {
 private struct ExistingPersonLabel: View {
     let person: Person
     let choices: [Person]
+    let names: PersonNames
 
     var body: some View {
         VStack(alignment: .leading, spacing: KinSpacing.xs) {
-            KinTitle(text: person.displayName, size: KinTitleSize.row).foregroundStyle(KinTheme.text)
-            if ExistingPersonChoices.needsReference(for: person, in: choices) {
+            KinTitle(text: names.displayName(for: person), size: KinTitleSize.row).foregroundStyle(KinTheme.text)
+            if ExistingPersonChoices.needsReference(for: person, in: choices, names: names) {
                 Text("Notebook reference \(person.reference) · " + AgeRules(calendar: .current).displayAge(for: person.birthday, on: Date()))
                     .font(.caption).foregroundStyle(KinTheme.secondary)
             }
@@ -399,6 +402,7 @@ private func parentReviewRole(_ role: String, parentage: Parentage) -> String {
 struct ChildParentsReview: View {
     let relationship: NewRelationship?
     let people: [Person]
+    let names: PersonNames
 
     var body: some View {
         if case .child(let sourceID, let parentage, let otherID) = relationship {
@@ -412,7 +416,7 @@ struct ChildParentsReview: View {
     }
 
     private func name(_ id: UUID) -> String {
-        people.first(where: { $0.id == id }).map { reviewName($0, in: people) } ?? "Person unavailable"
+        people.first(where: { $0.id == id }).map { reviewName($0, in: people, names: names) } ?? "Person unavailable"
     }
 }
 
@@ -429,10 +433,10 @@ struct ExistingPersonPicker: View {
     private var choices: [Person] {
         if case .child(_, _, let otherID) = relationship {
             return ExistingPersonChoices.children(store.people, sourceID: sourceID, query: query,
-                                                  partners: store.partnerLinks, parents: store.parentLinks)
+                                                  partners: store.partnerLinks, parents: store.parentLinks, names: store.names)
                 .filter { $0.id != otherID }
         }
-        return ExistingPersonChoices.results(store.people, sourceID: sourceID, query: query)
+        return ExistingPersonChoices.results(store.people, sourceID: sourceID, query: query, names: store.names)
     }
     var body: some View {
         let choices = self.choices
@@ -450,7 +454,7 @@ struct ExistingPersonPicker: View {
                         searching = false
                         selectedID = person.id
                     } label: {
-                        ExistingPersonLabel(person: person, choices: choices)
+                        ExistingPersonLabel(person: person, choices: choices, names: store.names)
                             .frame(maxWidth: .infinity, minHeight: KinSize.minimumTapTarget, alignment: .leading)
                     }.disabled(selectedID != nil)
                         .accessibilityIdentifier("existing-person-" + person.id.uuidString)
@@ -481,6 +485,7 @@ struct RelationshipEditor: View {
     private let isNew: Bool
     private let onSaved: (() -> Void)?
     @State private var parentage: Parentage
+    @State private var childOrder: Int?
     @State private var status: PartnerStatus
     @State private var removing = false
     @State private var saved = false
@@ -494,6 +499,7 @@ struct RelationshipEditor: View {
         }
         _parent = State(initialValue: parent); _partner = State(initialValue: partner)
         _parentage = State(initialValue: parent?.parentage ?? .unspecified)
+        _childOrder = State(initialValue: parent?.childOrder)
         _status = State(initialValue: partner?.status ?? .unknown)
     }
     var body: some View {
@@ -504,12 +510,18 @@ struct RelationshipEditor: View {
                     if let otherParent {
                         personRoleRow(otherParent.parentID, role: parentReviewRole("Other parent", parentage: otherParent.parentage), identifier: "relationship-other-parent")
                     }
-                    personRoleRow(parent.childID, role: "Child", identifier: "relationship-child")
+                    personRoleRow(parent.childID, role: "Child", identifier: "relationship-child",
+                                  parentID: isNew ? nil : parent.parentID)
                 } else if let partner {
                     personRoleRow(partner.firstID, role: "Partner", identifier: "relationship-partner-first")
                     personRoleRow(partner.secondID, role: "Partner", identifier: "relationship-partner-second")
                 }
                 relationshipPickers(child: parent != nil, parentage: $parentage, status: $status)
+                if !isNew, let parent, let person = store.people.first(where: { $0.id == parent.parentID }),
+                   let order = store.names.order(for: parent.parentID) {
+                    ChildOrderPicker(parentName: store.names.parentName(for: person), childID: parent.childID,
+                                     order: order, selection: $childOrder)
+                }
                 if isNew {
                     Text("Tap \(FeatureReference.save) to add this relationship.").font(.footnote)
                 }
@@ -539,18 +551,27 @@ struct RelationshipEditor: View {
             } message: { Text("Both people are still in \(FeatureReference.allPeople).") }
             .kinError($error).notebookAvailability(store)
     }
-    @ViewBuilder private func personRoleRow(_ id: UUID, role: String, identifier: String) -> some View {
+    @ViewBuilder private func personRoleRow(_ id: UUID, role: String, identifier: String, parentID: UUID? = nil) -> some View {
         if let person = store.people.first(where: { $0.id == id }) {
-            VStack(alignment: .leading, spacing: 4) {
+            let name = parentID.map { store.names.preview(person, parentID: $0, position: childOrder) }
+                ?? store.names.displayName(for: person)
+            let needsReference = ExistingPersonChoices.needsReference(for: person, in: store.people, names: store.names)
+            let age = parentID != nil && store.names.usesParentName(for: person) && person.birthday != .unknown
+                ? AgeRules(calendar: .current).displayAge(for: person.birthday, on: Date()) : nil
+            VStack(alignment: .leading, spacing: KinSpacing.xs) {
                 Text(role).font(.caption).foregroundStyle(KinTheme.secondary)
-                KinTitle(text: person.displayName, size: KinTitleSize.row)
-                if ExistingPersonChoices.needsReference(for: person,in: store.people) {
+                KinTitle(text: name, size: KinTitleSize.row)
+                if let age {
+                    Text(verbatim: age).font(.subheadline).foregroundStyle(KinTheme.secondary)
+                }
+                if needsReference {
                     Text("Notebook reference \(person.reference)").font(.caption).foregroundStyle(KinTheme.secondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(role): \(person.displayName)" + (ExistingPersonChoices.needsReference(for: person,in: store.people) ? ", Notebook reference \(person.reference)" : ""))
+            .accessibilityLabel("\(role): \(name)" + (age.map { ", " + spokenAgeOrGrade($0) } ?? "")
+                                + (needsReference ? ", Notebook reference \(person.reference)" : ""))
             .accessibilityIdentifier(identifier)
         }
     }
@@ -560,6 +581,7 @@ struct RelationshipEditor: View {
             if var parent {
                 guard isNew || store.parentLinks.contains(parent) else { throw KinError.staleEdit }
                 parent.parentage = parentage
+                parent.childOrder = childOrder
                 if isNew { try store.addChild(parent, other: otherParent) }
                 else { try store.saveParentLink(parent) }
             }
@@ -572,6 +594,29 @@ struct RelationshipEditor: View {
         } catch { self.error = UserFacingError.message(error) }
     }
 }
+struct ChildOrderPicker: View {
+    let parentName: String
+    let childID: UUID
+    let order: ChildOrder
+    @Binding var selection: Int?
+
+    var body: some View {
+        let automatic = ChildOrder.title(order.automatic(for: childID))
+        Picker("Child order for \(parentName)", selection: $selection) {
+            Text("Automatic - \(automatic)").tag(nil as Int?)
+            ForEach(1...order.count, id: \.self) { position in
+                Text(verbatim: ChildOrder.title(position)).tag(Optional(position))
+                    .disabled(order.isTaken(position, excluding: childID))
+            }
+            // Preserve a prior correction if a sibling was removed.
+            if let selection, selection > order.count {
+                Text(verbatim: ChildOrder.title(selection)).tag(Optional(selection))
+            }
+        }
+        .accessibilityIdentifier("child-order")
+    }
+}
+
 @ViewBuilder private func relationshipPickers(child: Bool, parentage: Binding<Parentage>, status: Binding<PartnerStatus>) -> some View {
     if child {
         DisclosureGroup {

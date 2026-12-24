@@ -25,6 +25,14 @@ final class DesignGalleryUITests: XCTestCase {
         #endif
         checkSheet(in: app)
         XCTAssertTrue(gallery.exists)
+        let picker = app.buttons["child-order"]
+        for _ in 0..<8 where !picker.isHittable { app.swipeUp() }
+        XCTAssertTrue(picker.isHittable)
+        XCTAssertTrue(picker.label.contains("Child order for Katie"))
+        picker.tap()
+        XCTAssertTrue(app.buttons["Automatic - Second"].waitForExistence(timeout: 5))
+        app.buttons["First"].tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
     }
 
     @MainActor private func checkSheet(in app: XCUIApplication) {

@@ -121,7 +121,7 @@ All five chooser tests remain required. The existing `ExistingPersonChoicesTests
 | `testSharedEditorUnlistedRecoveryCancelAndRelaunch` | Parent and unlisted child have distinct actionable edit identities; Cancel discards a child rename, a later Save preserves its new name, and relaunch shows it in All people without adding a main-list row. |
 | `testReuseExistingPartnerUnlinkAndDeletePreservesOtherPerson` | Editing a partner relationship opens its editor; Cancel keeps unlink confirmation in that flow; confirmed unlink and deleting one person preserve the other after relaunch. |
 | `testNewPartnerDefaultsCurrentAndSelectionRemainsUnsaved` | New partner drafts default to Current; cancelling a selected existing person does not save a relationship; Former and Unknown choices are displayed on their saved relationships and Former survives relaunch. |
-| `testSharedChildReuseAndRenameAcrossBothParents` | A child reused by two parents is visible from both; renaming it updates both previews with one stable child identity and one All people entry after relaunch. |
+| `testSharedChildReuseAndRenameAcrossBothParents` | Each parent sees their own child label. The child’s profile names both parents. Renaming updates both previews with one stable child identity and one All people entry after relaunch. |
 | `testAllPeopleOpensProfilesAndReturnsToSameIndex` | Listed and unlisted people open the selected profile and return to All people; opening a filtered result returns to the filtered index, and dismissing search restores its navigation. |
 
 Relationship, cycle and import integration tests support the underlying graph and persistence but do not prove these route-specific labels, error messages, accessibility geometry or native picker transitions. The mapped retained UI tests remain required.
@@ -277,6 +277,7 @@ Layer key: **native** = real platform integration; **app UI** = navigation, inte
 | `KinUITests.testSharedEditorUnlistedRecoveryCancelAndRelaunch` | app UI, integration | Retain; assertions mapped above. |
 | `KinUITests.testReuseExistingPartnerUnlinkAndDeletePreservesOtherPerson` | app UI, integration | Retain; assertions mapped above. |
 | `KinUITests.testNewPartnerDefaultsCurrentAndSelectionRemainsUnsaved` | app UI, integration | Retain; assertions mapped above. |
+| `KinUITests.testChildOrderCancelSaveAndReturnToAutomatic` | app UI | A named sibling counts toward the unnamed child’s order. Cancel discards a change, Save applies it, and Automatic restores the suggested order. |
 | `KinUITests.testSharedChildReuseAndRenameAcrossBothParents` | app UI, integration | Retain; assertions mapped above. |
 | `KinUITests.testAllPeopleOpensProfilesAndReturnsToSameIndex` | app UI, integration | Retain; assertions mapped above. |
 | `KinUITests.testAboutSectionOrderAtNormalAndLargestText` | app UI | Retain; assertions mapped above. |

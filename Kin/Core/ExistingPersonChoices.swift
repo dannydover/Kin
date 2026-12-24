@@ -2,15 +2,9 @@ import Foundation
 
 /// Selection is a value-only operation. A choice must still be reviewed and saved.
 enum ExistingPersonChoices {
-    static func results(_ people: [Person], sourceID: UUID?, query: String) -> [Person] {
-        PeopleIndex.results(people,query: query,includeUnlisted: true)
+    static func results(_ people: [Person], sourceID: UUID?, query: String, names: PersonNames = PersonNames()) -> [Person] {
+        PeopleIndex.results(people, query: query, includeUnlisted: true, names: names)
             .filter { $0.id != sourceID }
-            .sorted { first,second in
-                let order = first.displayName.localizedStandardCompare(second.displayName)
-                if order != .orderedSame { return order == .orderedAscending }
-                if first.reference != second.reference { return first.reference < second.reference }
-                return first.id.uuidString < second.id.uuidString
-            }
     }
     static func currentPartners(of sourceID: UUID, in links: [PartnerLink]) -> Set<UUID> {
         Set(links.filter { $0.status == .current && ($0.firstID == sourceID || $0.secondID == sourceID) }
@@ -23,16 +17,17 @@ enum ExistingPersonChoices {
     }
 
     /// Prioritize current partners without restricting a co-parent to a partner.
-    static func otherParents(_ people: [Person], sourceID: UUID, query: String, partners: [PartnerLink]) -> [Person] {
-        let candidates = results(people, sourceID: sourceID, query: query)
+    static func otherParents(_ people: [Person], sourceID: UUID, query: String, partners: [PartnerLink],
+                             names: PersonNames = PersonNames()) -> [Person] {
+        let candidates = results(people, sourceID: sourceID, query: query, names: names)
         let current = currentPartners(of: sourceID, in: partners)
         guard !current.isEmpty else { return candidates }
         return candidates.sorted { current.contains($0.id) && !current.contains($1.id) }
     }
 
     static func children(_ people: [Person], sourceID: UUID, query: String,
-                         partners: [PartnerLink], parents: [ParentLink]) -> [Person] {
-        let candidates = results(people, sourceID: sourceID, query: query)
+                         partners: [PartnerLink], parents: [ParentLink], names: PersonNames = PersonNames()) -> [Person] {
+        let candidates = results(people, sourceID: sourceID, query: query, names: names)
         let current = currentPartners(of: sourceID, in: partners)
         let knownChildren = Set(parents.filter { current.contains($0.parentID) }.map(\.childID))
         let surname = people.first { $0.id == sourceID }?.lastName?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -47,7 +42,10 @@ enum ExistingPersonChoices {
         return candidates.sorted { rank($0) < rank($1) }
     }
 
-    static func needsReference(for person: Person, in people: [Person]) -> Bool {
-        people.filter { $0.displayName.compare(person.displayName,options: [.caseInsensitive,.diacriticInsensitive]) == .orderedSame }.count > 1
+    static func needsReference(for person: Person, in people: [Person], names: PersonNames = PersonNames()) -> Bool {
+        guard !names.usesParentName(for: person) else { return false }
+        let name = names.displayName(for: person)
+        return people.contains { $0.id != person.id &&
+            names.displayName(for: $0).compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
     }
 }

@@ -10,7 +10,7 @@ struct ContentView: View {
     @State private var deletingAll = false
     @State private var today = Date()
     @Environment(\.scenePhase) private var scenePhase
-    private var hits: [Person] { filter.results(store.people) }
+    private var hits: [Person] { filter.results(store.people, names: store.names) }
     private var showsCategoryFilter: Bool { filter.hasCategories(store.people) }
     private var isSearching: Bool { filter.isSearching }
     var body: some View {
@@ -32,7 +32,7 @@ struct ContentView: View {
                                 }
                             } else { allPeopleCard(person) }
                         }
-                        .accessibilityLabel(Text(verbatim: filter.scope == .yours ? family.spokenSummary : person.displayName))
+                        .accessibilityLabel(Text(verbatim: filter.scope == .yours ? family.spokenSummary : allPeopleSummary(person)))
                         .navigationLinkIndicatorVisibility(.hidden)
                         .listRowInsets(EdgeInsets(top: 5, leading: sideInset, bottom: 5, trailing: sideInset))
                         .listRowBackground(Color.clear)
@@ -99,11 +99,22 @@ struct ContentView: View {
             .onChange(of: scenePhase) { _, phase in if phase == .active { today = Date() } }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in today = Date() }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in today = Date() }
+            .onChange(of: today) { _, date in store.refreshNames(on: date) }
         }.notebookAvailability(store)
     }
+    private func showsLabelAge(_ person: Person) -> Bool {
+        store.names.usesParentName(for: person) && AgeRules(calendar: .current).age(for: person.birthday, on: today) != nil
+    }
+
+    private func allPeopleSummary(_ person: Person) -> String {
+        let name = store.names.displayName(for: person)
+        guard showsLabelAge(person) else { return name }
+        return name + ". " + spokenAgeOrGrade(AgeRules(calendar: .current).displayAge(for: person.birthday, on: today))
+    }
+
     private func allPeopleCard(_ person: Person) -> some View {
         HStack(spacing: 12) {
-            PersonRow(person: person, today: today, showsAge: false)
+            PersonRow(person: person, today: today, showsAge: showsLabelAge(person), names: store.names)
                 .frame(maxWidth: .infinity, alignment: .leading)
             disclosureChevron
         }
@@ -251,15 +262,16 @@ struct FamilyIndexRow: View {
     }
     private var partnerSummary: String? {
         guard !partners.isEmpty else { return nil }
-        return (partners.count == 1 ? "Partner: " : "Partners: ") + partners.map(\.displayName).joined(separator: ", ")
+        return (partners.count == 1 ? "Partner: " : "Partners: ") + partners.map { store.names.displayName(for: $0) }.joined(separator: ", ")
     }
 
     var spokenSummary: String {
-        var details = [person.displayName]
+        var details = [store.names.displayName(for: person)]
         if let partnerSummary { details.append(partnerSummary) }
         let children = children
         for child in children.prefix(childPreviewLimit) {
-            var preview = [child.displayName, spokenAgeOrGrade(rules.displayAge(for: child.birthday, on: today))]
+            var preview = [store.names.displayName(for: child, parentID: person.id),
+                           spokenAgeOrGrade(rules.displayAge(for: child.birthday, on: today))]
             if let grade = rules.grade(for: child.birthday, on: today) {
                 preview.append(spokenAgeOrGrade(grade))
             }
@@ -305,7 +317,7 @@ struct FamilyIndexRow: View {
             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: avatarTextSpacing))) {
                 PersonAvatar(person: person, today: today, size: adultSize)
                 VStack(alignment: .leading, spacing: 1) {
-                    KinTitle(text: person.displayName)
+                    KinTitle(text: store.names.displayName(for: person))
                         .foregroundStyle(KinTheme.text)
                         .background(KinTheme.surface)
                     if let partnerSummary {
@@ -321,7 +333,7 @@ struct FamilyIndexRow: View {
                             PersonAvatar(person: child, today: today, size: childSize, colorByGender: true)
                                 .frame(width: adultSize)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(verbatim: child.displayName).font(.subheadline.weight(.semibold))
+                                Text(verbatim: store.names.displayName(for: child, parentID: person.id)).font(.subheadline.weight(.semibold))
                                     .foregroundStyle(KinTheme.text)
                                 Text(verbatim: rules.displayAge(for: child.birthday, on: today))
                                     .font(.caption).foregroundStyle(KinTheme.secondary)
@@ -381,12 +393,13 @@ struct PersonRow: View {
     let person: Person
     let today: Date
     var showsAge = true
+    var names = PersonNames()
     @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 16))) {
             PersonAvatar(person: person, today: today)
             VStack(alignment: .leading, spacing: 5) {
-                KinTitle(text: person.displayName, size: KinTitleSize.row)
+                KinTitle(text: names.displayName(for: person), size: KinTitleSize.row)
                 if showsAge { Text(AgeRules(calendar: .current).displayAge(for: person.birthday, on: today)).font(.subheadline).foregroundStyle(KinTheme.secondary) }
             }
         }.padding(.vertical, 8)

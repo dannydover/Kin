@@ -44,7 +44,7 @@ extension KinStore {
             }
             return orderedPeople.filter { directParents.contains($0.id) }.map { parent in
                 let siblings = Set(parentLinks.filter { $0.parentID == parent.id }.map(\.childID))
-                return PetFamilyCandidate(id: "parents-\(parent.id)", title: "Family with \(parent.displayName)",
+                return PetFamilyCandidate(id: "parents-\(parent.id)", title: "Family with \(names.displayName(for: parent))",
                                           members: siblings.union([parent.id, personID]))
             }
         }
@@ -53,7 +53,7 @@ extension KinStore {
             if !directPartners.isEmpty {
                 return orderedPeople.filter { directPartners.contains($0.id) }.map { partner in
                     let guardians: Set<UUID> = [personID, partner.id]
-                    return PetFamilyCandidate(id: "own-partner-\(partner.id)", title: directPartners.count == 1 ? "Family" : "Family with \(partner.displayName)",
+                    return PetFamilyCandidate(id: "own-partner-\(partner.id)", title: directPartners.count == 1 ? "Family" : "Family with \(names.displayName(for: partner))",
                                               members: guardians.union(children(in: guardians)))
                 }
             }
@@ -70,7 +70,7 @@ extension KinStore {
             return orderedPeople.compactMap { person in
                 guard let members = byOtherParent[person.id] else { return nil }
                 let label = byOtherParent.count == 1 ? "Family" :
-                    (person.id == personID ? "Children linked only to you" : "Children with \(person.displayName)")
+                    (person.id == personID ? "Children linked only to you" : "Children with \(names.displayName(for: person))")
                 return PetFamilyCandidate(id: "own-child-\(person.id)", title: label, members: members)
             }
         }

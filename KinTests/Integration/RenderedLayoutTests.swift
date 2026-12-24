@@ -23,6 +23,37 @@ import Testing
         #expect(standard.pngData() != nil && largest.pngData() != nil)
     }
 
+    @Test("Shared labels wrap at both text sizes while each parent’s card speaks its own label")
+    func generatedNames() throws {
+        let store = try KinStore(inMemory: true)
+        defer { try? store.close() }
+        let katie = Person(firstName: "Katie"), alex = Person(firstName: "Alex")
+        let riley = Person(firstName: "Riley")
+        let child = Person(), sibling = Person()
+        try store.savePerson(katie)
+        try store.savePerson(alex)
+        try store.savePerson(riley, relationship: .child(of: katie.id, parentage: .unspecified))
+        for person in [child, sibling] {
+            try store.savePerson(person, relationship: .child(of: katie.id, parentage: .unspecified, otherParentID: alex.id))
+        }
+        let today = Date()
+        let katieCard = FamilyIndexRow(person: katie, store: store, today: today)
+        let alexCard = FamilyIndexRow(person: alex, store: store, today: today)
+        #expect(katieCard.spokenSummary.contains("Katie’s third child"))
+        #expect(alexCard.spokenSummary.contains("Alex’s second child"))
+        #expect(store.names.displayName(for: sibling) == "Second child of Alex and Katie")
+        func height(at size: DynamicTypeSize) throws -> CGFloat {
+            let row = PersonRow(person: sibling, today: today, showsAge: false, names: store.names)
+                .dynamicTypeSize(size).frame(width: 320)
+            let image = try #require(ImageRenderer(content: row).uiImage)
+            #expect(image.size.width == 320)
+            return image.size.height
+        }
+        let standard = try height(at: .large)
+        let largest = try height(at: .accessibility5)
+        #expect(standard > 0 && largest > standard)
+    }
+
     @Test("Family tree initials match child preview colors at any age and retain photo eligibility")
     func familyTreeAvatars() throws {
         let today = CivilDate(year: 2026, month: 10, day: 23).pickerDate

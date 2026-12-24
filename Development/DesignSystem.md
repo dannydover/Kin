@@ -273,6 +273,15 @@ commit immediately.
 Use `.kinBirthdayWheel()` on the native birthday wheel in a navigation
 stack. It shares the backdrop, spacing and title for person and pet birthdays.
 
+**Person names.** Use [PersonNames](../Kin/Core/PersonNames.swift) from the
+store for visible names, search and VoiceOver. Supply the parent's ID for
+children on that parent's card, profile and relationship editor. Elsewhere
+use the shared label. Show a known age alongside a generated child label in
+All people. Only the native child order picker in Edit relationship shows
+the calculated position (“Automatic - First”). A correction applies to one
+parent. Shared labels keep their own age order. Keep generated text out of
+name fields and Contacts.
+
 **Chooser** ([PersonChooser](../Kin/Views/KinshipViews.swift),
 `ExistingPersonPicker`). A searchable list with guidance in the header in
 `helperText`. Rows show the name, plus a caption-sized “Notebook reference”

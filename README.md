@@ -72,10 +72,16 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
 - Local Core Data SQLite storage with Complete Protection and failure recovery.
 - Adaptive system controls and accessibility labels, including larger text.
 
-Leave an unknown first name blank; whitespace-only first names are also treated
-as unknown. There is no separate unknown-name control. These entries use a permanent
-context label such as “Child 3.” Numbers are notebook references, never birth order.
-Naming later preserves identity and all links. Labels stay stable across profiles.
+Leave an unknown first name blank. Kin shows “Katie’s child” for her only
+known child or “Katie’s second child” when there are siblings. Each parent’s
+profile counts all their children, including those with names. The child’s
+profile and All people use “Child of Alex and Katie” or “First child of Alex
+and Katie” when both parents are known, counting only their shared children.
+Kin updates the order from ages, oldest first. Use Edit relationship to
+correct the order for one parent or switch back to Automatic.
+Without a named parent, a label such as “Child 3” uses the notebook reference.
+Entering a first name replaces the label everywhere and keeps all links and details.
+
 Top-level additions save without a connection label and open the saved profile.
 Linked additions start unlisted. Use Show on main list in a linked draft or saved
 profile to include that person on the Main list. Changing categories never changes inclusion.

@@ -72,14 +72,33 @@ private final class PartialContact: CNContact {
         #expect(ContactImport.reviewName(for: Person(firstName: " ",lastName: "\n")) == nil)
         #expect(named.reference == 0 && surnameOnly.reference == 0)
     }
-    @Test("Saved unnamed parent review preserves its stable label without changing stored names")
+    @Test("Saved unnamed parents keep their Kin label separate from the reviewed name")
     func savedUnnamedReview() throws {
         let store = try KinStore(inMemory: true); defer { try? store.close() }
         let child = Person(), parent = Person(); try store.savePerson(child)
         try store.savePerson(parent,relationship: .parent(of: child.id,parentage: .unspecified))
         let saved = try store.person(parent.id)
-        #expect(ContactImport.reviewName(for: saved) == "Parent 2")
+        #expect(store.names.displayName(for: saved) == "Parent 2")
+        #expect(ContactImport.reviewName(for: saved) == nil)
         #expect(saved.firstName == nil && saved.lastName == nil && store.people.count == 2)
+    }
+    @Test("A generated child label never becomes a Contacts name")
+    func childLabelReview() throws {
+        let store = try KinStore(inMemory: true); defer { try? store.close() }
+        let parent = Person(firstName: "Katie"), child = Person()
+        try store.savePerson(parent)
+        try store.savePerson(child, relationship: .child(of: parent.id, parentage: .unspecified))
+        var draft = try store.person(child.id)
+        #expect(store.names.displayName(for: draft) == "Katie’s child")
+        #expect(ContactImport.reviewName(for: draft) == nil)
+        #expect(ContactExportValues(person: draft, today: Date()).available.isEmpty)
+        draft.lastName = "Rivera"
+        #expect(ContactImport.reviewName(for: draft) == "Rivera")
+        let export = ContactExportValues(person: draft, today: Date())
+        #expect(export.available == [.lastName] && export.lastName == "Rivera")
+        ContactImport.apply(ContactSnapshot(firstName: "Ada", lastName: "Rivera"), to: &draft)
+        #expect(ContactImport.reviewName(for: draft) == "Ada Rivera")
+        #expect(try store.person(child.id).firstName == nil)
     }
     private func image() -> Data {
         UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).jpegData(withCompressionQuality: 1) { context in
