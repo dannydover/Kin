@@ -131,6 +131,11 @@ final class RelationshipActionTests: XCTestCase {
                         ("Synthetic Alex Example","Step")]
         for (index,fixture) in fixtures.enumerated() {
             let action = app.buttons["Edit relationship with " + fixture.0]
+            // Add actions now live together below every relationship. Returning
+            // from one can leave this next edit row above the viewport.
+            if large && index > 0 {
+                for _ in 0..<5 { app.swipeDown() }
+            }
             for _ in 0..<18 {
                 if action.exists {
                     let frame = action.frame
