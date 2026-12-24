@@ -360,20 +360,27 @@ struct FamilyIndexRow: View {
         // An unpaired child has the full card width for their name and age.
         let pairs = visible.prefix(visible.count - visible.count % 2)
         if !pairs.isEmpty {
+            // Give each name the whole column before switching to a single column.
+            let layout = typeSize == .xxLarge || typeSize == .xxxLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: KinSpacing.xs))
+                : previewRowLayout
             LazyVGrid(columns: previewColumns, alignment: .leading, spacing: KinSpacing.m) {
-                ForEach(pairs) { childPreview($0) }
+                ForEach(pairs) { childPreview($0, layout: layout) }
             }
         }
         if visible.count > pairs.count, let last = visible.last {
-            childPreview(last)
+            // Keep the unpaired preview's accessibility identifier local to its cell.
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading)], alignment: .leading) {
+                childPreview(last, layout: previewRowLayout)
+            }
         }
         if all.count > visible.count {
             Text("+\(all.count - visible.count) more").font(.caption).foregroundStyle(KinTheme.secondary)
         }
     }
 
-    private func childPreview(_ child: Person) -> some View {
-        previewRowLayout {
+    private func childPreview(_ child: Person, layout: AnyLayout) -> some View {
+        layout {
             PersonAvatar(person: child, today: today, size: childSize, colorByGender: true)
                 .frame(width: adultSize)
             VStack(alignment: .leading, spacing: KinSpacing.xxs) {

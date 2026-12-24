@@ -177,6 +177,7 @@ final class DesignFlowTests: XCTestCase {
             func preview(_ name: String, _ age: String) -> XCUIElement {
                 previews.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", name, age)).firstMatch
             }
+            XCTAssertEqual(previews.count, 3)
             let eli = preview("Eli Hill", "(1 yo)")
             let ada = preview("Ada Hill", "(3 months)")
             let june = preview("June Hill", "(1 month)")
@@ -190,8 +191,10 @@ final class DesignFlowTests: XCTestCase {
                 XCTAssertGreaterThan(ada.frame.minX, eli.frame.maxX)
             }
             XCTAssertGreaterThan(june.frame.minY, ada.frame.maxY)
-            XCTAssertTrue(card.isHittable)
-            card.tap()
+            // At the largest size the card's center can be behind the search field.
+            let target = large ? june : card
+            XCTAssertTrue(target.isHittable)
+            target.tap()
             XCTAssertTrue(app.navigationBars["Marcus Hill"].waitForExistence(timeout: 5))
             app.terminate()
         }

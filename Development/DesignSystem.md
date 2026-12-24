@@ -110,8 +110,9 @@ from the heading and keep “Age unknown” in child previews. The card's
 accessibility label uses full units and speaks “Approximately” for estimates.
 
 Pair up to four child previews, with a full-width final row for an unpaired
-child. Use one column at accessibility sizes. Check the real card with
-`--kin-preview main-list-ages` in Kin Dev.
+child. At the two largest regular text sizes, stack each paired child's avatar
+above the text. Use one column at accessibility sizes. Check the real card
+with `--kin-preview main-list-ages` in Kin Dev.
 
 Use `.kinNavigationTitle(…)` for inline screen titles. It keeps the native
 navigation title and displays a `card`-size serif heading in the toolbar. The
