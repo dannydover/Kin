@@ -156,31 +156,14 @@ struct PersonDetail: View {
         RelationshipProfileAction(title: kind.title, systemImage: "plus") { sheet = .add(kind) }
     }
 
-    private func addActions(_ kinds: [AddRelationshipKind], includePet: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: KinSpacing.s) {
-            actionRow {
-                ForEach(kinds.prefix(2), id: \.self) { addAction($0) }
-                if includePet && kinds.count < 2 { addPet }
-            }
-            if kinds.count > 2 || (includePet && kinds.count == 2) {
-                actionRow {
-                    ForEach(kinds.dropFirst(2), id: \.self) { addAction($0) }
-                    if includePet { addPet }
-                }
-            }
-        }
+    @ViewBuilder private func addActions(_ kinds: [AddRelationshipKind], includePet: Bool = false) -> some View {
+        ForEach(kinds, id: \.self) { addAction($0) }
+        if includePet { addPet }
     }
 
     private var addPet: some View {
         RelationshipProfileAction(title: "Add pet", systemImage: "plus") { petSheet = .add }
             .accessibilityIdentifier("add-pet")
-    }
-
-    private func actionRow(@ViewBuilder buttons: () -> some View) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: KinSpacing.s) { buttons() }.fixedSize()
-            VStack(alignment: .leading, spacing: KinSpacing.s) { buttons() }
-        }
     }
 
     /// Delete only once the editor sheet has closed, then leave the deleted person's profile.
@@ -274,14 +257,13 @@ struct PersonDetail: View {
 
     @ViewBuilder private func relationshipRow(_ id: UUID, subtitle: String, child: Bool = false, edit: @escaping () -> Void) -> some View {
         if let person = store.people.first(where: { $0.id == id }) {
-            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) :
-                AnyLayout(HStackLayout(spacing: 8))) {
+            ProfileEditableRow {
                 NavigationLink(value: id) {
-                    (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7)) :
-                        AnyLayout(HStackLayout(spacing: 10))) {
-                        PersonAvatar(person: person, today: today, size: child ? 32 : 38, colorByGender: child)
-                            .frame(width: 38)
-                        VStack(alignment: .leading, spacing: 2) {
+                    (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: KinSpacing.s)) :
+                        AnyLayout(HStackLayout(spacing: KinSpacing.m))) {
+                        PersonAvatar(person: person, today: today, size: child ? 32 : KinSize.profileColumn, colorByGender: child)
+                            .frame(width: KinSize.profileColumn)
+                        VStack(alignment: .leading, spacing: KinSpacing.xxs) {
                             KinTitle(text: person.displayName, size: KinTitleSize.compact)
                             if let age = profileAge(for: person, on: today) {
                                 Text(verbatim: age)
@@ -297,26 +279,35 @@ struct PersonDetail: View {
                     }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain)
+                    .padding(.vertical, KinSpacing.xs)
+            } edit: {
                 RelationshipEditAction(personName: person.displayName, action: edit)
-            }.padding(.vertical, 3)
+            }
         }
     }
 }
-/// Profile actions share native tint, inset spacing and a restrained background.
-struct RelationshipProfileAction: View {
-    let title: String
-    let systemImage: String
-    let action: () -> Void
+
+/// At accessibility sizes give the labeled edit button a list row of its own.
+/// A separate row also keeps its tap target independent of the navigation link.
+struct ProfileEditableRow<Content: View, Edit: View>: View {
+    @ViewBuilder let content: Content
+    @ViewBuilder let edit: Edit
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        Button(action: action) {
-            Text("\(Image(systemName: systemImage))  \(title)")
-                .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
-        }.accessibilityLabel(title)
-            .buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: KinRadius.control))
-            .controlSize(.large)
-            .tint(KinTheme.accent.opacity(0.25)).foregroundStyle(KinTheme.accent)
+        if typeSize.isAccessibilitySize {
+            content.listRowInsets(.horizontal, KinSpacing.l)
+            edit
+        } else {
+            HStack(spacing: KinSpacing.s) {
+                content
+                edit
+            }
+            .listRowInsets(.horizontal, KinSpacing.l)
+        }
     }
 }
+
 struct RelationshipEditAction: View {
     let personName: String
     let action: () -> Void
@@ -332,7 +323,7 @@ struct RelationshipEditAction: View {
 struct ProfileRowEditGlyph: View {
     var body: some View {
         Image(systemName: "pencil").font(.body.weight(.medium))
-            .frame(minWidth: 44, minHeight: 44)
+            .frame(minWidth: KinSize.minimumTapTarget, minHeight: KinSize.minimumTapTarget)
             .foregroundStyle(KinTheme.accent)
     }
 }

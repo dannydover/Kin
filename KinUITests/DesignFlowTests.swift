@@ -8,7 +8,38 @@ final class DesignFlowTests: XCTestCase {
                 XCTAssertFalse(app.staticTexts[item].exists, "Unexpected \(item) on a name-only profile")
             }
             capture("Name only - " + size)
-            revealProfileItem(app.buttons["Add parent"], in: app)
+            let actions = [
+                ("Add partner", "Add partner"), ("Add child", "Add child"),
+                ("Add parent", "Add parent"), ("add-pet", "Add pet"),
+                ("Compare with someone", "Compare with"), ("View family tree", "Family tree")
+            ]
+            var firstRow: CGRect?
+            for (id, title) in actions {
+                let button = app.buttons[id]
+                revealProfileItem(button, in: app)
+                let frame = button.frame
+                if let firstRow {
+                    XCTAssertEqual(frame.minX, firstRow.minX, accuracy: 1, id)
+                    XCTAssertEqual(frame.maxX, firstRow.maxX, accuracy: 1, id)
+                } else {
+                    firstRow = frame
+                    XCTAssertGreaterThanOrEqual(frame.width, app.frame.width - 80)
+                }
+                XCTAssertGreaterThanOrEqual(frame.height, 52 - 0.01, id)
+                // The space past the title must activate only its own row.
+                button.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+                let destination = app.navigationBars[title]
+                XCTAssertTrue(destination.waitForExistence(timeout: 5), id)
+                if title.hasPrefix("Add ") {
+                    destination.buttons["Cancel"].tap()
+                } else {
+                    let back = destination.buttons["Jordan Park"]
+                    (back.exists ? back : destination.buttons["Back"]).tap()
+                }
+                XCTAssertTrue(destination.waitForNonExistence(timeout: 5), id)
+                XCTAssertTrue(app.navigationBars["Jordan Park"].waitForExistence(timeout: 5))
+            }
+            capture("Grouped profile actions - " + size)
         }
     }
 

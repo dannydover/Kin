@@ -18,7 +18,9 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
   optional protected adult photo, and unknown, exact, or estimated birth information.
 - Each profile starts with initials or an eligible photo, the person's name and
   any known age and connections. Saved facts and notes appear above Family.
-  Tap a name to open a relative's profile or the pencil to edit the relationship.
+  Tap a name to open a relative's profile. Use the pencil to edit the relationship,
+  or **Edit relationship** below the name at accessibility text sizes.
+  Add, compare and family tree actions each fill a row in their section.
 - Independent Friend, Family, and Colleague connections under Your connection.
   Optional connection labels are independent of the explicit Show on main list choice.
   Direct additions start listed; relationship-based additions start unlisted. All people,

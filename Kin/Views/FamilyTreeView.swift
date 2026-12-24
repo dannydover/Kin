@@ -1,5 +1,26 @@
 import SwiftUI
 
+/// ViewThatFits needs the width of the longest title in *every* slot to
+/// choose the single-button fallback before any shortcut starts wrapping.
+private struct EqualShortcutLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let idealWidth = (sizes.map(\.width).max() ?? 0) * CGFloat(sizes.count)
+        let proposedWidth = proposal.width ?? idealWidth
+        let width = proposedWidth.isFinite ? max(idealWidth, proposedWidth) : idealWidth
+        return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let width = bounds.width / CGFloat(subviews.count)
+        for (index, view) in subviews.enumerated() {
+            view.place(at: CGPoint(x: bounds.minX + CGFloat(index) * width, y: bounds.minY),
+                       anchor: .topLeading, proposal: ProposedViewSize(width: width, height: bounds.height))
+        }
+    }
+}
+
 /// One person in the tree. The avatar applies Kin's photo rules, so anyone who
 /// is or might be under 18 never shows a photo here.
 struct FamilyTreeNode: View {
@@ -55,7 +76,6 @@ struct FamilyTreeView: View {
     @State private var scroll = ScrollPosition()
     @State private var centeredOn: UUID?
     @State private var quickAdd: QuickAddRoute?
-    @State private var choosingRelative = false
     @State private var showingKey = false
     @Environment(\.dynamicTypeSize) private var typeSize
     // Fixed-size nodes can't hold the largest text, so the list is the default there.
@@ -190,34 +210,10 @@ struct FamilyTreeView: View {
     private func kinds(for person: Person) -> [AddRelationshipKind] {
         AgeRules(calendar: .current).showsPartnerAndChildSections(for: person.birthday, on: today) ? [.parent, .partner, .child] : [.parent]
     }
-    private func word(_ kind: AddRelationshipKind) -> String {
-        switch kind {
-        case .parent: "Parent"
-        case .partner: "Partner"
-        case .child: "Child"
-        }
-    }
     /// Quick entry for the person at the center; other people offer the same from their context menu.
     private func addActions(_ center: Person) -> some View {
-        let kinds = kinds(for: center)
-        return VStack(alignment: .leading, spacing: 6) {
-            Text("Add to \(center.displayName)").font(.caption).foregroundStyle(KinTheme.helperText)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(kinds, id: \.title) { kind in
-                        RelationshipProfileAction(title: word(kind), systemImage: "plus") { quickAdd = QuickAddRoute(sourceID: center.id, kind: kind) }
-                            .accessibilityLabel(kind.title).accessibilityIdentifier("quick-" + word(kind).lowercased())
-                    }
-                }
-                RelationshipProfileAction(title: "Add relative", systemImage: "plus") { choosingRelative = true }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16).padding(.vertical, 8).background(KinTheme.background)
-        .confirmationDialog("Add to \(center.displayName)", isPresented: $choosingRelative, titleVisibility: .visible) {
-            ForEach(kinds, id: \.title) { kind in
-                Button(kind.title) { quickAdd = QuickAddRoute(sourceID: center.id, kind: kind) }
-            }
+        FamilyTreeActionBar(personName: center.displayName, kinds: kinds(for: center)) { kind in
+            quickAdd = QuickAddRoute(sourceID: center.id, kind: kind)
         }
     }
     @ViewBuilder private func nodeMenu(_ person: Person, in tree: FamilyTree) -> some View {
@@ -392,5 +388,56 @@ struct FamilyTreeView: View {
                     .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
         }.listStyle(.insetGrouped).scrollContentBackground(.hidden)
+    }
+}
+
+/// The same actions are available in Tree, List and the compact chooser.
+struct FamilyTreeActionBar: View {
+    let personName: String
+    let kinds: [AddRelationshipKind]
+    let add: (AddRelationshipKind) -> Void
+    @State private var choosingRelative = false
+
+    private func shortTitle(_ kind: AddRelationshipKind) -> String {
+        switch kind {
+        case .parent: "Parent"
+        case .partner: "Partner"
+        case .child: "Child"
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: KinSpacing.s) {
+            Text("Add to \(personName)").font(.caption).foregroundStyle(KinTheme.helperText)
+            ViewThatFits(in: .horizontal) {
+                EqualShortcutLayout {
+                    ForEach(kinds, id: \.self) { kind in
+                        RelationshipProfileAction(title: shortTitle(kind), systemImage: "plus", inBar: true) {
+                            add(kind)
+                        }
+                        .accessibilityLabel(kind.title)
+                        .accessibilityIdentifier("quick-" + shortTitle(kind).lowercased())
+                        .overlay(alignment: .leading) {
+                            if kind != kinds.first {
+                                Rectangle().fill(KinTheme.divider).frame(width: 1)
+                                    .padding(.vertical, KinSpacing.m).allowsHitTesting(false)
+                            }
+                        }
+                    }
+                }
+                RelationshipProfileAction(title: "Add relative", systemImage: "plus", inBar: true) {
+                    choosingRelative = true
+                }
+            }
+            .background(KinTheme.surface)
+            .clipShape(RoundedRectangle(cornerRadius: KinRadius.node))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, KinSpacing.l).padding(.vertical, KinSpacing.s).background(KinTheme.background)
+        .confirmationDialog("Add to \(personName)", isPresented: $choosingRelative, titleVisibility: .visible) {
+            ForEach(kinds, id: \.self) { kind in
+                Button(kind.title) { add(kind) }
+            }
+        }
     }
 }

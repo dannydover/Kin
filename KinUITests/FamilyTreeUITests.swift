@@ -26,6 +26,43 @@ final class FamilyTreeUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Family tree"].waitForExistence(timeout: 5))
     }
 
+    @MainActor func testGroupedQuickActionsAtBothTextSizes() {
+        for large in [false, true] {
+            let app = launch(largestText: large)
+            defer { app.terminate() }
+            openTree(app)
+            if large {
+                // Switch from the default List to see the pinned bar without scrolling past every generation.
+                app.segmentedControls["family-tree-mode"].buttons["Tree"].tap()
+                let chooser = app.buttons["Add relative"]
+                XCTAssertTrue(chooser.waitForExistence(timeout: 5))
+                XCTAssertFalse(app.buttons["quick-partner"].exists)
+                capture("Family tree add chooser at largest text", app)
+                chooser.tap()
+                XCTAssertTrue(app.buttons["Add parent"].waitForExistence(timeout: 5))
+                XCTAssertTrue(app.buttons["Add child"].exists)
+                app.buttons["Add partner"].tap()
+                let editor = app.navigationBars["Add partner"]
+                XCTAssertTrue(editor.waitForExistence(timeout: 5))
+                editor.buttons["Cancel"].tap()
+                XCTAssertTrue(chooser.waitForExistence(timeout: 5))
+            } else {
+                let parent = app.buttons["quick-parent"]
+                XCTAssertTrue(parent.waitForExistence(timeout: 5))
+                let first = parent.frame
+                for kind in ["parent", "partner", "child"] {
+                    let action = app.buttons["quick-" + kind]
+                    XCTAssertTrue(action.isHittable)
+                    XCTAssertEqual(action.label, "Add " + kind)
+                    let frame = action.frame
+                    XCTAssertGreaterThanOrEqual(frame.height, 44 - 0.01)
+                    XCTAssertEqual(frame.width, first.width, accuracy: 1)
+                    XCTAssertEqual(frame.midY, first.midY, accuracy: 1)
+                }
+            }
+        }
+    }
+
     @MainActor func testTreeOpensOnYouShowsRecordedLinksAndOpensExistingEntries() {
         let app = launch(); defer { app.terminate() }
         openTree(app)
@@ -118,6 +155,41 @@ final class FamilyTreeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "No connection is recorded between")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Synthetic Brother and Synthetic You are brothers."].exists)
         capture("Kinship after removing link", app)
+    }
+
+    @MainActor func testKinshipEditFollowsItsExplanationAtLargestText() {
+        let app = launch(largestText: true)
+        defer { app.terminate() }
+        func reveal(_ item: XCUIElement) {
+            for _ in 0..<16 {
+                if item.exists && item.isHittable && item.frame.midY < app.frame.maxY - 44 { return }
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+            }
+            XCTFail("Could not reveal \(item)")
+        }
+        app.buttons["people-menu"].tap()
+        app.buttons["All people"].tap()
+        let brother = app.staticTexts["Synthetic Brother"]
+        reveal(brother)
+        brother.tap()
+        let relationship = app.buttons["relationship-to-you"]
+        reveal(relationship)
+        relationship.tap()
+        XCTAssertTrue(app.navigationBars["Kinship"].waitForExistence(timeout: 5))
+        let fact = app.staticTexts["Synthetic Mother is Synthetic Brother’s biological parent."]
+        let edit = app.buttons["Edit relationship between Synthetic Mother and Synthetic Brother"]
+        reveal(fact)
+        reveal(edit)
+        XCTAssertTrue(fact.exists)
+        XCTAssertGreaterThanOrEqual(edit.frame.minY + 1, fact.frame.maxY)
+        XCTAssertGreaterThanOrEqual(edit.frame.width, app.frame.width - 80)
+        capture("Kinship edit at largest text", app)
+        edit.tap()
+        let editor = app.navigationBars["Edit relationship"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.buttons["Cancel"].tap()
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
     }
 
     @MainActor func testLargestTextDefaultsToListAndKeepsActionsReachable() {

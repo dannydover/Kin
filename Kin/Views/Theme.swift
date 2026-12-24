@@ -25,7 +25,7 @@ enum KinSpacing {
 
 /// Corner radii, from smallest control to largest card.
 enum KinRadius {
-    /// Inline fields and bordered profile actions (`RelationshipProfileAction`).
+    /// Inline fields.
     static let control: CGFloat = 10
     /// Compact cards such as `FamilyTreeNode`.
     static let node: CGFloat = 14
@@ -55,6 +55,9 @@ enum KinTitleSize {
 enum KinSize {
     /// Minimum hit target for every tappable element (Apple HIG).
     static let minimumTapTarget: CGFloat = 44
+    /// Shared leading column for profile avatars, badges and action symbols.
+    static let profileColumn: CGFloat = 38
+    static let profileActionHeight: CGFloat = 52
 }
 
 // Named assets preserve the warm palette across system materials and custom surfaces.
@@ -330,6 +333,53 @@ struct ConfirmationLabel: View {
             // Preserve the entire padded background's intrinsic toolbar width,
             // rather than letting only the text overflow a compressed frame.
             .fixedSize(horizontal: !fillsWidth, vertical: true)
+    }
+}
+
+/// The section or shortcut bar supplies the surface. Each native button owns
+/// its entire slot, including the space beyond a short title.
+struct RelationshipProfileAction: View {
+    let title: String
+    let systemImage: String
+    var inBar = false
+    let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let showSymbol = typeSize < .accessibility3
+        let labelInset = KinSpacing.l + (showSymbol ? KinSize.profileColumn + KinSpacing.m : 0)
+        Button(action: action) {
+            HStack(spacing: inBar ? KinSpacing.s : KinSpacing.m) {
+                if showSymbol {
+                    Image(systemName: systemImage)
+                        .frame(width: inBar ? nil : KinSize.profileColumn)
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .lineLimit(nil)
+                    .multilineTextAlignment(inBar ? .center : .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.body)
+            .foregroundStyle(KinTheme.accent)
+            .padding(.horizontal, inBar ? KinSpacing.s : KinSpacing.l)
+            .padding(.vertical, KinSpacing.m)
+            .frame(maxWidth: .infinity, minHeight: KinSize.profileActionHeight,
+                   alignment: inBar ? .center : .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ProfileActionStyle())
+        .listRowInsets(EdgeInsets())
+        .listRowSeparatorTint(KinTheme.divider)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in labelInset }
+        .alignmentGuide(.listRowSeparatorTrailing) { $0.width - KinSpacing.l }
+    }
+}
+
+private struct ProfileActionStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(KinTheme.accent.opacity(configuration.isPressed ? 0.15 : 0))
     }
 }
 

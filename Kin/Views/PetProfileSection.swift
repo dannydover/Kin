@@ -37,6 +37,7 @@ struct PetProfileSection: View {
                 .accessibilityHint("Opens this pet’s editor.")
                 .accessibilityIdentifier("pet-profile-row-\(pet.id.uuidString)")
                 .padding(.vertical, 3)
+                .listRowInsets(.horizontal, KinSpacing.l)
             }
             RelationshipProfileAction(title: "Add pet", systemImage: "plus") { edit(.add) }
                 .accessibilityIdentifier("add-pet")
@@ -54,12 +55,13 @@ private struct PetSummary: View {
     private var badgeAndDetails: AnyLayout {
         typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: KinSpacing.m))
     }
 
     var body: some View {
         badgeAndDetails {
             PetBadge(preset: pet.species.preset)
+                .frame(minWidth: KinSize.profileColumn)
             VStack(alignment: .leading, spacing: 4) {
                 KinTitle(text: pet.name, size: KinTitleSize.compact)
                 Text(pet.species.title).font(.subheadline).foregroundStyle(KinTheme.secondary)

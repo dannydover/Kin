@@ -478,7 +478,7 @@ Run 42050345797 also ended with UI-3 cancelled and no retained result or simulat
 | `ContactExportUITests.testSavedEditorGroupsContactsBelowPhotoAtBothTextSizes` | app UI | Saved editor section order, explanatory copy, and access to export at standard and largest text. |
 | `DesignFlowTests.testEditorSectionSpacingWithFootersAtBothTextSizes` | app UI | Child editor sections with footers at standard and largest text. |
 | `DesignFlowTests.testFamilyIndexOmitsUnknownPetAgeAndKeepsKnownAge` | app UI | Pet age labels in Main list show known values and omit unknown values. |
-| `DesignFlowTests.testIdentityCardOmitsMissingDetailsAtBothTextSizes` | app UI | Name-only profiles omit missing basics, facts, notes and family rows while keeping add actions reachable. |
+| `DesignFlowTests.testIdentityCardOmitsMissingDetailsAtBothTextSizes` | app UI | Name-only profiles omit missing information. All six grouped actions align, meet the minimum height, open the right destination from the trailing edge and return with Cancel or Back. |
 | `DesignFlowTests.testIdentityCardShowsFactsAndNoteBeforeFamilyAtBothTextSizes` | app UI | An eligible adult profile shows the name, age, category, birthday and saved note before family links. |
 | `DesignFlowTests.testIdentityCardChildShowsGradeAndLinksAtBothTextSizes` | app UI | Open a child and a linked parent, checking grade, allergies and note at standard and largest text. |
 | `DesignFlowTests.testMainListCardWithoutChildrenOmitsPlaceholder` | app UI | Main list omits its empty children section. |
@@ -492,9 +492,11 @@ Run 42050345797 also ended with UI-3 cancelled and no retained result or simulat
 | `PetProfileUITests.testPetPickerPresetsAndCustomSpecies` | app UI | Pet presets and custom species remain editable. |
 | `RelationshipActionTests.testRemoveRelationshipIsASeparateActionAndKeepsConfirmation` | app UI | Standalone removal keeps a native confirmation and Cancel. |
 | `RelationshipActionTests.testStandaloneDestructiveActionsAtLargestText` | app UI | Destructive person and pet actions remain reachable at largest text. |
+| `FamilyTreeUITests.testGroupedQuickActionsAtBothTextSizes` | app UI | Tree shortcuts share equal widths and speak full action names. At largest text, Add relative offers all three options and opens the chosen editor. |
 | `FamilyTreeUITests.testTreeOpensOnYouShowsRecordedLinksAndOpensExistingEntries` | app UI | Tree opens on the “you” entry, labels recorded and derived links, opens existing entries, keeps context on return, opens the line key from Tree options, and offers the list alternative. |
 | `FamilyTreeUITests.testCurrentPartnersRelativesAppearInTreeAndList` | app UI | Changing the center to a current partner shows their parents and sibling as in-laws on the canvas and a parent-in-law in List. |
 | `FamilyTreeUITests.testDerivedKinshipIsExplainedAndFollowsLinkEdits` | app UI | Profile kinship label, explanation path, and recomputation after removing a supporting link. |
+| `FamilyTreeUITests.testKinshipEditFollowsItsExplanationAtLargestText` | app UI | Each edit target names both people and sits beneath its relationship explanation at largest text. Cancel returns to Kinship. |
 | `FamilyTreeUITests.testLargestTextDefaultsToListAndKeepsActionsReachable` | app UI | List default, and a reachable This is me action in Edit person with confirmation at largest text. |
 | `FamilyTreeUITests.testQuickEntryBuildsPartnerAndChildrenFromAnEmptyNotebook` | app UI | Quick entry creates a person, an unnamed partner and two children with biological parentage by default, without assuming partner status or list membership. |
 | `FamilyTreeUITests.testThreeBiologicalParentsAreAllListedForReview` | app UI | A third biological parent is flagged on the Kinship screen, which lists all three conflicting parent links for editing. |
