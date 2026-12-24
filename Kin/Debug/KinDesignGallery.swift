@@ -9,6 +9,7 @@ struct KinDesignGallery: View {
     @State private var query = ""
     @State private var showDestructiveAlert = false
     @State private var lastAction: String?
+    @State private var exampleFamily: KinStore?
 
     var body: some View {
         NavigationStack {
@@ -41,6 +42,15 @@ struct KinDesignGallery: View {
                     }
                 } header: {
                     KinSectionHeading(text: "Pet badges")
+                }
+                if let exampleFamily, let person = exampleFamily.people.first(where: \.isListed) {
+                    Section {
+                        FamilyIndexRow(person: person, store: exampleFamily, today: Date())
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    } header: {
+                        KinSectionHeading(text: "Main list ages")
+                    }
                 }
                 Section {
                     HStack(spacing: 12) {
@@ -126,6 +136,9 @@ struct KinDesignGallery: View {
             }
         }
         .dynamicTypeSize(largestText ? .accessibility5 : .large)
+        .task {
+            if exampleFamily == nil { exampleFamily = try? DevelopmentPreview.mainListAgesNotebook() }
+        }
         .preferredColorScheme(.dark)
     }
 

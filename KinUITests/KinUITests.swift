@@ -1343,7 +1343,7 @@ final class KinUITests: XCTestCase {
     @MainActor func testBabyMonthLabelsFitIndexAndDetail() {
         let app = XCUIApplication(); app.launchArguments = ["--kin-preview","babies"]
         app.launch()
-        for label in ["Age unknown","Less than 1 month","1 month"] {
+        for label in ["Age unknown","(Less than 1 month)","(1 month)","(11 months)"] {
             let age = app.staticTexts[label].firstMatch
             XCTAssertTrue(age.waitForExistence(timeout: 5))
             XCTAssertGreaterThanOrEqual(age.frame.minX,0)
