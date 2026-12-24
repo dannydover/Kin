@@ -109,6 +109,12 @@ Whole years use “yo” below 18. Estimates retain “~”. Omit an unknown age
 from the heading and keep “Age unknown” in child previews. The card's
 accessibility label uses full units and speaks “Approximately” for estimates.
 
+Profile identity and family relationship rows use the same compact age
+format from `AgeRules.mainListAge`, with full spoken units. Keep the identity
+age secondary in `.subheadline` and all family-row ages regular-weight
+`.caption` in `KinTheme.secondary`; omit unknown ages on the profile itself.
+Names remain the most prominent text.
+
 Pair up to four child previews, with a full-width final row for an unpaired
 child. At the two largest regular text sizes, stack each paired child's avatar
 above the text. Use one column at accessibility sizes. Check the real card

@@ -5,10 +5,10 @@ private enum DetailSheet: Hashable, Identifiable {
     var id: Self { self }
 }
 
-private func profileAge(for person: Person, on date: Date) -> String? {
+private func profileAge(for person: Person, on date: Date) -> (visual: String, spoken: String)? {
     let rules = AgeRules(calendar: .current)
-    guard rules.age(for: person.birthday, on: date) != nil else { return nil }
-    return rules.displayAge(for: person.birthday, on: date)
+    guard let visual = rules.mainListAge(for: person.birthday, on: date) else { return nil }
+    return (visual, spokenAgeOrGrade(rules.displayAge(for: person.birthday, on: date)))
 }
 
 struct ProfileIdentity: View {
@@ -20,7 +20,8 @@ struct ProfileIdentity: View {
     var body: some View {
         let age = profileAge(for: person, on: today)
         let connections = (person.isSelf ? ["You"] : []) + person.connections.map { $0.rawValue.capitalized }.sorted()
-        let basics = [age].compactMap { $0 } + connections
+        let basics = [age?.visual].compactMap { $0 } + connections
+        let spokenBasics = [age?.spoken].compactMap { $0 } + connections
         VStack(spacing: KinSpacing.m) {
             PersonAvatar(person: person, today: today, size: 88)
             VStack(spacing: KinSpacing.xs) {
@@ -30,7 +31,7 @@ struct ProfileIdentity: View {
                 if !basics.isEmpty {
                     Text(verbatim: basics.joined(separator: typeSize.isAccessibilitySize ? "\n" : " · "))
                         .font(.subheadline).foregroundStyle(KinTheme.secondary)
-                        .accessibilityLabel(Text(verbatim: spokenAgeOrGrade(basics.joined(separator: " · "))))
+                        .accessibilityLabel(Text(verbatim: spokenBasics.joined(separator: " · ")))
                         .accessibilityIdentifier("profile-basics")
                 }
             }
@@ -268,10 +269,10 @@ struct PersonDetail: View {
                         VStack(alignment: .leading, spacing: KinSpacing.xxs) {
                             KinTitle(text: name, size: KinTitleSize.compact)
                             if let age = profileAge(for: person, on: today) {
-                                Text(verbatim: age)
-                                    .font(child ? .subheadline.weight(.semibold) : .caption)
-                                    .foregroundStyle(child ? KinTheme.text : KinTheme.secondary)
-                                    .accessibilityLabel(Text(verbatim: spokenAgeOrGrade(age)))
+                                Text(verbatim: age.visual)
+                                    .font(.caption)
+                                    .foregroundStyle(KinTheme.secondary)
+                                    .accessibilityLabel(Text(verbatim: age.spoken))
                             }
                             Text(subtitle).font(.caption).foregroundStyle(KinTheme.secondary)
                             if child, let allergies = person.recordedAllergies {

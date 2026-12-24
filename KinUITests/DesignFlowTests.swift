@@ -317,6 +317,15 @@ final class DesignFlowTests: XCTestCase {
             XCTAssertTrue(target.isHittable)
             target.tap()
             XCTAssertTrue(app.navigationBars["Marcus Hill"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["profile-basics"].label, "42 years · Friend")
+            capture(large ? "Profile age - largest" : "Profile age - standard")
+            for spokenAge in ["1 year", "3 months", "1 month"] {
+                let age = app.staticTexts[spokenAge].firstMatch
+                revealProfileItem(age, in: app)
+                XCTAssertEqual(age.label, spokenAge)
+                XCTAssertLessThanOrEqual(age.frame.maxX, app.frame.maxX)
+            }
+            capture(large ? "Profile child ages - largest" : "Profile child ages - standard")
             app.terminate()
         }
     }

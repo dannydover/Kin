@@ -53,7 +53,7 @@ struct AgeRules: Sendable {
     func displayAge(for birthday: Birthday, on date: Date) -> String {
         ageLabel(for: birthday, on: date, compact: false) ?? "Age unknown"
     }
-    /// Visual label beside a name. Spoken summaries use the full display age.
+    /// Compact visual label used on Main list and profiles. Spoken summaries use the full display age.
     func mainListAge(for birthday: Birthday, on date: Date) -> String? {
         ageLabel(for: birthday, on: date, compact: true).map { "(\($0))" }
     }
