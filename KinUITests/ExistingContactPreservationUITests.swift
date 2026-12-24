@@ -194,8 +194,16 @@ final class ExistingContactPreservationUITests: XCTestCase {
         XCTAssertFalse(date.exists)
         app.buttons["contact-import"].tap()
         XCTAssertTrue(app.navigationBars["Kin Synthetic Keep 1"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Age unknown"].exists)
+        XCTAssertFalse(app.staticTexts["Age unknown"].exists)
         XCTAssertFalse(app.staticTexts["Birthday"].exists)
+        XCTAssertFalse(app.staticTexts["Age estimate"].exists)
+        app.navigationBars.buttons["Edit"].tap()
+        let savedBirth = app.buttons["birth-information"]
+        reveal(savedBirth, in: app)
+        XCTAssertEqual(savedBirth.label, "Birth information, Unknown")
+        let editor = app.navigationBars["Edit person"]
+        editor.buttons["Cancel"].tap()
+        requireDismissal(editor, destination: app.navigationBars["Kin Synthetic Keep 1"].buttons["Edit"])
         app.navigationBars.buttons["Main list"].tap()
 
         select(3)

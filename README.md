@@ -16,6 +16,11 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
 
 - One authoritative Person with a stable identity, optional names, gender, notes,
   optional protected adult photo, and unknown, exact, or estimated birth information.
+- Each profile starts with initials or an eligible photo, the person's name and
+  any known age and connections. Saved facts and notes appear above Family.
+  Tap a name to open a relative's profile. Use the pencil to edit the relationship,
+  or **Edit relationship** below the name at accessibility text sizes.
+  Add, compare and family tree actions each fill a row in their section.
 - Independent Friend, Family, and Colleague connections under Your connection.
   Optional connection labels are independent of the explicit Show on main list choice.
   Direct additions start listed; relationship-based additions start unlisted. All people,
@@ -28,9 +33,9 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
   Link an existing person opens a separate searchable list populated immediately.
   Tapping a person opens an unsaved relationship editor with Save/Cancel; duplicate
   names include notebook references. Relationship details follow Create and Link.
-  Add parent is available in every profile’s Parents section, including children
-  under 16 and profiles with no parents yet. Reuse a person or create/import one
-  through the shared editor; the selected person is the parent of the open profile.
+  Add parent is available on every profile, in the Family section alongside
+  the other eligible add commands. Reuse a person or create/import one
+  through the shared editor. The selected person is the parent of the open profile.
   Multiple explicit parents are allowed. Removing a relationship keeps both people.
 - Record multiple pets in a person's profile. Choose a species, then optionally
   record an exact birthday or a life-stage estimate for a dog (Puppy, Middle-aged,
@@ -47,8 +52,9 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
 - Filter the selected people list by All, Friend, Family or Colleague alongside
   name search. All includes visible people without a category; filters do not
   change records or list inclusion.
-- The Main list previews explicitly linked children with age and approximate
-  school-grade cues; the indexed person’s own age stays on their profile.
+- The Main list shows known ages beside names, including (42) for adults,
+  (1 yo) for children and (3 months) for babies. Estimates keep the ~ marker.
+  Cards preview up to four explicitly linked children with school grades when available.
 - Exact birthdays show completed calendar months before the first birthday, with
   “Less than 1 month” for newborns, then years. Estimates retain their precision.
 - A fresh Add child draft suggests the source person's surname once; it can be
@@ -60,31 +66,38 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
 - Shared Add/Edit workflows, one-time Contacts imports, and explicit Save/Cancel.
   Review eligible Contacts photos before importing; reviewed age and explicit
   photo choices retain the same established-adult rules.
-- Record optional allergies for a child. Saved text is visible in the child's
-  profile and on the parent's Children section, and stays in Kin.
+- Record optional allergies for a child. Saved text appears on the child's
+  profile and in the parent's Family section, and stays in Kin.
 - Export a saved person to Apple Contacts from their editor after reviewing the
   fields and account. An eligible photo is opt-in; the destination account may
   sync the card. See [supported fields and account rules](Development/ContactsExport.md).
-- Delete all people from the navigation menu, with a scope explanation and separate
+- Open Data Management from the navigation menu to delete all people, with a scope explanation and separate
   destructive confirmation. Includes unlisted people and their relationships, notes,
   pet records, and managed photos; keeps settings, Contacts and external copies/backups. Cancel
   or dismiss before confirmation changes nothing. This action does not export anything and cannot be undone in Kin.
 - Local Core Data SQLite storage with Complete Protection and failure recovery.
 - Adaptive system controls and accessibility labels, including larger text.
 
-Leave an unknown first name blank; whitespace-only first names are also treated
-as unknown. There is no separate unknown-name control. These entries use a permanent
-context label such as “Child 3.” Numbers are notebook references, never birth order.
-Naming later preserves identity and all links. Labels stay stable across profiles.
+Leave an unknown first name blank. Kin shows “Katie’s child” for her only
+known child or “Katie’s second child” when there are siblings. Each parent’s
+profile counts all their children, including those with names. The child’s
+profile and All people use “Child of Alex and Katie” or “First child of Alex
+and Katie” when both parents are known, counting only their shared children.
+Kin updates the order from ages, oldest first. Use Edit relationship to
+correct the order for one parent or switch back to Automatic.
+Without a named parent, a label such as “Child 3” uses the notebook reference.
+Entering a first name replaces the label everywhere and keeps all links and details.
+
 Top-level additions save without a connection label and open the saved profile.
 Linked additions start unlisted. Use Show on main list in a linked draft or saved
 profile to include that person on the Main list. Changing categories never changes inclusion.
 The toggle explains: “Show this person on the main list.”
 Legacy payloads without the optional inclusion field retain their previous
 category-based visibility. Opening them does not rewrite records or reset data.
-Profiles with a recorded current age under 16 hide Partners and Children, including
-their add controls; Parents, Add parent, and all stored links remain. Unknown ages are not assumed
-to be under 16. This display rule is separate from the adult-photo requirement.
+Profiles with a recorded current age under 16 hide partner and child rows
+and their add controls. Parent links and Add parent remain visible. All stored
+links remain intact. Unknown ages are not assumed to be under 16. This display
+rule is separate from the adult-photo requirement.
 
 Estimated ages use a native scrollable wheel from 0 to 120 in a compact sheet,
 with a larger sheet at accessibility text sizes. Done applies the chosen age to

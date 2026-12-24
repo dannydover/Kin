@@ -9,6 +9,7 @@ struct KinDesignGallery: View {
     @State private var query = ""
     @State private var showDestructiveAlert = false
     @State private var lastAction: String?
+    @State private var exampleFamily: KinStore?
 
     var body: some View {
         NavigationStack {
@@ -26,9 +27,13 @@ struct KinDesignGallery: View {
                     KinSectionHeading(text: "Form actions")
                 }
                 Section {
-                    RelationshipProfileAction(title: "Add child", systemImage: "plus") { lastAction = "Profile action" }
+                    RelationshipProfileAction(title: "Add child", systemImage: "plus") { lastAction = "Add child" }
+                    RelationshipProfileAction(title: "Compare with someone", systemImage: "arrow.left.arrow.right") {
+                        lastAction = "Compare with someone"
+                    }
+                    RelationshipProfileAction(title: "View family tree", systemImage: "tree") { lastAction = "View family tree" }
                 } header: {
-                    KinSectionHeading(text: "Profile actions")
+                    KinSectionHeading(text: "Grouped profile buttons")
                 }
                 Section {
                     HStack(spacing: 12) {
@@ -41,6 +46,15 @@ struct KinDesignGallery: View {
                     }
                 } header: {
                     KinSectionHeading(text: "Pet badges")
+                }
+                if let exampleFamily, let person = exampleFamily.people.first(where: \.isListed) {
+                    Section {
+                        FamilyIndexRow(person: person, store: exampleFamily, today: Date())
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    } header: {
+                        KinSectionHeading(text: "Main list ages")
+                    }
                 }
                 Section {
                     HStack(spacing: 12) {
@@ -63,6 +77,7 @@ struct KinDesignGallery: View {
                 }
                 Section {
                     KinFormAction(title: "Remove relationship", role: .destructive) { showDestructiveAlert = true }
+                    KinFormAction(title: "Delete All People…", role: .destructive, systemImage: "trash") { showDestructiveAlert = true }
                 } header: {
                     KinSectionHeading(text: "Destructive actions")
                 }
@@ -72,6 +87,32 @@ struct KinDesignGallery: View {
                     }
                 } header: {
                     KinSectionHeading(text: "Sheet actions")
+                }
+                KinGalleryChildNames()
+                Section {
+                    ProfileIdentity(person: Person(firstName: "Jordan", lastName: "Park"), today: Date())
+                        .listRowBackground(Color.clear)
+                } header: {
+                    KinSectionHeading(text: "Profile identity")
+                }
+                Section {
+                    ProfileEditableRow {
+                        Text("Jordan Park and Sam Lee are recorded as partners.")
+                            .font(.subheadline)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } edit: {
+                        RelationshipEditAction(personName: "Sam Lee") { lastAction = "Edit relationship" }
+                    }
+                } header: {
+                    KinSectionHeading(text: "Relationship editing")
+                }
+                Section {
+                    FamilyTreeActionBar(personName: "Jordan Park", kinds: [.parent, .partner, .child]) {
+                        lastAction = $0.title
+                    }
+                    .listRowInsets(EdgeInsets())
+                } header: {
+                    KinSectionHeading(text: "Family tree shortcuts")
                 }
                 // Foundations follow the components so the component examples stay
                 // on screen at launch, where DesignGalleryUITests checks them.
@@ -104,7 +145,7 @@ struct KinDesignGallery: View {
                                 .kinSearch(query: $query)
                             }
                         } footer: {
-                            Text("Save and Cancel use Kin’s standard sheet toolbar.")
+                            Text("Check that Cancel stays legible on dark glass while scrolling and Save stands out in clay.")
                         }.listRowBackground(KinTheme.editableFormRow)
                     }
                         .kinForm()
@@ -126,6 +167,9 @@ struct KinDesignGallery: View {
             }
         }
         .dynamicTypeSize(largestText ? .accessibility5 : .large)
+        .task {
+            if exampleFamily == nil { exampleFamily = try? DevelopmentPreview.mainListAgesNotebook() }
+        }
         .preferredColorScheme(.dark)
     }
 
@@ -135,18 +179,42 @@ struct KinDesignGallery: View {
     }
 }
 
+private struct KinGalleryChildNames: View {
+    private let parent = Person(firstName: "Katie")
+    private let sibling = Person(firstName: "Riley", birthday: .exact(CivilDate(year: 2014, month: 1, day: 1)))
+    private let child = Person(birthday: .exact(CivilDate(year: 2018, month: 1, day: 1)))
+    @State private var selection: Int?
+
+    var body: some View {
+        let today = CivilDate(year: 2026, month: 3, day: 1).pickerDate
+        let links = [ParentLink(parentID: parent.id, childID: sibling.id),
+                     ParentLink(parentID: parent.id, childID: child.id, childOrder: selection)]
+        let names = PersonNames(people: [parent, sibling, child], parentLinks: links, today: today)
+        Section {
+            PersonRow(person: child, today: today, names: names)
+            FamilyTreeNode(person: child, label: "Child", today: today, names: names)
+            if let order = names.order(for: parent.id) {
+                ChildOrderPicker(parentName: names.parentName(for: parent), childID: child.id,
+                                 order: order, selection: $selection)
+            }
+        } header: {
+            KinSectionHeading(text: "Child without a first name")
+        }
+    }
+}
+
 /// Live specimens of the tokens in Theme.swift, documented in Development/DesignSystem.md.
 private struct KinGalleryFoundations: View {
     private let colors: [(String, AnyShapeStyle, String)] = [
         ("background", AnyShapeStyle(KinTheme.background), "Screen base under the backdrop"),
-        ("surface", AnyShapeStyle(KinTheme.surface), "Form rows and panel start"),
+        ("surface", AnyShapeStyle(KinTheme.surface), "Form rows, grouped buttons and panel start"),
         ("field", AnyShapeStyle(KinTheme.field), "Inline fields and panel end"),
         ("border", AnyShapeStyle(KinTheme.border), "Panel and card outlines"),
-        ("divider", AnyShapeStyle(KinTheme.divider), "Rules inside cards"),
+        ("divider", AnyShapeStyle(KinTheme.divider), "Rules inside cards and button groups"),
         ("text", AnyShapeStyle(KinTheme.text), "Primary ink"),
         ("secondary", AnyShapeStyle(KinTheme.secondary), "Subtitles, ages, labels"),
         ("helperText", AnyShapeStyle(KinTheme.helperText), "Footers and helper text"),
-        ("accent", AnyShapeStyle(KinTheme.accent), "Tint, links, selection, center node"),
+        ("accent", AnyShapeStyle(KinTheme.accent), "Tint, links, grouped buttons, selection, center node"),
         ("destructive", AnyShapeStyle(KinTheme.destructive), "Delete and remove only"),
         ("clay", AnyShapeStyle(KinTheme.clay), "Default adult avatars and primary buttons"),
         ("panel", AnyShapeStyle(KinTheme.panel), "kinPanel() and secondary buttons"),

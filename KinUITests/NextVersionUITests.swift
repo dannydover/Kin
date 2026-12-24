@@ -28,6 +28,7 @@ final class NextVersionUITests: XCTestCase {
         replace(first,with: "Mike"); XCTAssertEqual(gender.value as? String,"Other")
         capture(app,"Offline default manually overridden - synthetic")
         app.buttons["Save"].tap(); XCTAssertTrue(app.navigationBars["Mike"].waitForExistence(timeout: 5))
+        revealProfileDetails(in: app)
         XCTAssertTrue(app.staticTexts["Gender"].exists)
         XCTAssertTrue(app.staticTexts["Other"].exists)
         app.navigationBars.buttons["Edit"].tap()

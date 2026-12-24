@@ -16,7 +16,7 @@ struct ContactExportView: View {
     var body: some View {
         Group {
             if let person, result == nil, started && access {
-                ContactExportPersonReview(person: person, personLabel: person.displayName,
+                ContactExportPersonReview(person: person, personLabel: store.names.displayName(for: person),
                                           store: store, contacts: contacts, result: $result)
             } else {
                 Form {
@@ -51,7 +51,7 @@ struct ContactExportView: View {
                 Text("Review the saved fields and destination account before anything is written to Apple Contacts.")
                 Text("Contacts may sync to the destination account’s service and other devices. Kin doesn’t export notes, allergies, pets, relationships, or estimated ages.")
                     .foregroundStyle(KinTheme.secondary)
-            } header: { KinSectionHeading(text: person.displayName) }
+            } header: { KinSectionHeading(text: store.names.displayName(for: person)) }
             .listRowBackground(KinTheme.editableFormRow)
             if started && !access {
                 Section {

@@ -17,31 +17,26 @@ enum PetEditorRoute: Identifiable {
     }
 }
 
-struct PetProfileSection: View {
+struct PetProfileRows: View {
     let store: KinStore
     let personID: UUID
     let edit: (PetEditorRoute) -> Void
     var body: some View {
-        Section {
-            ForEach(store.pets(on: personID)) { pet in
-                Button { edit(.edit(pet)) } label: {
-                    HStack(spacing: 8) {
-                        PetSummary(pet: pet, shared: store.petMemberIDs(for: pet.id).count > 1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        ProfileRowEditGlyph().accessibilityHidden(true)
-                    }
-                    .frame(minHeight: 48)
-                    .contentShape(Rectangle())
+        ForEach(store.pets(on: personID)) { pet in
+            Button { edit(.edit(pet)) } label: {
+                HStack(spacing: 8) {
+                    PetSummary(pet: pet, shared: store.petMemberIDs(for: pet.id).count > 1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    ProfileRowEditGlyph().accessibilityHidden(true)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("Opens this pet’s editor.")
-                .accessibilityIdentifier("pet-profile-row-\(pet.id.uuidString)")
-                .padding(.vertical, 3)
+                .frame(minHeight: 48)
+                .contentShape(Rectangle())
             }
-            RelationshipProfileAction(title: "Add pet", systemImage: "plus") { edit(.add) }
-                .accessibilityIdentifier("add-pet")
-        } header: {
-            KinSectionHeading(text: "Pets")
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens this pet’s editor.")
+            .accessibilityIdentifier("pet-profile-row-\(pet.id.uuidString)")
+            .padding(.vertical, 3)
+            .listRowInsets(.horizontal, KinSpacing.l)
         }
     }
 }
@@ -54,12 +49,13 @@ private struct PetSummary: View {
     private var badgeAndDetails: AnyLayout {
         typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: KinSpacing.m))
     }
 
     var body: some View {
         badgeAndDetails {
             PetBadge(preset: pet.species.preset)
+                .frame(minWidth: KinSize.profileColumn)
             VStack(alignment: .leading, spacing: 4) {
                 KinTitle(text: pet.name, size: KinTitleSize.compact)
                 Text(pet.species.title).font(.subheadline).foregroundStyle(KinTheme.secondary)
@@ -266,12 +262,14 @@ struct PetEditor: View {
     }
     private var families: [PetFamilyCandidate] { store.petFamilies(for: personID) }
     private var sharingChoices: [Person] { store.petSharingChoices(for: personID, families: families) }
-    private var ownerName: String { store.people.first(where: { $0.id == personID })?.displayName ?? "This person" }
+    private var ownerName: String {
+        store.people.first(where: { $0.id == personID }).map { store.names.displayName(for: $0) } ?? "This person"
+    }
     private var members: [Person] { store.people.filter { memberIDs.contains($0.id) } }
     private var membershipLabel: String {
         if memberIDs == [personID] { return followsFamilyLinks == true ? "Family" : ownerName }
         if let family = families.first(where: { $0.members == memberIDs }) { return family.title }
-        return members.count == 1 ? members[0].displayName : "Shared"
+        return members.count == 1 ? store.names.displayName(for: members[0]) : "Shared"
     }
 
     @ViewBuilder private var ownership: some View {
@@ -304,7 +302,7 @@ struct PetEditor: View {
                     .font(.footnote).foregroundStyle(KinTheme.secondary)
             }
             if memberIDs != [personID] {
-                Text(members.map(\.displayName).joined(separator: ", "))
+                Text(members.map { store.names.displayName(for: $0) }.joined(separator: ", "))
                     .font(.footnote).foregroundStyle(KinTheme.secondary)
                     .accessibilityIdentifier("pet-sharing-members")
                 if original != nil && memberIDs.count > 1 {
@@ -314,7 +312,7 @@ struct PetEditor: View {
             }
             if choices.count > 1 {
                 NavigationLink("Edit who shares this pet") {
-                    PetSharingPeople(people: choices, selection: Binding(
+                    PetSharingPeople(people: choices, names: store.names, selection: Binding(
                         get: { memberIDs }, set: { chooseMembers($0) }))
                 }.accessibilityIdentifier("pet-edit-sharing")
             }
@@ -365,6 +363,7 @@ struct PetEditor: View {
 
 private struct PetSharingPeople: View {
     let people: [Person]
+    let names: PersonNames
     @Binding var selection: Set<UUID>
 
     var body: some View {
@@ -377,7 +376,7 @@ private struct PetSharingPeople: View {
                         else if next.count > 1 { next.remove(person.id) }
                         selection = next
                     })) {
-                        KinTitle(text: person.displayName, size: KinTitleSize.row)
+                        KinTitle(text: names.displayName(for: person), size: KinTitleSize.row)
                     }
                     .disabled(selection == [person.id])
                     .accessibilityIdentifier("pet-shares-with-" + person.id.uuidString)

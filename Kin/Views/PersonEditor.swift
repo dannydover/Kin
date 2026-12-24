@@ -75,7 +75,7 @@ struct PersonEditor: View {
         Form {
             if isNew { contactsSection }
             Group {
-                ChildParentsReview(relationship: relationship, people: store.people)
+                ChildParentsReview(relationship: relationship, people: store.people, names: store.names)
                 nameSection
                 ageSection
                 if !isNew { notesSection }
@@ -111,7 +111,7 @@ struct PersonEditor: View {
             SheetEditActions(cancel: { dismiss() }, confirm: { save() },
                              confirmDisabled: photoLoading || didSave || !ageInputValid)
         }
-        .alert("Delete \(original?.displayName ?? "this person")?", isPresented: $confirmDelete) {
+        .alert("Delete \(original.map { store.names.displayName(for: $0) } ?? "this person")?", isPresented: $confirmDelete) {
             Button("Delete person", role: .destructive) { onDelete?() }
                 .kinDestructiveText().accessibilityIdentifier("confirm-delete-person")
             Button("Cancel", role: .cancel) { }
@@ -120,7 +120,8 @@ struct PersonEditor: View {
             Button("This is me") { setSelf(draft.id) }.accessibilityIdentifier("confirm-this-is-me")
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text("\(store.selfID.flatMap { id in store.people.first { $0.id == id } }?.displayName ?? "Another entry") is currently marked as you. Only one entry can be you.")
+            let current = store.selfID.flatMap { id in store.people.first { $0.id == id } }
+            Text("\(current.map { store.names.displayName(for: $0) } ?? "Another entry") is currently marked as you. Only one entry can be you.")
         }
         .alert("Remove photo?", isPresented: $confirmPhotoRemoval) {
             Button("Remove photo", role: .destructive, action: removePhoto)
@@ -588,6 +589,10 @@ private struct ContactBirthInformationView: View {
     private var selectedContactName: String {
         (snapshot.firstName + " " + snapshot.lastName).trimmingCharacters(in: .whitespaces)
     }
+    private var currentKinHeading: String {
+        guard currentDraft.nameUnknown else { return String(localized: "Current Kin details") }
+        return String(localized: "Current Kin details for \(store.names.displayName(for: currentDraft))")
+    }
     private var currentBirthDescription: String {
         switch currentBirthday {
         case .unknown: "Unknown"
@@ -648,7 +653,7 @@ private struct ContactBirthInformationView: View {
                         if currentDraft.photo != nil {
                             LabeledContent("Current photo", value: "Will be replaced or removed")
                         }
-                    } header: { KinSectionHeading(text: "Current Kin details") }
+                    } header: { KinSectionHeading(text: currentKinHeading) }
                 }
                 Section {
                     if isNew {
@@ -680,7 +685,7 @@ private struct ContactBirthInformationView: View {
                         else { FeatureHelp.newLinkedPerson }
                     }
                 }
-                ChildParentsReview(relationship: relationship, people: store.people)
+                ChildParentsReview(relationship: relationship, people: store.people, names: store.names)
                 if isNew && (currentDraft.showsAllergyEditor(isChildInNotebook: isChildEntry(relationship), birthday: birthday, on: Date())
                     || !(reviewedAllergies ?? "").isEmpty) {
                     ChildAllergyField(allergies: $reviewedAllergies, hasSavedAllergies: false) { reviewedAllergies = nil }

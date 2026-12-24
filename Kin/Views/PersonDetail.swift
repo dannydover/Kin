@@ -1,9 +1,46 @@
 import SwiftUI
 
-private enum DetailSheet: String, Identifiable {
-    case edit, parent, child, partner
-    var id: String { rawValue }
+private enum DetailSheet: Hashable, Identifiable {
+    case edit, add(AddRelationshipKind)
+    var id: Self { self }
 }
+
+private func profileAge(for person: Person, on date: Date) -> (visual: String, spoken: String)? {
+    let rules = AgeRules(calendar: .current)
+    guard let visual = rules.mainListAge(for: person.birthday, on: date) else { return nil }
+    return (visual, spokenAgeOrGrade(rules.displayAge(for: person.birthday, on: date)))
+}
+
+struct ProfileIdentity: View {
+    let person: Person
+    let today: Date
+    var names = PersonNames()
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let age = profileAge(for: person, on: today)
+        let connections = (person.isSelf ? ["You"] : []) + person.connections.map { $0.rawValue.capitalized }.sorted()
+        let basics = [age?.visual].compactMap { $0 } + connections
+        let spokenBasics = [age?.spoken].compactMap { $0 } + connections
+        VStack(spacing: KinSpacing.m) {
+            PersonAvatar(person: person, today: today, size: 88)
+            VStack(spacing: KinSpacing.xs) {
+                KinTitle(text: names.displayName(for: person), size: KinTitleSize.profile)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("profile-name")
+                if !basics.isEmpty {
+                    Text(verbatim: basics.joined(separator: typeSize.isAccessibilitySize ? "\n" : " · "))
+                        .font(.subheadline).foregroundStyle(KinTheme.secondary)
+                        .accessibilityLabel(Text(verbatim: spokenBasics.joined(separator: " · ")))
+                        .accessibilityIdentifier("profile-basics")
+                }
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+    }
+}
+
 struct PersonDetail: View {
     let store: KinStore
     let personID: UUID
@@ -15,6 +52,7 @@ struct PersonDetail: View {
     @State private var petSheet: PetEditorRoute?
     @State private var deletingAfterEdit = false
     @State private var error: String?
+    @State private var identityVisible = true
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
@@ -34,9 +72,7 @@ struct PersonDetail: View {
                     switch route {
                     case .edit: PersonEditor(store: store, person: person,
                                              onDelete: { deletingAfterEdit = true; sheet = nil })
-                    case .parent: AddRelationshipView(store: store, sourceID: personID, kind: .parent)
-                    case .child: AddRelationshipView(store: store, sourceID: personID, kind: .child)
-                    case .partner: AddRelationshipView(store: store, sourceID: personID, kind: .partner)
+                    case .add(let kind): AddRelationshipView(store: store, sourceID: personID, kind: kind)
                     }
                 }
             }
@@ -49,44 +85,61 @@ struct PersonDetail: View {
         .kinError($error).notebookAvailability(store)
     }
     private func profile(_ person: Person) -> some View {
-        List {
+        let rules = AgeRules(calendar: .current)
+        let showsPartnersAndChildren = rules.showsPartnerAndChildSections(for: person.birthday, on: today)
+        let partners = showsPartnersAndChildren ? store.partnerLinks.filter { $0.firstID == personID || $0.secondID == personID } : []
+        let children = showsPartnersAndChildren ? store.parentLinks.filter { $0.parentID == personID } : []
+        let parents = store.parentLinks.filter { $0.childID == personID }
+        let available: [AddRelationshipKind] = showsPartnersAndChildren ? [.partner, .child, .parent] : [.parent]
+        return List {
+            Section {
+                ProfileIdentity(person: person, today: today, names: store.names)
+                    .onScrollVisibilityChange(threshold: 0.1) { identityVisible = $0 }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(.vertical, KinSpacing.xs)
+            }
+            notebookCard(person, rules: rules)
             Group {
                 Section {
-                    profileSummary(person)
-                }
-                if let allergies = person.recordedAllergies {
-                    Section {
-                        allergyHighlight(allergies)
-                    } header: { KinSectionHeading(text: "Allergies") }
-                }
-                if AgeRules(calendar: .current).showsPartnerAndChildSections(for: person.birthday, on: today) {
-                    Section {
-                        ForEach(store.partnerLinks.filter { $0.firstID == personID || $0.secondID == personID }) { link in
-                            relationshipRow(link.other(than: personID), subtitle: "\(link.status.rawValue.capitalized) partner") { partnerEdit = link }
-                        }
-                        RelationshipProfileAction(title: "Add partner", systemImage: "plus") { sheet = .partner }
-                    } header: { KinSectionHeading(text: "Partners") }
-                    Section {
-                        ForEach(store.parentLinks.filter { $0.parentID == personID }) { link in
-                            relationshipRow(link.childID, subtitle: "\(link.parentage.rawValue.capitalized) parentage", child: true) { parentEdit = link }
-                        }
-                        RelationshipProfileAction(title: "Add child", systemImage: "plus") { sheet = .child }
-                    } header: { KinSectionHeading(text: "Children") }
-                }
-                Section {
-                    ForEach(store.parentLinks.filter { $0.childID == personID }) { link in
+                    ForEach(partners) { link in
+                        relationshipRow(link.other(than: personID), subtitle: "\(link.status.rawValue.capitalized) partner") { partnerEdit = link }
+                    }
+                    ForEach(children) { link in
+                        relationshipRow(link.childID, subtitle: "Child · \(link.parentage.rawValue.capitalized) parentage",
+                                        child: true) { parentEdit = link }
+                    }
+                    ForEach(parents) { link in
                         relationshipRow(link.parentID, subtitle: "\(link.parentage.rawValue.capitalized) parent") { parentEdit = link }
                     }
-                    RelationshipProfileAction(title: "Add parent", systemImage: "plus") { sheet = .parent }
-                } header: { KinSectionHeading(text: "Parents") }
+                    PetProfileRows(store: store, personID: person.id) { petSheet = $0 }
+                    ForEach(available, id: \.self) { addAction($0) }
+                    addPet
+                } header: { KinSectionHeading(text: "Family") }
                 DerivedKinshipSection(store: store, personID: personID, today: today, open: open)
-                PetProfileSection(store: store, personID: person.id) { petSheet = $0 }
-                if !person.notes.isEmpty {
-                    Section { Text(person.notes) } header: { KinSectionHeading(text: "Notes") }
-                }
+                Section {
+                    VStack(alignment: .leading, spacing: KinSpacing.m) {
+                        if person.gender != .unknown {
+                            profileFact("Gender", value: Text(verbatim: person.gender.title))
+                        }
+                        profileVisibility(person)
+                    }
+                } header: { KinSectionHeading(text: "Details") }
             }.listRowBackground(KinTheme.editableFormRow)
-        }.listStyle(.insetGrouped).kinForm().kinNavigationTitle(person.displayName)
+        }
+        .listStyle(.insetGrouped)
+        .kinForm()
+        .kinNavigationTitle(store.names.displayName(for: person), showsTitle: !identityVisible)
     }
+
+    private func addAction(_ kind: AddRelationshipKind) -> some View {
+        RelationshipProfileAction(title: kind.title, systemImage: "plus") { sheet = .add(kind) }
+    }
+
+    private var addPet: some View {
+        RelationshipProfileAction(title: "Add pet", systemImage: "plus") { petSheet = .add }
+            .accessibilityIdentifier("add-pet")
+    }
+
     /// Delete only once the editor sheet has closed, then leave the deleted person's profile.
     private func deleteAfterEditorCloses() {
         guard deletingAfterEdit else { return }
@@ -98,107 +151,138 @@ struct PersonDetail: View {
             Button { open(.kinship(subject: person.id, relative: selfID)) } label: {
                 profileFact("Relationship to you", value: Text(verbatim: KinshipLabel.text(person.id, to: selfID, in: store) ?? "No recorded connection")
                     .underline().foregroundStyle(KinTheme.accent))
+                    .frame(minHeight: KinSize.minimumTapTarget)
+                    .contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityHint("Shows how this was worked out.")
                 .accessibilityIdentifier("relationship-to-you")
         }
     }
-    private func profileSummary(_ person: Person) -> some View {
-        let rules = AgeRules(calendar: .current)
-        let connections = (person.isSelf ? ["You"] : []) + person.connections.map { $0.rawValue.capitalized }.sorted()
-        return VStack(alignment: .leading, spacing: 13) {
-            HStack(alignment: .center, spacing: 12) {
-                PersonAvatar(person: person, today: today)
-                VStack(alignment: .leading, spacing: 3) {
-                    KinTitle(text: person.displayName, size: KinTitleSize.profile)
-                    Text(([rules.displayAge(for: person.birthday, on: today)] + connections).joined(separator: " · "))
-                        .font(.subheadline).foregroundStyle(KinTheme.secondary)
+    @ViewBuilder private func notebookCard(_ person: Person, rules: AgeRules) -> some View {
+        let hasFacts = person.birthday != .unknown || person.recordedAllergies != nil
+        let hasNotes = !person.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let canCompare = store.selfID != nil && store.selfID != person.id
+        if hasFacts || hasNotes || canCompare {
+            Section {
+                KinCard {
+                    if hasFacts {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .top, spacing: KinSpacing.xl) {
+                                notebookFacts(person, rules: rules)
+                            }.fixedSize()
+                            VStack(spacing: KinSpacing.m) {
+                                notebookFacts(person, rules: rules)
+                            }
+                        }
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                    }
+                    relationshipToSelf(person)
+                    if hasNotes {
+                        if hasFacts || canCompare {
+                            Rectangle().fill(KinTheme.divider).frame(height: 1).accessibilityHidden(true)
+                        }
+                        VStack(alignment: .leading, spacing: KinSpacing.s) {
+                            KinSectionHeading(text: "Notes")
+                            Text(verbatim: person.notes)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("profile-notes")
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
-            Rectangle().fill(KinTheme.divider).frame(height: 1).accessibilityHidden(true)
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 20) {
-                    profileGender(person).fixedSize()
-                    profileVisibility(person).fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    profileGender(person)
-                    profileVisibility(person)
-                }
-            }
-            relationshipToSelf(person)
-            if case .exact(let date) = person.birthday { profileFact("Birthday", value: Text(verbatim: date.formatted())) }
-            if case .estimated(let age, let reference) = person.birthday {
-                profileFact("Age estimate", value: Text(verbatim: "Estimated \(age) as of \(reference.formatted())"))
-            }
-            if let grade = rules.grade(for: person.birthday, on: today) {
-                profileFact("School grade", value: SchoolGradeLabel(grade: grade))
-            }
-        }.padding(.vertical, 10)
+        }
     }
-    private func profileGender(_ person: Person) -> some View {
-        profileFact("Gender", value: Text(verbatim: person.gender.title))
+
+    @ViewBuilder private func notebookFacts(_ person: Person, rules: AgeRules) -> some View {
+        switch person.birthday {
+        case .exact(let date):
+            profileFact("Birthday", value: Text(verbatim: date.formatted()), alignment: .center)
+        case .estimated(let age, let reference):
+            profileFact("Age estimate", value: Text(verbatim: "Estimated \(age) as of \(reference.formatted())"), alignment: .center)
+        case .unknown:
+            EmptyView()
+        }
+        if let grade = rules.grade(for: person.birthday, on: today) {
+            profileFact("School grade", value: SchoolGradeLabel(grade: grade), alignment: .center)
+        }
+        if let allergies = person.recordedAllergies {
+            profileFact("Allergies", value: Text(verbatim: allergies), alignment: .center)
+        }
     }
+
     private func profileVisibility(_ person: Person) -> some View {
         profileFact("List visibility", value: person.isListed ? Text("On the \(FeatureReference.mainList)") :
                     Text("Not on the \(FeatureReference.mainList). Listed in \(FeatureReference.allPeople)."))
     }
-    private func profileFact(_ label: String, value: some View) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func profileFact(_ label: String, value: some View, alignment: HorizontalAlignment = .leading) -> some View {
+        VStack(alignment: alignment, spacing: KinSpacing.xxs) {
             Text(label).font(.caption).foregroundStyle(KinTheme.secondary)
             value.font(.subheadline)
         }.accessibilityElement(children: .contain)
     }
-    private func allergyHighlight(_ value: String, labelInline: Bool = false) -> some View {
-        Group {
-            if labelInline { Text("\(Text("Allergies:").bold()) \(value)") }
-            else { Text(verbatim: value) }
-        }
+    private func allergyHighlight(_ value: String) -> some View {
+        Text("\(Text("Allergies:").bold()) \(value)")
         .font(.subheadline).foregroundStyle(KinTheme.text)
         .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private func relationshipRow(_ id: UUID, subtitle: String, child: Bool = false, edit: @escaping () -> Void) -> some View {
         if let person = store.people.first(where: { $0.id == id }) {
-            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) :
-                AnyLayout(HStackLayout(spacing: 8))) {
+            let name = store.names.displayName(for: person, parentID: child ? personID : nil)
+            ProfileEditableRow {
                 NavigationLink(value: id) {
-                    (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7)) :
-                        AnyLayout(HStackLayout(spacing: 10))) {
-                        PersonAvatar(person: person, today: today, size: child ? 32 : 38, colorByGender: child)
-                            .frame(width: 38)
-                        VStack(alignment: .leading, spacing: 2) {
-                            KinTitle(text: person.displayName, size: KinTitleSize.compact)
-                            Text(AgeRules(calendar: .current).displayAge(for: person.birthday, on: today))
-                                .font(child ? .subheadline.weight(.semibold) : .caption)
-                                .foregroundStyle(child ? KinTheme.text : KinTheme.secondary)
+                    (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: KinSpacing.s)) :
+                        AnyLayout(HStackLayout(spacing: KinSpacing.m))) {
+                        PersonAvatar(person: person, today: today, size: child ? 32 : KinSize.profileColumn, colorByGender: child)
+                            .frame(width: KinSize.profileColumn)
+                        VStack(alignment: .leading, spacing: KinSpacing.xxs) {
+                            KinTitle(text: name, size: KinTitleSize.compact)
+                            if let age = profileAge(for: person, on: today) {
+                                Text(verbatim: age.visual)
+                                    .font(.caption)
+                                    .foregroundStyle(KinTheme.secondary)
+                                    .accessibilityLabel(Text(verbatim: age.spoken))
+                            }
                             Text(subtitle).font(.caption).foregroundStyle(KinTheme.secondary)
                             if child, let allergies = person.recordedAllergies {
-                                allergyHighlight(allergies, labelInline: true)
+                                allergyHighlight(allergies)
                             }
                         }
                     }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain)
-                RelationshipEditAction(personName: person.displayName, action: edit)
-            }.padding(.vertical, 3)
+                    .padding(.vertical, KinSpacing.xs)
+            } edit: {
+                RelationshipEditAction(personName: name, action: edit)
+            }
         }
     }
 }
-/// Profile actions share native tint, inset spacing and a restrained background.
-struct RelationshipProfileAction: View {
-    let title: String
-    let systemImage: String
-    let action: () -> Void
+
+/// At accessibility sizes give the labeled edit button a list row of its own.
+/// A separate row also keeps its tap target independent of the navigation link.
+struct ProfileEditableRow<Content: View, Edit: View>: View {
+    @ViewBuilder let content: Content
+    @ViewBuilder let edit: Edit
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        Button(action: action) {
-            Text("\(Image(systemName: systemImage))  \(title)")
-                .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
-        }.accessibilityLabel(title)
-            .buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: KinRadius.control))
-            .controlSize(.large)
-            .tint(KinTheme.accent.opacity(0.25)).foregroundStyle(KinTheme.accent)
+        if typeSize.isAccessibilitySize {
+            content.listRowInsets(.horizontal, KinSpacing.l)
+            edit
+        } else {
+            HStack(spacing: KinSpacing.s) {
+                content
+                edit
+            }
+            .listRowInsets(.horizontal, KinSpacing.l)
+        }
     }
 }
+
 struct RelationshipEditAction: View {
     let personName: String
     let action: () -> Void
@@ -214,7 +298,7 @@ struct RelationshipEditAction: View {
 struct ProfileRowEditGlyph: View {
     var body: some View {
         Image(systemName: "pencil").font(.body.weight(.medium))
-            .frame(minWidth: 44, minHeight: 44)
+            .frame(minWidth: KinSize.minimumTapTarget, minHeight: KinSize.minimumTapTarget)
             .foregroundStyle(KinTheme.accent)
     }
 }
@@ -303,9 +387,10 @@ struct AddRelationshipView: View {
     }
 }
 
-private func reviewName(_ person: Person, in people: [Person]) -> String {
-    ExistingPersonChoices.needsReference(for: person, in: people)
-        ? "\(person.displayName) · Notebook reference \(person.reference)" : person.displayName
+private func reviewName(_ person: Person, in people: [Person], names: PersonNames) -> String {
+    let name = names.displayName(for: person)
+    return ExistingPersonChoices.needsReference(for: person, in: people, names: names)
+        ? "\(name) · Notebook reference \(person.reference)" : name
 }
 
 /// Both child-entry routes keep the chosen ID in the draft until Save.
@@ -320,7 +405,7 @@ struct OtherParentPicker: View {
         } label: {
             LabeledContent("Other parent") {
                 if let person = store.people.first(where: { $0.id == selection }) {
-                    KinTitle(text: reviewName(person, in: store.people), size: KinTitleSize.row)
+                    KinTitle(text: reviewName(person, in: store.people, names: store.names), size: KinTitleSize.row)
                 } else {
                     Text(selection == nil ? "No other parent" : "Person unavailable")
                 }
@@ -339,12 +424,12 @@ private struct OtherParentChooser: View {
     var body: some View {
         let hasQuery = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let choices = ExistingPersonChoices.otherParents(store.people, sourceID: sourceID, query: query,
-                                                         partners: store.partnerLinks)
+                                                         partners: store.partnerLinks, names: store.names)
         List {
             Section {
                 choice(nil) { Text("No other parent") }
                 ForEach(choices) { person in
-                    choice(person.id) { ExistingPersonLabel(person: person, choices: choices) }
+                    choice(person.id) { ExistingPersonLabel(person: person, choices: choices, names: store.names) }
                         .accessibilityIdentifier("other-parent-" + person.id.uuidString)
                 }
             } header: {
@@ -380,11 +465,12 @@ private struct OtherParentChooser: View {
 private struct ExistingPersonLabel: View {
     let person: Person
     let choices: [Person]
+    let names: PersonNames
 
     var body: some View {
         VStack(alignment: .leading, spacing: KinSpacing.xs) {
-            KinTitle(text: person.displayName, size: KinTitleSize.row).foregroundStyle(KinTheme.text)
-            if ExistingPersonChoices.needsReference(for: person, in: choices) {
+            KinTitle(text: names.displayName(for: person), size: KinTitleSize.row).foregroundStyle(KinTheme.text)
+            if ExistingPersonChoices.needsReference(for: person, in: choices, names: names) {
                 Text("Notebook reference \(person.reference) · " + AgeRules(calendar: .current).displayAge(for: person.birthday, on: Date()))
                     .font(.caption).foregroundStyle(KinTheme.secondary)
             }
@@ -399,6 +485,7 @@ private func parentReviewRole(_ role: String, parentage: Parentage) -> String {
 struct ChildParentsReview: View {
     let relationship: NewRelationship?
     let people: [Person]
+    let names: PersonNames
 
     var body: some View {
         if case .child(let sourceID, let parentage, let otherID) = relationship {
@@ -412,7 +499,7 @@ struct ChildParentsReview: View {
     }
 
     private func name(_ id: UUID) -> String {
-        people.first(where: { $0.id == id }).map { reviewName($0, in: people) } ?? "Person unavailable"
+        people.first(where: { $0.id == id }).map { reviewName($0, in: people, names: names) } ?? "Person unavailable"
     }
 }
 
@@ -429,10 +516,10 @@ struct ExistingPersonPicker: View {
     private var choices: [Person] {
         if case .child(_, _, let otherID) = relationship {
             return ExistingPersonChoices.children(store.people, sourceID: sourceID, query: query,
-                                                  partners: store.partnerLinks, parents: store.parentLinks)
+                                                  partners: store.partnerLinks, parents: store.parentLinks, names: store.names)
                 .filter { $0.id != otherID }
         }
-        return ExistingPersonChoices.results(store.people, sourceID: sourceID, query: query)
+        return ExistingPersonChoices.results(store.people, sourceID: sourceID, query: query, names: store.names)
     }
     var body: some View {
         let choices = self.choices
@@ -450,7 +537,7 @@ struct ExistingPersonPicker: View {
                         searching = false
                         selectedID = person.id
                     } label: {
-                        ExistingPersonLabel(person: person, choices: choices)
+                        ExistingPersonLabel(person: person, choices: choices, names: store.names)
                             .frame(maxWidth: .infinity, minHeight: KinSize.minimumTapTarget, alignment: .leading)
                     }.disabled(selectedID != nil)
                         .accessibilityIdentifier("existing-person-" + person.id.uuidString)
@@ -481,6 +568,7 @@ struct RelationshipEditor: View {
     private let isNew: Bool
     private let onSaved: (() -> Void)?
     @State private var parentage: Parentage
+    @State private var childOrder: Int?
     @State private var status: PartnerStatus
     @State private var removing = false
     @State private var saved = false
@@ -494,6 +582,7 @@ struct RelationshipEditor: View {
         }
         _parent = State(initialValue: parent); _partner = State(initialValue: partner)
         _parentage = State(initialValue: parent?.parentage ?? .unspecified)
+        _childOrder = State(initialValue: parent?.childOrder)
         _status = State(initialValue: partner?.status ?? .unknown)
     }
     var body: some View {
@@ -504,12 +593,18 @@ struct RelationshipEditor: View {
                     if let otherParent {
                         personRoleRow(otherParent.parentID, role: parentReviewRole("Other parent", parentage: otherParent.parentage), identifier: "relationship-other-parent")
                     }
-                    personRoleRow(parent.childID, role: "Child", identifier: "relationship-child")
+                    personRoleRow(parent.childID, role: "Child", identifier: "relationship-child",
+                                  parentID: isNew ? nil : parent.parentID)
                 } else if let partner {
                     personRoleRow(partner.firstID, role: "Partner", identifier: "relationship-partner-first")
                     personRoleRow(partner.secondID, role: "Partner", identifier: "relationship-partner-second")
                 }
                 relationshipPickers(child: parent != nil, parentage: $parentage, status: $status)
+                if !isNew, let parent, let person = store.people.first(where: { $0.id == parent.parentID }),
+                   let order = store.names.order(for: parent.parentID) {
+                    ChildOrderPicker(parentName: store.names.parentName(for: person), childID: parent.childID,
+                                     order: order, selection: $childOrder)
+                }
                 if isNew {
                     Text("Tap \(FeatureReference.save) to add this relationship.").font(.footnote)
                 }
@@ -539,18 +634,27 @@ struct RelationshipEditor: View {
             } message: { Text("Both people are still in \(FeatureReference.allPeople).") }
             .kinError($error).notebookAvailability(store)
     }
-    @ViewBuilder private func personRoleRow(_ id: UUID, role: String, identifier: String) -> some View {
+    @ViewBuilder private func personRoleRow(_ id: UUID, role: String, identifier: String, parentID: UUID? = nil) -> some View {
         if let person = store.people.first(where: { $0.id == id }) {
-            VStack(alignment: .leading, spacing: 4) {
+            let name = parentID.map { store.names.preview(person, parentID: $0, position: childOrder) }
+                ?? store.names.displayName(for: person)
+            let needsReference = ExistingPersonChoices.needsReference(for: person, in: store.people, names: store.names)
+            let age = parentID != nil && store.names.usesParentName(for: person) && person.birthday != .unknown
+                ? AgeRules(calendar: .current).displayAge(for: person.birthday, on: Date()) : nil
+            VStack(alignment: .leading, spacing: KinSpacing.xs) {
                 Text(role).font(.caption).foregroundStyle(KinTheme.secondary)
-                KinTitle(text: person.displayName, size: KinTitleSize.row)
-                if ExistingPersonChoices.needsReference(for: person,in: store.people) {
+                KinTitle(text: name, size: KinTitleSize.row)
+                if let age {
+                    Text(verbatim: age).font(.subheadline).foregroundStyle(KinTheme.secondary)
+                }
+                if needsReference {
                     Text("Notebook reference \(person.reference)").font(.caption).foregroundStyle(KinTheme.secondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(role): \(person.displayName)" + (ExistingPersonChoices.needsReference(for: person,in: store.people) ? ", Notebook reference \(person.reference)" : ""))
+            .accessibilityLabel("\(role): \(name)" + (age.map { ", " + spokenAgeOrGrade($0) } ?? "")
+                                + (needsReference ? ", Notebook reference \(person.reference)" : ""))
             .accessibilityIdentifier(identifier)
         }
     }
@@ -560,6 +664,7 @@ struct RelationshipEditor: View {
             if var parent {
                 guard isNew || store.parentLinks.contains(parent) else { throw KinError.staleEdit }
                 parent.parentage = parentage
+                parent.childOrder = childOrder
                 if isNew { try store.addChild(parent, other: otherParent) }
                 else { try store.saveParentLink(parent) }
             }
@@ -572,6 +677,29 @@ struct RelationshipEditor: View {
         } catch { self.error = UserFacingError.message(error) }
     }
 }
+struct ChildOrderPicker: View {
+    let parentName: String
+    let childID: UUID
+    let order: ChildOrder
+    @Binding var selection: Int?
+
+    var body: some View {
+        let automatic = ChildOrder.title(order.automatic(for: childID))
+        Picker("Child order for \(parentName)", selection: $selection) {
+            Text("Automatic - \(automatic)").tag(nil as Int?)
+            ForEach(1...order.count, id: \.self) { position in
+                Text(verbatim: ChildOrder.title(position)).tag(Optional(position))
+                    .disabled(order.isTaken(position, excluding: childID))
+            }
+            // Preserve a prior correction if a sibling was removed.
+            if let selection, selection > order.count {
+                Text(verbatim: ChildOrder.title(selection)).tag(Optional(selection))
+            }
+        }
+        .accessibilityIdentifier("child-order")
+    }
+}
+
 @ViewBuilder private func relationshipPickers(child: Bool, parentage: Binding<Parentage>, status: Binding<PartnerStatus>) -> some View {
     if child {
         DisclosureGroup {

@@ -21,7 +21,7 @@ struct QuickAddPersonView: View {
     @State private var parentage: Parentage = .biological
     @State private var status: PartnerStatus = .unknown
     @State private var otherParentID: UUID?
-    @State private var added: [String] = []
+    @State private var addedIDs: [UUID] = []
     @State private var linking = false
     @State private var error: String?
     @Environment(\.dismiss) private var dismiss
@@ -44,7 +44,9 @@ struct QuickAddPersonView: View {
         }
     }
     private var relationship: NewRelationship? { Self.relationship(sourceID, kind, parentage, status, otherParentID) }
-    private var sourceName: String { store.people.first { $0.id == sourceID }?.displayName ?? "this person" }
+    private var sourceName: String {
+        store.people.first(where: { $0.id == sourceID }).map { store.names.displayName(for: $0) } ?? "this person"
+    }
 
     var body: some View {
         List {
@@ -78,9 +80,14 @@ struct QuickAddPersonView: View {
                              : "Parentage starts as biological. Choose Adoptive, Step or Unspecified if that’s more accurate. A new other-parent link has unspecified parentage.")
                     }
                 }
-                if !added.isEmpty {
+                if !addedIDs.isEmpty {
                     Section {
-                        ForEach(Array(added.enumerated()), id: \.offset) { Text(verbatim: $0.element) }
+                        ForEach(addedIDs, id: \.self) { id in
+                            if let person = store.people.first(where: { $0.id == id }) {
+                                KinTitle(text: store.names.displayName(for: person, parentID: kind == .child ? sourceID : nil),
+                                         size: KinTitleSize.row)
+                            }
+                        }
                     } header: { KinSectionHeading(text: "Added") }
                 }
             }.listRowBackground(KinTheme.editableFormRow)
@@ -111,7 +118,7 @@ struct QuickAddPersonView: View {
             let saved = try store.person(draft.id)
             onSaved(saved.id)
             guard another else { dismiss(); return }
-            added.append(saved.displayName)
+            addedIDs.append(saved.id)
             draft = PersonDraftDefaults.newPerson(relationship: relationship, people: store.people)
             genderDefault = DraftGenderDefault(isNew: true)
         } catch { self.error = UserFacingError.message(error) }

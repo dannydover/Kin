@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Screens reached from the main navigation stack besides a person's entry.
 enum KinRoute: Hashable {
+    case dataManagement
     /// No center opens on the user's own entry, or asks who to center on.
     case familyTree(center: UUID?)
     case kinship(subject: UUID, relative: UUID)
@@ -29,8 +30,7 @@ enum KinRoute: Hashable {
     }
 }
 
-/// Derived relatives on a profile. Recorded parents, children and partners
-/// keep their own sections, so recorded and derived never share a row.
+/// Keep derived relatives separate from the recorded links in Family.
 struct DerivedKinshipSection: View {
     let store: KinStore
     let personID: UUID
@@ -50,28 +50,29 @@ struct DerivedKinshipSection: View {
             RelationshipProfileAction(title: "View family tree", systemImage: "tree") {
                 open(.familyTree(center: personID))
             }
-        } header: { KinSectionHeading(text: "Derived relatives") } footer: {
-            Text(relatives.isEmpty
-                 ? "Kin uses parent and current partner links to find relatives such as siblings, cousins and in-laws. None are established yet."
-                 : "These relatives update when parent or current partner links change. Open one to see how.")
-                .foregroundStyle(KinTheme.helperText)
+        } header: { KinSectionHeading(text: relatives.isEmpty ? "Family tree" : "Derived relatives") } footer: {
+            if !relatives.isEmpty {
+                Text("These relatives update when parent or current partner links change. Open one to see how.")
+                    .foregroundStyle(KinTheme.helperText)
+            }
         }
     }
 
     private func row(_ person: Person, _ findings: [KinshipFinding]) -> some View {
         let review = findings.contains(where: \.needsReview)
         return NavigationLink(value: KinRoute.kinship(subject: person.id, relative: personID)) {
-            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 7)) :
-                AnyLayout(HStackLayout(spacing: 10))) {
-                PersonAvatar(person: person, today: today, size: 38).frame(width: 38)
-                VStack(alignment: .leading, spacing: 2) {
-                    KinTitle(text: person.displayName, size: KinTitleSize.compact)
+            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: KinSpacing.s)) :
+                AnyLayout(HStackLayout(spacing: KinSpacing.m))) {
+                PersonAvatar(person: person, today: today, size: KinSize.profileColumn).frame(width: KinSize.profileColumn)
+                VStack(alignment: .leading, spacing: KinSpacing.xxs) {
+                    KinTitle(text: store.names.displayName(for: person), size: KinTitleSize.compact)
                     Text(verbatim: KinshipLabel.titles(findings, gender: person.gender))
                         .font(.caption).foregroundStyle(KinTheme.secondary)
                     if review { Text("Needs review").font(.caption.weight(.semibold)) }
                 }
             }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         }
+        .listRowInsets(.horizontal, KinSpacing.l)
         .accessibilityHint("Shows how this was worked out.")
         .accessibilityIdentifier("derived-relative-" + person.id.uuidString)
     }
@@ -90,7 +91,9 @@ struct KinshipExplanationView: View {
 
     private struct PersonEditRoute: Identifiable { let id: UUID }
     private func person(_ id: UUID) -> Person? { store.people.first { $0.id == id } }
-    private func name(_ id: UUID) -> String { person(id)?.displayName ?? "Person unavailable" }
+    private func name(_ id: UUID) -> String {
+        person(id).map { store.names.displayName(for: $0) } ?? "Person unavailable"
+    }
 
     var body: some View {
         Group {
@@ -112,7 +115,7 @@ struct KinshipExplanationView: View {
             Group {
                 Section {
                     ForEach([subject, relative]) { person in
-                        NavigationLink(value: person.id) { PersonRow(person: person, today: today, showsAge: false) }
+                        NavigationLink(value: person.id) { PersonRow(person: person, today: today, showsAge: false, names: store.names) }
                     }
                 }
                 if !result.conflicts.isEmpty {
@@ -137,7 +140,7 @@ struct KinshipExplanationView: View {
                 }
                 ForEach(result.findings) { finding in
                     Section {
-                        Text(verbatim: KinshipWording.summary(finding, subject: subject, relative: relative))
+                        Text(verbatim: KinshipWording.summary(finding, subject: subject, relative: relative, names: store.names))
                             .kinTitleFont(KinTitleSize.row).fixedSize(horizontal: false, vertical: true)
                         if let note = KinshipWording.note(finding) {
                             Text(verbatim: note).font(.subheadline).foregroundStyle(KinTheme.secondary)
@@ -157,7 +160,7 @@ struct KinshipExplanationView: View {
                 }
                 if !result.hasRecordedConnection {
                     Section {
-                        Text("No connection is recorded between \(subject.displayName) and \(relative.displayName). They may still be related. Add parent or partner links on their profiles to help Kin work it out.")
+                        Text("No connection is recorded between \(store.names.displayName(for: subject)) and \(store.names.displayName(for: relative)). They may still be related. Add parent or partner links on their profiles to help Kin work it out.")
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -168,15 +171,17 @@ struct KinshipExplanationView: View {
     /// A person's recorded birthday and age, for conflicts about who is older.
     @ViewBuilder private func birthdayFact(_ id: UUID) -> some View {
         if let person = person(id) {
-            HStack(spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    KinTitle(text: person.displayName, size: KinTitleSize.compact)
+            ProfileEditableRow {
+                VStack(alignment: .leading, spacing: KinSpacing.xxs) {
+                    KinTitle(text: store.names.displayName(for: person), size: KinTitleSize.compact)
                     Text(verbatim: birthdayDescription(person)).font(.subheadline).foregroundStyle(KinTheme.secondary)
                 }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("conflict-birthday-" + id.uuidString)
+            } edit: {
                 ProfileRowEditAction(title: "Edit person",
-                                     label: Text("Edit \(person.displayName)’s birthday"),
+                                     label: Text("Edit \(store.names.displayName(for: person))’s birthday"),
                                      hint: Text("Opens their details."), action: { personEdit = PersonEditRoute(id: id) })
-            }.accessibilityIdentifier("conflict-birthday-" + id.uuidString)
+            }
         }
     }
     private func birthdayDescription(_ person: Person) -> String {
@@ -189,7 +194,7 @@ struct KinshipExplanationView: View {
     }
     @ViewBuilder private func parentStep(_ link: ParentLink) -> some View {
         if let parent = person(link.parentID), let child = person(link.childID) {
-            step(Text(verbatim: KinshipWording.step(link, parent: parent, child: child)),
+            step(Text(verbatim: KinshipWording.step(link, parent: parent, child: child, names: store.names)),
                  between: link.parentID, and: link.childID) { parentEdit = link }
         }
     }
@@ -198,9 +203,10 @@ struct KinshipExplanationView: View {
              between: link.firstID, and: link.secondID) { partnerEdit = link }
     }
     private func step(_ text: Text, between first: UUID, and second: UUID, edit: @escaping () -> Void) -> some View {
-        HStack(spacing: 8) {
+        ProfileEditableRow {
             text.font(.subheadline).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        } edit: {
             ProfileRowEditAction(title: "Edit relationship",
                                  label: Text("Edit relationship between \(name(first)) and \(name(second))"),
                                  hint: Text("Opens relationship details."), action: edit)
@@ -218,15 +224,15 @@ struct PersonChooser: View {
     @State private var query = ""
 
     var body: some View {
-        let choices = ExistingPersonChoices.results(store.people, sourceID: excluding, query: query)
+        let choices = ExistingPersonChoices.results(store.people, sourceID: excluding, query: query, names: store.names)
         List {
             Section {
                 ForEach(choices) { person in
                     Button { onChoose(person.id) } label: {
                         VStack(alignment: .leading, spacing: KinSpacing.xs) {
-                            KinTitle(text: person.displayName + (person.isSelf ? " · You" : ""), size: KinTitleSize.row)
+                            KinTitle(text: store.names.displayName(for: person) + (person.isSelf ? " · You" : ""), size: KinTitleSize.row)
                                 .foregroundStyle(KinTheme.text)
-                            if ExistingPersonChoices.needsReference(for: person, in: choices) {
+                            if ExistingPersonChoices.needsReference(for: person, in: choices, names: store.names) {
                                 Text("Notebook reference \(person.reference)").font(.caption).foregroundStyle(KinTheme.secondary)
                             }
                         }.fixedSize(horizontal: false, vertical: true)

@@ -92,7 +92,7 @@ final class RelationshipChooserTests: XCTestCase {
         app.staticTexts["Synthetic Alex Example"].tap()
         XCTAssertTrue(app.buttons["edit-person-" + String(identity.dropFirst("existing-person-".count))].waitForExistence(timeout: 5))
         app.navigationBars.buttons["Synthetic Source"].tap(); app.navigationBars.buttons["Main list"].tap()
-        app.buttons["people-menu"].tap(); app.buttons["All people"].tap()
+        app.buttons["people-menu"].tap(); app.buttons["All People"].tap()
         XCTAssertEqual(app.cells.count,5)
     }
     @MainActor func testOtherParentSearchAndCancelWithoutPartners() {

@@ -1,5 +1,26 @@
 import SwiftUI
 
+/// ViewThatFits needs the width of the longest title in *every* slot to
+/// choose the single-button fallback before any shortcut starts wrapping.
+private struct EqualShortcutLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let idealWidth = (sizes.map(\.width).max() ?? 0) * CGFloat(sizes.count)
+        let proposedWidth = proposal.width ?? idealWidth
+        let width = proposedWidth.isFinite ? max(idealWidth, proposedWidth) : idealWidth
+        return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let width = bounds.width / CGFloat(subviews.count)
+        for (index, view) in subviews.enumerated() {
+            view.place(at: CGPoint(x: bounds.minX + CGFloat(index) * width, y: bounds.minY),
+                       anchor: .topLeading, proposal: ProposedViewSize(width: width, height: bounds.height))
+        }
+    }
+}
+
 /// One person in the tree. The avatar applies Kin's photo rules, so anyone who
 /// is or might be under 18 never shows a photo here.
 struct FamilyTreeNode: View {
@@ -7,11 +28,12 @@ struct FamilyTreeNode: View {
     let label: String?
     var isCenter = false
     let today: Date
+    var names = PersonNames()
     static let size = CGSize(width: 118, height: 124)
 
     private var captions: some View {
         VStack(spacing: KinSpacing.xs) {
-            Text(verbatim: person.displayName).kinTitleFont(KinTitleSize.compact, relativeTo: .caption)
+            Text(verbatim: names.displayName(for: person)).kinTitleFont(KinTitleSize.compact, relativeTo: .caption)
                 .foregroundStyle(KinTheme.text)
             if let label {
                 Text(verbatim: label).font(.caption2).foregroundStyle(KinTheme.secondary)
@@ -55,7 +77,6 @@ struct FamilyTreeView: View {
     @State private var scroll = ScrollPosition()
     @State private var centeredOn: UUID?
     @State private var quickAdd: QuickAddRoute?
-    @State private var choosingRelative = false
     @State private var showingKey = false
     @Environment(\.dynamicTypeSize) private var typeSize
     // Fixed-size nodes can't hold the largest text, so the list is the default there.
@@ -70,7 +91,9 @@ struct FamilyTreeView: View {
     }
 
     private func person(_ id: UUID) -> Person? { store.people.first { $0.id == id } }
-    private func name(_ id: UUID) -> String { person(id)?.displayName ?? "Person unavailable" }
+    private func name(_ id: UUID) -> String {
+        person(id).map { store.names.displayName(for: $0) } ?? "Person unavailable"
+    }
 
     var body: some View {
         Group {
@@ -162,7 +185,7 @@ struct FamilyTreeView: View {
     private func intro(_ center: Person, _ tree: FamilyTree) -> some View {
                 Group {
                     if tree.nodes.count == 1 {
-                        Text("No parents, partners or children are recorded for \(center.displayName) yet. Add them from their entry.")
+                        Text("No parents, partners or children are recorded for \(store.names.displayName(for: center)) yet. Add them from their entry.")
                     } else if mode == .tree {
                         Text("Lines show parents, children and partners. \(keyLink)")
                             .environment(\.openURL, OpenURLAction { url in
@@ -171,7 +194,7 @@ struct FamilyTreeView: View {
                                 return .handled
                             })
                     } else {
-                        Text("Everyone connected to \(center.displayName) through recorded parent and partner links, by generation.")
+                        Text("Everyone connected to \(store.names.displayName(for: center)) through recorded parent and partner links, by generation.")
                     }
                 }.font(.footnote).foregroundStyle(KinTheme.helperText).fixedSize(horizontal: false, vertical: true)
     }
@@ -190,34 +213,10 @@ struct FamilyTreeView: View {
     private func kinds(for person: Person) -> [AddRelationshipKind] {
         AgeRules(calendar: .current).showsPartnerAndChildSections(for: person.birthday, on: today) ? [.parent, .partner, .child] : [.parent]
     }
-    private func word(_ kind: AddRelationshipKind) -> String {
-        switch kind {
-        case .parent: "Parent"
-        case .partner: "Partner"
-        case .child: "Child"
-        }
-    }
     /// Quick entry for the person at the center; other people offer the same from their context menu.
     private func addActions(_ center: Person) -> some View {
-        let kinds = kinds(for: center)
-        return VStack(alignment: .leading, spacing: 6) {
-            Text("Add to \(center.displayName)").font(.caption).foregroundStyle(KinTheme.helperText)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(kinds, id: \.title) { kind in
-                        RelationshipProfileAction(title: word(kind), systemImage: "plus") { quickAdd = QuickAddRoute(sourceID: center.id, kind: kind) }
-                            .accessibilityLabel(kind.title).accessibilityIdentifier("quick-" + word(kind).lowercased())
-                    }
-                }
-                RelationshipProfileAction(title: "Add relative", systemImage: "plus") { choosingRelative = true }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16).padding(.vertical, 8).background(KinTheme.background)
-        .confirmationDialog("Add to \(center.displayName)", isPresented: $choosingRelative, titleVisibility: .visible) {
-            ForEach(kinds, id: \.title) { kind in
-                Button(kind.title) { quickAdd = QuickAddRoute(sourceID: center.id, kind: kind) }
-            }
+        FamilyTreeActionBar(personName: store.names.displayName(for: center), kinds: kinds(for: center)) { kind in
+            quickAdd = QuickAddRoute(sourceID: center.id, kind: kind)
         }
     }
     @ViewBuilder private func nodeMenu(_ person: Person, in tree: FamilyTree) -> some View {
@@ -279,7 +278,8 @@ struct FamilyTreeView: View {
 
     private func nodeLink(_ person: Person, _ node: FamilyTree.Node, in tree: FamilyTree) -> some View {
         NavigationLink(value: person.id) {
-            FamilyTreeNode(person: person, label: label(for: person, in: tree), isCenter: person.id == tree.centerID, today: today)
+            FamilyTreeNode(person: person, label: label(for: person, in: tree), isCenter: person.id == tree.centerID,
+                           today: today, names: store.names)
         }
         .buttonStyle(.plain)
         .contextMenu { nodeMenu(person, in: tree) }
@@ -306,7 +306,7 @@ struct FamilyTreeView: View {
         return lines
     }
     private func spokenSummary(_ person: Person, _ node: FamilyTree.Node, in tree: FamilyTree) -> String {
-        ([person.displayName] + [label(for: person, in: tree)].compactMap { $0 } + connections(of: person.id, in: tree))
+        ([store.names.displayName(for: person)] + [label(for: person, in: tree)].compactMap { $0 } + connections(of: person.id, in: tree))
             .joined(separator: ". ")
     }
 
@@ -370,7 +370,7 @@ struct FamilyTreeView: View {
                                 HStack(alignment: .top, spacing: 12) {
                                     PersonAvatar(person: person, today: today, size: 38, colorByGender: true)
                                     VStack(alignment: .leading, spacing: 3) {
-                                        KinTitle(text: person.displayName, size: KinTitleSize.section)
+                                        KinTitle(text: store.names.displayName(for: person), size: KinTitleSize.section)
                                         if let label = label(for: person, in: tree) {
                                             Text(verbatim: label).font(.subheadline.weight(.semibold))
                                         }
@@ -392,5 +392,56 @@ struct FamilyTreeView: View {
                     .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
             }
         }.listStyle(.insetGrouped).scrollContentBackground(.hidden)
+    }
+}
+
+/// The same actions are available in Tree, List and the compact chooser.
+struct FamilyTreeActionBar: View {
+    let personName: String
+    let kinds: [AddRelationshipKind]
+    let add: (AddRelationshipKind) -> Void
+    @State private var choosingRelative = false
+
+    private func shortTitle(_ kind: AddRelationshipKind) -> String {
+        switch kind {
+        case .parent: "Parent"
+        case .partner: "Partner"
+        case .child: "Child"
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: KinSpacing.s) {
+            Text("Add to \(personName)").font(.caption).foregroundStyle(KinTheme.helperText)
+            ViewThatFits(in: .horizontal) {
+                EqualShortcutLayout {
+                    ForEach(kinds, id: \.self) { kind in
+                        RelationshipProfileAction(title: shortTitle(kind), systemImage: "plus", inBar: true) {
+                            add(kind)
+                        }
+                        .accessibilityLabel(kind.title)
+                        .accessibilityIdentifier("quick-" + shortTitle(kind).lowercased())
+                        .overlay(alignment: .leading) {
+                            if kind != kinds.first {
+                                Rectangle().fill(KinTheme.divider).frame(width: 1)
+                                    .padding(.vertical, KinSpacing.m).allowsHitTesting(false)
+                            }
+                        }
+                    }
+                }
+                RelationshipProfileAction(title: "Add relative", systemImage: "plus", inBar: true) {
+                    choosingRelative = true
+                }
+            }
+            .background(KinTheme.surface)
+            .clipShape(RoundedRectangle(cornerRadius: KinRadius.node))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, KinSpacing.l).padding(.vertical, KinSpacing.s).background(KinTheme.background)
+        .confirmationDialog("Add to \(personName)", isPresented: $choosingRelative, titleVisibility: .visible) {
+            ForEach(kinds, id: \.self) { kind in
+                Button(kind.title) { add(kind) }
+            }
+        }
     }
 }

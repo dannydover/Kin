@@ -25,7 +25,7 @@ enum KinSpacing {
 
 /// Corner radii, from smallest control to largest card.
 enum KinRadius {
-    /// Inline fields and bordered profile actions (`RelationshipProfileAction`).
+    /// Inline fields.
     static let control: CGFloat = 10
     /// Compact cards such as `FamilyTreeNode`.
     static let node: CGFloat = 14
@@ -55,6 +55,9 @@ enum KinTitleSize {
 enum KinSize {
     /// Minimum hit target for every tappable element (Apple HIG).
     static let minimumTapTarget: CGFloat = 44
+    /// Shared leading column for profile avatars, badges and action symbols.
+    static let profileColumn: CGFloat = 38
+    static let profileActionHeight: CGFloat = 52
 }
 
 // Named assets preserve the warm palette across system materials and custom surfaces.
@@ -186,7 +189,7 @@ struct KinTitleFont: ViewModifier {
 extension View {
     /// Keep the native title for navigation history, Back and accessibility.
     /// The principal item supplies Kin’s typeface without styling system screens.
-    func kinNavigationTitle(_ title: String) -> some View {
+    func kinNavigationTitle(_ title: String, showsTitle: Bool = true) -> some View {
         navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -196,6 +199,8 @@ extension View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .accessibilityAddTraits(.isHeader)
+                        .opacity(showsTitle ? 1 : 0)
+                        .accessibilityHidden(!showsTitle)
                 }
             }
     }
@@ -309,9 +314,20 @@ struct ConfirmationLabel: View {
     var primary = true
     var fillsWidth = false
     var destructive = false
+    var systemImage: String? = nil
     @Environment(\.colorSchemeContrast) private var contrast
+    @ViewBuilder private var content: some View {
+        if let systemImage {
+            HStack(spacing: KinSpacing.s) {
+                Image(systemName: systemImage).accessibilityHidden(true)
+                Text(title)
+            }
+        } else {
+            Text(title)
+        }
+    }
     var body: some View {
-        Text(title).font((fillsWidth ? Font.subheadline : .body).weight(.semibold))
+        content.font((fillsWidth ? Font.subheadline : .body).weight(.semibold))
             .foregroundStyle(destructive ? KinTheme.destructive : primary ? KinTheme.clayInk : KinTheme.text)
             // Match the native toolbar Cancel's 16-point inset and body-sized label.
             // Full-width form actions keep their existing spacing.
@@ -331,6 +347,53 @@ struct ConfirmationLabel: View {
     }
 }
 
+/// The section or shortcut bar supplies the surface. Each native button owns
+/// its entire slot, including the space beyond a short title.
+struct RelationshipProfileAction: View {
+    let title: String
+    let systemImage: String
+    var inBar = false
+    let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let showSymbol = typeSize < .accessibility3
+        let labelInset = KinSpacing.l + (showSymbol ? KinSize.profileColumn + KinSpacing.m : 0)
+        Button(action: action) {
+            HStack(spacing: inBar ? KinSpacing.s : KinSpacing.m) {
+                if showSymbol {
+                    Image(systemName: systemImage)
+                        .frame(width: inBar ? nil : KinSize.profileColumn)
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .lineLimit(nil)
+                    .multilineTextAlignment(inBar ? .center : .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.body)
+            .foregroundStyle(KinTheme.accent)
+            .padding(.horizontal, inBar ? KinSpacing.s : KinSpacing.l)
+            .padding(.vertical, KinSpacing.m)
+            .frame(maxWidth: .infinity, minHeight: KinSize.profileActionHeight,
+                   alignment: inBar ? .center : .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ProfileActionStyle())
+        .listRowInsets(EdgeInsets())
+        .listRowSeparatorTint(KinTheme.divider)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in labelInset }
+        .alignmentGuide(.listRowSeparatorTrailing) { $0.width - KinSpacing.l }
+    }
+}
+
+private struct ProfileActionStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(KinTheme.accent.opacity(configuration.isPressed ? 0.15 : 0))
+    }
+}
+
 /// Primary and secondary actions inside a Kin form.
 struct KinFormAction: View {
     let title: String
@@ -338,6 +401,7 @@ struct KinFormAction: View {
     var isDisabled = false
     var inFormGroup = false
     var role: ButtonRole?
+    var systemImage: String? = nil
     let action: () -> Void
 
     var body: some View {
@@ -348,7 +412,7 @@ struct KinFormAction: View {
     private var control: some View {
         Button(role: role, action: action) {
             ConfirmationLabel(title: title, primary: primary && role != .destructive,
-                              fillsWidth: true, destructive: role == .destructive)
+                              fillsWidth: true, destructive: role == .destructive, systemImage: systemImage)
                 .multilineTextAlignment(.center)
                 .contentShape(Capsule())
         }
@@ -379,7 +443,7 @@ struct SheetEditActions: ToolbarContent {
                         .padding(.horizontal, 12)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
-                        .glassEffect(.regular.interactive())
+                        .glassEffect(.regular.tint(KinTheme.surface).interactive())
                         // Hold the whole capsule at its natural width, like Save.
                         .fixedSize(horizontal: true, vertical: true)
                 }

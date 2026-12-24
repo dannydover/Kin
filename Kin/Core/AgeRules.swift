@@ -51,7 +51,14 @@ struct AgeRules: Sendable {
         }
     }
     func displayAge(for birthday: Birthday, on date: Date) -> String {
-        guard let age = age(for: birthday, on: date) else { return "Age unknown" }
+        ageLabel(for: birthday, on: date, compact: false) ?? "Age unknown"
+    }
+    /// Compact visual label used on Main list and profiles. Spoken summaries use the full display age.
+    func mainListAge(for birthday: Birthday, on date: Date) -> String? {
+        ageLabel(for: birthday, on: date, compact: true).map { "(\($0))" }
+    }
+    private func ageLabel(for birthday: Birthday, on date: Date, compact: Bool) -> String? {
+        guard let age = age(for: birthday, on: date) else { return nil }
         if case .exact(let birth) = birthday, age < BabyAgePresentation.monthsBeforeAge {
             let today = CivilDate(date, timeZone: calendar.timeZone)
             var months = (today.year - birth.year) * 12 + today.month - birth.month
@@ -63,7 +70,9 @@ struct AgeRules: Sendable {
             months = min(months, BabyAgePresentation.monthsBeforeAge * 12 - 1)
             return months == 0 ? BabyAgePresentation.newbornLabel : "\(months) \(months == 1 ? "month" : "months")"
         }
-        return "\(birthday.isEstimated ? "~" : "")\(age) \(age == 1 ? "year" : "years")"
+        let number = "\(birthday.isEstimated ? "~" : "")\(age)"
+        if compact { return LifeStage.forAge(age) == .adult ? number : "\(number) yo" }
+        return "\(number) \(age == 1 ? "year" : "years")"
     }
     // Profile presentation only; this never changes stored relationship records.
     func showsPartnerAndChildSections(for birthday: Birthday, on date: Date) -> Bool {

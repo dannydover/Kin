@@ -17,6 +17,7 @@ enum NewRelationship: Equatable {
     /// Derived from the saved links on every reload, never stored: adding, editing
     /// or removing a link can't leave a stale kinship result behind.
     private(set) var kinship = KinshipGraph()
+    private(set) var names = PersonNames()
     /// The user's own entry, when they have chosen one.
     var selfID: UUID? { people.first(where: \.isSelf)?.id }
     private(set) var isReady = false
@@ -201,6 +202,7 @@ enum NewRelationship: Equatable {
         isReady = false
         try detach()
         people = []; parentLinks = []; partnerLinks = []; petsByPerson = [:]; kinship = KinshipGraph()
+        names = PersonNames()
     }
 
     func reload() throws {
@@ -218,7 +220,13 @@ enum NewRelationship: Equatable {
         }
         petsByPerson = indexed
         kinship = KinshipGraph(people: people, parentLinks: parentLinks, partnerLinks: partnerLinks)
+        refreshNames()
     }
+
+    func refreshNames(on today: Date = Date()) {
+        names = PersonNames(people: people, parentLinks: parentLinks, today: today)
+    }
+
     private func readSnapshot(from readContext: NSManagedObjectContext, includePhotos: Bool = true) throws
         -> (people: [Person], parents: [ParentLink], partners: [PartnerLink]) {
         func records(_ entity: String) throws -> [NSManagedObject] {
@@ -596,6 +604,10 @@ enum NewRelationship: Equatable {
 
     private func validateParent(_ link: ParentLink, against links: [ParentLink]) throws {
         guard link.parentID != link.childID, !links.contains(where: { $0.parentID == link.parentID && $0.childID == link.childID }) else { throw KinError.invalidLink }
+        if let order = link.childOrder {
+            guard order > 0, !links.contains(where: { $0.parentID == link.parentID && $0.childOrder == order })
+            else { throw KinError.invalidChildOrder }
+        }
         var pending = [link.childID], visited: Set<UUID> = []
         while let id = pending.popLast() {
             if id == link.parentID { throw KinError.cycle }

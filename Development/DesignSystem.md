@@ -7,10 +7,10 @@ must agree:
 1. **This guide** says which element to use, and why.
 2. **[`Kin/Views/Theme.swift`](../Kin/Views/Theme.swift)** holds the tokens
    (`KinTheme`, `KinSpacing`, `KinRadius`, `KinTitleSize`, `KinSize`) and the
-   shared components. Profile and relationship actions live in
-   [PersonDetail.swift](../Kin/Views/PersonDetail.swift); pet badges live in
-   [PetSpeciesGlyph.swift](../Kin/Views/PetSpeciesGlyph.swift); tree nodes and
-   lines live in [FamilyTreeView.swift](../Kin/Views/FamilyTreeView.swift) and
+   shared components, including `RelationshipProfileAction`. Editable profile
+   rows live in [PersonDetail.swift](../Kin/Views/PersonDetail.swift) and pet badges
+   in [PetSpeciesGlyph.swift](../Kin/Views/PetSpeciesGlyph.swift). Tree nodes,
+   shortcuts and lines live in [FamilyTreeView.swift](../Kin/Views/FamilyTreeView.swift) and
    [FamilyTreeKey.swift](../Kin/Views/FamilyTreeKey.swift).
 3. **The [Design Gallery](#see-the-real-components)** renders the tokens and
    components live, at standard and largest text.
@@ -49,15 +49,15 @@ The app always runs in dark appearance (`.preferredColorScheme(.dark)`). Use
 | --- | --- | --- | --- |
 | `KinTheme.background` | `#130603` | Screen base, pinned bars, empty-list row backgrounds | Cards |
 | `KinTheme.backdrop` | `#1B0900` → background, top 310 pt | Applied by `KinBackdrop`/`.kinForm()`; never set by hand | — |
-| `KinTheme.surface` | `#251000` | Form rows (`editableFormRow`), opaque card text backing | Screen backgrounds |
+| `KinTheme.surface` | `#251000` | Form rows (`editableFormRow`), grouped buttons, opaque card text backing | Screen backgrounds |
 | `KinTheme.field` | `#1F0D00` | Inline text fields, info tiles | Buttons |
 | `KinTheme.panel` | surface → field gradient | `.kinPanel()` cards, secondary button fill | Text |
 | `KinTheme.border` | `#3F2000` | 1 pt outline of panels, cards and capsules | Dividers inside cards |
-| `KinTheme.divider` | `#5C361F` | 1 pt rule inside a card, field outlines, tree lines | Panel outlines |
+| `KinTheme.divider` | `#5C361F` | Grouped button separators, rules inside cards, field outlines, tree lines | Panel outlines |
 | `KinTheme.text` | `#F9F0EA` | Primary ink: names, values, body | — |
 | `KinTheme.secondary` | `#D5BDAF` | Subtitles, ages, roles, field labels, placeholders | Footers under groups |
 | `KinTheme.helperText` | white 0.78 (0.92 with Increase Contrast) | Section footers and helper text under actions | Primary content |
-| `KinTheme.accent` | `#EDA37E` | Tint, links, edit pencils, toggles, selection, center tree node | Large fills (use `clay`) |
+| `KinTheme.accent` | `#EDA37E` | Grouped button labels and symbols, tint, links, edit pencils, toggles, selection, center tree node | Large fills (use `clay`) |
 | `KinTheme.clay` | `#F2A07C` → `#DF835C` | Default adult avatar discs and primary button capsules | Text |
 | `KinTheme.clayInk` | `#301A0F` | Text and initials on `clay` | Text on dark surfaces |
 | `KinTheme.genderDisc(for:)` | pink, blue or cream gradient | Family tree avatars and child avatars | Pet badges |
@@ -101,6 +101,25 @@ Kin uses two families:
   | Small all-caps label (`SectionLabel`) | `.caption.weight(.medium)`, tracking 1.5 | `KinTheme.secondary` |
   | Feature names inside sentences | `FeatureReference` (semibold) | inherits |
 
+On Main list cards, `FamilyIndexRow` places a known age beside the name in
+`KinTheme.secondary`. Use `.subheadline` for the main age and `.caption` for
+child previews. Move the age below the name if the pair needs more room.
+Use `AgeRules.mainListAge` for (42), (1 yo), (1 month) and (3 months).
+Whole years use “yo” below 18. Estimates retain “~”. Omit an unknown age
+from the heading and keep “Age unknown” in child previews. The card's
+accessibility label uses full units and speaks “Approximately” for estimates.
+
+Profile identity and family relationship rows use the same compact age
+format from `AgeRules.mainListAge`, with full spoken units. Keep the identity
+age secondary in `.subheadline` and all family-row ages regular-weight
+`.caption` in `KinTheme.secondary`; omit unknown ages on the profile itself.
+Names remain the most prominent text.
+
+Pair up to four child previews, with a full-width final row for an unpaired
+child. At the two largest regular text sizes, stack each paired child's avatar
+above the text. Use one column at accessibility sizes. Check the real card
+with `--kin-preview main-list-ages` in Kin Dev.
+
 Use `.kinNavigationTitle(…)` for inline screen titles. It keeps the native
 navigation title and displays a `card`-size serif heading in the toolbar. The
 Main list has its own wordmark. The long Contacts import heading wraps in
@@ -136,8 +155,8 @@ element, including icon-only buttons such as the edit pencil.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `KinRadius.control` | 10 | Inline fields, bordered profile actions |
-| `KinRadius.node` | 14 | Compact cards: `FamilyTreeNode` |
+| `KinRadius.control` | 10 | Inline fields |
+| `KinRadius.node` | 14 | `FamilyTreeNode` and the family tree shortcut bar |
 | `KinRadius.panel` | 18 | `.kinPanel()` default: Main list rows |
 | `KinRadius.card` | 22 | Hero cards: profile summary, `KinCard` |
 
@@ -162,6 +181,7 @@ Buttons that commit or cancel use a `Capsule`, not a rounded rectangle.
 | Element | Component | Size |
 | --- | --- | --- |
 | Adult by default | `PersonAvatar` / `InitialAvatar` (clay disc, serif initials) | 48 default, 64 in the editor |
+| Profile identity | `ProfileIdentity` with the same `PersonAvatar` for a monogram or an eligible photo | 88 |
 | Family tree, all ages | `PersonAvatar` with `colorByGender: true` | 42 in Tree, 38 in List |
 | Child preview on the Main list | `PersonAvatar` with `colorByGender: true` | `KinTheme.childDiscDiameter` (34, scaled) |
 | Pet | `PetBadge` (brown disc, accent glyph) | 34, scaled |
@@ -208,9 +228,11 @@ without mistaking it for the primary next step.
 | Secondary command below form content | `KinFormAction(primary: false)` in its own action section | Find existing contacts, Import from Contacts, Export to Contacts, This isn’t me |
 | Secondary button that must stay inside a grouped form | Same component with `inFormGroup: true` | Keep a button visibly styled when it intentionally stays in its group; never substitute a plain text row |
 | Destructive command below form content | `KinFormAction(role: .destructive)` in its own action section | Remove relationship, Delete person, Remove pet, Remove photo, Clear allergies, Delete all people |
-| Modal navigation-bar actions | `SheetEditActions` | Native glass Cancel; clay confirmation for Save, Done, or Import |
-| Profile or relationship action | `RelationshipProfileAction`; `ProfileRowEditAction` for a separate pencil beside a person navigation link | Add child, Add pet, Compare with someone, View family tree, Edit relationship |
-| Profile row that opens an editor directly | A single tappable row with a decorative `ProfileRowEditGlyph`; no duplicate edit target | Edit pet from a person’s Pets section |
+| Modal navigation-bar actions | `SheetEditActions` | Tint the native Cancel glass with `KinTheme.surface` for contrast behind `KinTheme.text`. Use clay for Save, Done, or Import. |
+| Profile or relationship action | One `RelationshipProfileAction` per row in a shared section | Add child, Add pet, Compare with someone, View family tree |
+| Pinned or scrolling family tree shortcuts | `FamilyTreeActionBar` with the eligible relationship kinds | Parent, Partner, Child or the Add relative chooser |
+| Edit alongside a person or relationship | `ProfileEditableRow` with a separate `ProfileRowEditAction` | Edit relationship, Edit person |
+| Profile row that opens an editor directly | A single tappable row with a decorative `ProfileRowEditGlyph`; no duplicate edit target | Edit pet from a person’s Family section |
 | Person name or heading | `KinTitle` with a `KinTitleSize`, or `.kinTitleFont(_:relativeTo:)` on a `Text`; `KinSectionHeading` for every section title, in forms and in scroll views | Profile header, section titles, About Kin |
 | Person in a list | `PersonRow` (navigation) or `FamilyIndexRow` (Main list card) | All people, Main list |
 | Person avatar | `PersonAvatar` (applies age and photo rules) or `InitialAvatar` | Rows, cards, editor |
@@ -222,6 +244,24 @@ without mistaking it for the primary next step.
 | Errors | `.kinError($message)` (native alert titled “Couldn’t finish”) | Save failures |
 | Empty, locked or unavailable | `ContentUnavailableView` on the Kin backdrop; for a first-run screen follow the Main list empty state | Notebook locked, No matches |
 | Search | `.kinSearch(query:isPresented:prompt:)` | Person pickers. The Main list uses the native search drawer with a scope-specific prompt |
+
+### Grouped profile buttons
+
+Each `RelationshipProfileAction` fills one list row. Let the section supply
+the rounded surface and inset separators. Keep even a single action full
+width. The whole row responds to a press, including space after the title.
+Use `KinSize.profileActionHeight` (52 pt) as a minimum and let titles wrap.
+Use `KinSpacing.l` (16 pt) side insets. At standard size, align symbols with
+avatars in `KinSize.profileColumn` (38 pt), then leave `KinSpacing.m` (12 pt)
+before the accent-colored body label. Start each separator at the label and
+end it at the trailing inset. At `.accessibility3` and above, hide the
+decorative symbol and give the title the full inset width.
+
+Keep a person's navigation link and edit pencil independent. At accessibility
+sizes, `ProfileEditableRow` puts a labeled edit button directly below the
+related information. Its spoken label still names the people involved.
+Pet rows keep their single edit target. Use `KinFormAction` for commands
+below form fields, including destructive actions.
 
 ### Keep commands distinct from fields
 
@@ -253,13 +293,39 @@ Start a new screen from the closest recipe and the existing screen it names.
 search through `.kinSearch`. Rows are `.kinPanel()` cards or `PersonRow`s.
 Filtered-out results get an empty state with a “Clear search and filters” path.
 
-**Profile** ([PersonDetail](../Kin/Views/PersonDetail.swift)). An
-`.insetGrouped` list with `.kinForm()`. The header card is avatar + `KinTitle`
-(`profile`) + subtitle, then a `divider` rule and caption-labelled facts. One
-`KinSectionHeading` section per relationship type. Rows are tappable people
-with a pencil `ProfileRowEditAction`. Each section ends with its
-`RelationshipProfileAction` (“Add …”). Explanations go in section footers in
-`helperText`. **Edit** is in the navigation bar.
+**Main navigation menu.** Use the native SwiftUI `Menu` with a fixed order.
+The compact `ControlGroup` presents Main List, All People and Family Tree
+with labels and SF Symbols; selection is native, separate from the icon.
+At larger text sizes use vertical menu rows. Separate this group from About
+and Data Management using a native divider. Use title case for menu labels,
+not for the existing screen headings. Never place bulk deletion in the main
+menu.
+
+**Data Management.** Push a native navigation screen with a back button.
+Show a notebook summary, count and local-storage explanation; put the full
+deletion scope and irreversible-action warning before the shared destructive
+`KinFormAction`. Require the existing confirmation and retain its safeguards,
+failure recovery and empty/locked disabled state. No change to notebook
+storage, scope, Contacts or backups.
+
+**Profile** ([PersonDetail](../Kin/Views/PersonDetail.swift)). Start with
+an `.insetGrouped` list and `.kinForm()`. Center `ProfileIdentity` on the
+backdrop. The monogram or eligible photo sits above the full `KinTitle`
+(`profile`) and any known age or connections. Keep **Edit** and Back in
+the navigation bar. Show the inline title when the identity scrolls away.
+
+Use a `KinCard` for the birthday or age estimate, grade, recorded allergies,
+relationship to you and notes. Let facts stack when needed. Keep the full
+note below the facts and divide them only when both are present. Omit an
+empty card. Always show a single **Family** section, even without links.
+List recorded partners, children, parents and pets first. Keep each person's
+navigation link separate from the `ProfileRowEditAction` pencil and pets as
+direct editor rows. Group all eligible `RelationshipProfileAction` add commands
+below those rows in a consistent order (partner, child, parent, pet), at every
+text size. Never move an add command into a different section after linking.
+Preserve age restrictions. Keep derived relatives separate. Use **Family tree** for the comparison
+and tree actions when there are no derived relatives. Show recorded gender
+and list visibility under **Details**.
 
 **Editor sheet** ([PersonEditor](../Kin/Views/PersonEditor.swift),
 [QuickAddPersonView](../Kin/Views/QuickAddPersonView.swift)). A
@@ -273,6 +339,15 @@ commit immediately.
 Use `.kinBirthdayWheel()` on the native birthday wheel in a navigation
 stack. It shares the backdrop, spacing and title for person and pet birthdays.
 
+**Person names.** Use [PersonNames](../Kin/Core/PersonNames.swift) from the
+store for visible names, search and VoiceOver. Supply the parent's ID for
+children on that parent's card, profile and relationship editor. Elsewhere
+use the shared label. Show a known age alongside a generated child label in
+All people. Only the native child order picker in Edit relationship shows
+the calculated position (“Automatic - First”). A correction applies to one
+parent. Shared labels keep their own age order. Keep generated text out of
+name fields and Contacts.
+
 **Chooser** ([PersonChooser](../Kin/Views/KinshipViews.swift),
 `ExistingPersonPicker`). A searchable list with guidance in the header in
 `helperText`. Rows show the name, plus a caption-sized “Notebook reference”
@@ -281,8 +356,11 @@ when names collide. There is a Cancel-only `SheetEditActions`.
 **Visual explainer** ([FamilyTreeView](../Kin/Views/FamilyTreeView.swift)). A
 native segmented picker switches between the visual and an equivalent
 accessible List view. A one-line explanation with a link to the key sits
-above. Add actions are pinned at the bottom on `background`, with a caption
-label.
+above. Group eligible add actions in a single rounded bar below its caption.
+Use `FamilyTreeActionBar`. It arranges `RelationshipProfileAction` buttons
+in equal-width slots with inset vertical rules. If the longest title cannot fit in every
+slot, show **Add relative** and the existing chooser. Pin the bar at the
+bottom unless the accessible List needs to scroll it with the content.
 
 **Empty and locked states.** `ContentUnavailableView` for system-level states.
 Kin's own empty states follow one pattern: an accent-tinted illustration or SF
@@ -369,13 +447,15 @@ as an approved, scoped change.
 In Xcode select **Kin Design Gallery**, choose an iPhone simulator, and Run.
 Toggle **Largest accessibility text** to compare it with standard text. The
 gallery shows the shared components first, then the foundations (color, type,
-spacing, radius, avatars). The examples reuse the live components. The
+spacing, radius, avatars). Compare short and long labels in **Grouped profile
+buttons**, the pencil and labeled action in **Relationship editing**, and
+the bar and chooser in **Family tree shortcuts**. The examples reuse the live components. The
 gallery opens no notebook or Contacts, and its buttons don't save or delete
 anything. It isn't available in the production Release build. The equivalent
 debug launch argument is `--kin-design-gallery`.
 
 To see real screens with synthetic data, launch a Debug build with
-`--kin-preview family-tree` (or `index-pets`, `relationships`, `babies`). These
+`--kin-preview family-tree` (or `identity-card`, `index-pets`, `relationships`, `babies`). These
 notebooks are memory-only.
 
 When changing a style, compare enabled and disabled examples, tap the

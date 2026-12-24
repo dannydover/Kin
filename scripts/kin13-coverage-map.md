@@ -121,7 +121,7 @@ All five chooser tests remain required. The existing `ExistingPersonChoicesTests
 | `testSharedEditorUnlistedRecoveryCancelAndRelaunch` | Parent and unlisted child have distinct actionable edit identities; Cancel discards a child rename, a later Save preserves its new name, and relaunch shows it in All people without adding a main-list row. |
 | `testReuseExistingPartnerUnlinkAndDeletePreservesOtherPerson` | Editing a partner relationship opens its editor; Cancel keeps unlink confirmation in that flow; confirmed unlink and deleting one person preserve the other after relaunch. |
 | `testNewPartnerDefaultsCurrentAndSelectionRemainsUnsaved` | New partner drafts default to Current; cancelling a selected existing person does not save a relationship; Former and Unknown choices are displayed on their saved relationships and Former survives relaunch. |
-| `testSharedChildReuseAndRenameAcrossBothParents` | A child reused by two parents is visible from both; renaming it updates both previews with one stable child identity and one All people entry after relaunch. |
+| `testSharedChildReuseAndRenameAcrossBothParents` | Each parent sees their own child label. The child’s profile names both parents. Renaming updates both previews with one stable child identity and one All people entry after relaunch. |
 | `testAllPeopleOpensProfilesAndReturnsToSameIndex` | Listed and unlisted people open the selected profile and return to All people; opening a filtered result returns to the filtered index, and dismissing search restores its navigation. |
 
 Relationship, cycle and import integration tests support the underlying graph and persistence but do not prove these route-specific labels, error messages, accessibility geometry or native picker transitions. The mapped retained UI tests remain required.
@@ -259,7 +259,8 @@ Layer key: **native** = real platform integration; **app UI** = navigation, inte
 | `KinUITests.testNormalColdLaunchOpensNotebookAndPreservesSavedPerson` | app UI, integration | Retained in manual broad UI; exercises the actual Friend-on interaction. |
 | `SmokeUITests.testRelationshipEditPersistsAfterRelaunch` | app UI, integration | Additive candidate: a real relationship is linked, edited, saved and verified after relaunch in an isolated synthetic notebook. The full relationship UI journeys remain required during comparison. |
 | `DesignFlowTests.testAllPeopleCardsOpenFromTrailingEdgeAtBothTextSizes` | app UI, rendered layout | Verifies that the trailing area of short and wrapping names opens profiles, with captures at standard and accessibility text sizes. |
-| `DesignFlowTests.testFamilyIndexAlignmentFixturesAtMultipleTextSizes` | app UI, rendered layout | Checks top-aligned peers with and without a grade and captures parent/child text alignment at standard, larger, and accessibility text sizes. |
+| `DesignFlowTests.testMainListCardAgesAtBothTextSizes` | app UI, rendered layout | Checks age placement above the partner line, child ages in years and months, the full accessibility label, reflow and profile navigation at standard and largest text. |
+| `DesignFlowTests.testFamilyIndexAlignmentFixturesAtMultipleTextSizes` | app UI, rendered layout | Checks compact exact and estimated ages, spoken estimates and alignment with and without a grade at standard, larger and accessibility text sizes. |
 | `DesignFlowTests.testFourChildPreviewAndEditSheet` | app UI, rendered layout | Verifies that the index shows four child previews and an overflow count, and that Edit opens and cancels back to the profile. |
 | `SmokeUITests.testEmptyPeopleScreenAtNormalText` | app UI, rendered layout | Captures the empty People screen at normal text after verifying its navigation and heading; screenshots do not prove clipping or VoiceOver behavior. |
 | `SmokeUITests.testEmptyPeopleScreenAtLargestText` | app UI, rendered layout | Captures the empty People screen at largest text after verifying its navigation and heading; device review remains necessary for visual and accessibility quality. |
@@ -277,6 +278,7 @@ Layer key: **native** = real platform integration; **app UI** = navigation, inte
 | `KinUITests.testSharedEditorUnlistedRecoveryCancelAndRelaunch` | app UI, integration | Retain; assertions mapped above. |
 | `KinUITests.testReuseExistingPartnerUnlinkAndDeletePreservesOtherPerson` | app UI, integration | Retain; assertions mapped above. |
 | `KinUITests.testNewPartnerDefaultsCurrentAndSelectionRemainsUnsaved` | app UI, integration | Retain; assertions mapped above. |
+| `KinUITests.testChildOrderCancelSaveAndReturnToAutomatic` | app UI | A named sibling counts toward the unnamed child’s order. Cancel discards a change, Save applies it, and Automatic restores the suggested order. |
 | `KinUITests.testSharedChildReuseAndRenameAcrossBothParents` | app UI, integration | Retain; assertions mapped above. |
 | `KinUITests.testAllPeopleOpensProfilesAndReturnsToSameIndex` | app UI, integration | Retain; assertions mapped above. |
 | `KinUITests.testAboutSectionOrderAtNormalAndLargestText` | app UI | Retain; assertions mapped above. |
@@ -478,6 +480,9 @@ Run 42050345797 also ended with UI-3 cancelled and no retained result or simulat
 | `ContactExportUITests.testSavedEditorGroupsContactsBelowPhotoAtBothTextSizes` | app UI | Saved editor section order, explanatory copy, and access to export at standard and largest text. |
 | `DesignFlowTests.testEditorSectionSpacingWithFootersAtBothTextSizes` | app UI | Child editor sections with footers at standard and largest text. |
 | `DesignFlowTests.testFamilyIndexOmitsUnknownPetAgeAndKeepsKnownAge` | app UI | Pet age labels in Main list show known values and omit unknown values. |
+| `DesignFlowTests.testIdentityCardOmitsMissingDetailsAtBothTextSizes` | app UI | Name-only profiles omit missing information. All six grouped actions align, meet the minimum height, open the right destination from the trailing edge and return with Cancel or Back. |
+| `DesignFlowTests.testIdentityCardShowsFactsAndNoteBeforeFamilyAtBothTextSizes` | app UI | An eligible adult profile shows the name, age, category, birthday and saved note before family links. |
+| `DesignFlowTests.testIdentityCardChildShowsGradeAndLinksAtBothTextSizes` | app UI | Open a child and a linked parent, checking grade, allergies and note at standard and largest text. |
 | `DesignFlowTests.testMainListCardWithoutChildrenOmitsPlaceholder` | app UI | Main list omits its empty children section. |
 | `DesignFlowTests.testNewContactCanSaveWithStandaloneNoPhotoButtonAtLargestText` | app UI | Synthetic Contacts review and save without a photo at largest text. |
 | `DesignFlowTests.testPetBadgesOnMainListAndProfileAtBothTextSizes` | app UI | Pet badge presentation and direct editing from a person’s profile at both sizes. |
@@ -489,9 +494,11 @@ Run 42050345797 also ended with UI-3 cancelled and no retained result or simulat
 | `PetProfileUITests.testPetPickerPresetsAndCustomSpecies` | app UI | Pet presets and custom species remain editable. |
 | `RelationshipActionTests.testRemoveRelationshipIsASeparateActionAndKeepsConfirmation` | app UI | Standalone removal keeps a native confirmation and Cancel. |
 | `RelationshipActionTests.testStandaloneDestructiveActionsAtLargestText` | app UI | Destructive person and pet actions remain reachable at largest text. |
+| `FamilyTreeUITests.testGroupedQuickActionsAtBothTextSizes` | app UI | Tree shortcuts share equal widths and speak full action names. At largest text, Add relative offers all three options and opens the chosen editor. |
 | `FamilyTreeUITests.testTreeOpensOnYouShowsRecordedLinksAndOpensExistingEntries` | app UI | Tree opens on the “you” entry, labels recorded and derived links, opens existing entries, keeps context on return, opens the line key from Tree options, and offers the list alternative. |
 | `FamilyTreeUITests.testCurrentPartnersRelativesAppearInTreeAndList` | app UI | Changing the center to a current partner shows their parents and sibling as in-laws on the canvas and a parent-in-law in List. |
 | `FamilyTreeUITests.testDerivedKinshipIsExplainedAndFollowsLinkEdits` | app UI | Profile kinship label, explanation path, and recomputation after removing a supporting link. |
+| `FamilyTreeUITests.testKinshipEditFollowsItsExplanationAtLargestText` | app UI | Each edit target names both people and sits beneath its relationship explanation at largest text. Cancel returns to Kinship. |
 | `FamilyTreeUITests.testLargestTextDefaultsToListAndKeepsActionsReachable` | app UI | List default, and a reachable This is me action in Edit person with confirmation at largest text. |
 | `FamilyTreeUITests.testQuickEntryBuildsPartnerAndChildrenFromAnEmptyNotebook` | app UI | Quick entry creates a person, an unnamed partner and two children with biological parentage by default, without assuming partner status or list membership. |
 | `FamilyTreeUITests.testThreeBiologicalParentsAreAllListedForReview` | app UI | A third biological parent is flagged on the Kinship screen, which lists all three conflicting parent links for editing. |

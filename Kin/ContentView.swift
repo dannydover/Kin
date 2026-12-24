@@ -7,10 +7,10 @@ struct ContentView: View {
     @State private var path = NavigationPath()
     @State private var savedPersonID: UUID?
     @State private var showingAbout = false
-    @State private var deletingAll = false
     @State private var today = Date()
     @Environment(\.scenePhase) private var scenePhase
-    private var hits: [Person] { filter.results(store.people) }
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var hits: [Person] { filter.results(store.people, names: store.names) }
     private var showsCategoryFilter: Bool { filter.hasCategories(store.people) }
     private var isSearching: Bool { filter.isSearching }
     var body: some View {
@@ -32,7 +32,7 @@ struct ContentView: View {
                                 }
                             } else { allPeopleCard(person) }
                         }
-                        .accessibilityLabel(Text(verbatim: filter.scope == .yours ? family.spokenSummary : person.displayName))
+                        .accessibilityLabel(Text(verbatim: filter.scope == .yours ? family.spokenSummary : allPeopleSummary(person)))
                         .navigationLinkIndicatorVisibility(.hidden)
                         .listRowInsets(EdgeInsets(top: 5, leading: sideInset, bottom: 5, trailing: sideInset))
                         .listRowBackground(Color.clear)
@@ -55,12 +55,16 @@ struct ContentView: View {
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Button("Main list", systemImage: filter.scope == .yours ? "checkmark" : "person.2") { switchScope(.yours) }
-                        Button("All people", systemImage: filter.scope == .all ? "checkmark" : "person.3") { switchScope(.all) }
-                        Button("Family tree", systemImage: "tree") { path.append(KinRoute.familyTree(center: nil)) }
+                        if typeSize >= .xxLarge {
+                            navigationMenuItems
+                        } else {
+                            ControlGroup { navigationMenuItems }
+                        }
+                        Divider()
                         Button("About", systemImage: "info.circle") { showingAbout = true }
-                        Button("Delete all people", systemImage: "trash", role: .destructive) { deletingAll = true }
+                        Button("Data Management", systemImage: "externaldrive") { path.append(KinRoute.dataManagement) }
                     } label: { Image(systemName: "line.3.horizontal") }
+                    .menuOrder(.fixed)
                     .accessibilityLabel("Navigation menu")
                     .accessibilityHint(filter.scope == .yours ? "Showing Main list" : "Showing All people")
                     .accessibilityIdentifier("people-menu")
@@ -72,6 +76,10 @@ struct ContentView: View {
             }
             .navigationDestination(for: KinRoute.self) { route in
                 switch route {
+                case .dataManagement:
+                    DataManagementView(store: store) {
+                        path = NavigationPath(); filter.switchScope(.yours)
+                    }
                 case .familyTree(let center): FamilyTreeView(store: store, center: center, today: today)
                 case .kinship(let subject, let relative):
                     KinshipExplanationView(store: store, subjectID: subject, relativeID: relative, today: today)
@@ -89,21 +97,25 @@ struct ContentView: View {
                 }
             }) { NavigationStack { PersonEditor(store: store,onPersonSaved: { savedPersonID = $0 }) } }
             .sheet(isPresented: $showingAbout) { AboutKinView() }
-            .sheet(isPresented: $deletingAll) {
-                NavigationStack {
-                    DeleteAllPeopleView(store: store) {
-                        path = NavigationPath(); filter.switchScope(.yours); deletingAll = false
-                    }
-                }
-            }
             .onChange(of: scenePhase) { _, phase in if phase == .active { today = Date() } }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in today = Date() }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in today = Date() }
+            .onChange(of: today) { _, date in store.refreshNames(on: date) }
         }.notebookAvailability(store)
     }
+    private func showsLabelAge(_ person: Person) -> Bool {
+        store.names.usesParentName(for: person) && AgeRules(calendar: .current).age(for: person.birthday, on: today) != nil
+    }
+
+    private func allPeopleSummary(_ person: Person) -> String {
+        let name = store.names.displayName(for: person)
+        guard showsLabelAge(person) else { return name }
+        return name + ". " + spokenAgeOrGrade(AgeRules(calendar: .current).displayAge(for: person.birthday, on: today))
+    }
+
     private func allPeopleCard(_ person: Person) -> some View {
         HStack(spacing: 12) {
-            PersonRow(person: person, today: today, showsAge: false)
+            PersonRow(person: person, today: today, showsAge: showsLabelAge(person), names: store.names)
                 .frame(maxWidth: .infinity, alignment: .leading)
             disclosureChevron
         }
@@ -117,6 +129,18 @@ struct ContentView: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(KinTheme.secondary)
             .accessibilityHidden(true)
+    }
+
+    /// A native horizontal group at standard text sizes; the menu stays
+    /// vertically legible when the user requests larger Dynamic Type.
+    @ViewBuilder private var navigationMenuItems: some View {
+        Toggle("Main List", systemImage: "list.bullet", isOn: scopeSelection(.yours))
+        Toggle("All People", systemImage: "person.3", isOn: scopeSelection(.all))
+        Button("Family Tree", systemImage: "tree") { path.append(KinRoute.familyTree(center: nil)) }
+    }
+
+    private func scopeSelection(_ scope: PeopleFilterState.Scope) -> Binding<Bool> {
+        Binding(get: { filter.scope == scope }, set: { _ in switchScope(scope) })
     }
 
     private func switchScope(_ selection: PeopleFilterState.Scope) { filter.switchScope(selection) }
@@ -227,7 +251,6 @@ struct FamilyIndexRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var adultSize = 40.0
     @ScaledMetric(relativeTo: .body) private var childSize = KinTheme.childDiscDiameter
-    private let avatarTextSpacing: CGFloat = 12
     private var rules: AgeRules { AgeRules(calendar: .current) }
     private let childPreviewLimit = 4
     private let petPreviewLimit = 4
@@ -235,10 +258,10 @@ struct FamilyIndexRow: View {
     private var previewRowLayout: AnyLayout {
         typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: avatarTextSpacing))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: KinSpacing.m))
     }
     private var previewColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading),
+        Array(repeating: GridItem(.flexible(), spacing: KinSpacing.m, alignment: .topLeading),
               count: typeSize.isAccessibilitySize ? 1 : 2)
     }
     private var children: [Person] {
@@ -251,15 +274,19 @@ struct FamilyIndexRow: View {
     }
     private var partnerSummary: String? {
         guard !partners.isEmpty else { return nil }
-        return (partners.count == 1 ? "Partner: " : "Partners: ") + partners.map(\.displayName).joined(separator: ", ")
+        return (partners.count == 1 ? "Partner: " : "Partners: ") + partners.map { store.names.displayName(for: $0) }.joined(separator: ", ")
     }
 
     var spokenSummary: String {
-        var details = [person.displayName]
+        var details = [store.names.displayName(for: person)]
+        if rules.age(for: person.birthday, on: today) != nil {
+            details.append(spokenAgeOrGrade(rules.displayAge(for: person.birthday, on: today)))
+        }
         if let partnerSummary { details.append(partnerSummary) }
         let children = children
         for child in children.prefix(childPreviewLimit) {
-            var preview = [child.displayName, spokenAgeOrGrade(rules.displayAge(for: child.birthday, on: today))]
+            var preview = [store.names.displayName(for: child, parentID: person.id),
+                           spokenAgeOrGrade(rules.displayAge(for: child.birthday, on: today))]
             if let grade = rules.grade(for: child.birthday, on: today) {
                 preview.append(spokenAgeOrGrade(grade))
             }
@@ -301,45 +328,96 @@ struct FamilyIndexRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: avatarTextSpacing))) {
+        VStack(alignment: .leading, spacing: KinSpacing.m) {
+            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: KinSpacing.m)) : AnyLayout(HStackLayout(spacing: KinSpacing.m))) {
                 PersonAvatar(person: person, today: today, size: adultSize)
-                VStack(alignment: .leading, spacing: 1) {
-                    KinTitle(text: person.displayName)
-                        .foregroundStyle(KinTheme.text)
-                        .background(KinTheme.surface)
+                VStack(alignment: .leading, spacing: KinSpacing.xxs) {
+                    nameAndAge(person, isPreview: false)
                     if let partnerSummary {
                         Text(verbatim: partnerSummary)
                             .font(.subheadline).foregroundStyle(KinTheme.secondary)
                     }
                 }.fixedSize(horizontal: false, vertical: true)
             }
-            if !children.isEmpty {
-                LazyVGrid(columns: previewColumns, alignment: .leading, spacing: 12) {
-                    ForEach(children.prefix(childPreviewLimit)) { child in
-                        previewRowLayout {
-                            PersonAvatar(person: child, today: today, size: childSize, colorByGender: true)
-                                .frame(width: adultSize)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(verbatim: child.displayName).font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(KinTheme.text)
-                                Text(verbatim: rules.displayAge(for: child.birthday, on: today))
-                                    .font(.caption).foregroundStyle(KinTheme.secondary)
-                                if let grade = rules.grade(for: child.birthday, on: today) {
-                                    SchoolGradeLabel(grade: grade).font(.caption).foregroundStyle(KinTheme.secondary)
-                                }
-                            }.fixedSize(horizontal: false, vertical: true)
-                        }.accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("child-preview-" + child.id.uuidString)
-                    }
-                    if children.count > childPreviewLimit { Text("+\(children.count - childPreviewLimit) more").font(.caption).foregroundStyle(KinTheme.secondary) }
-                }
-            }
+            childPreviews
             if !pets.isEmpty { petPreviews }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(13)
         .kinPanel()
+    }
+
+    @ViewBuilder private func displayName(_ subject: Person, isPreview: Bool) -> some View {
+        let title = store.names.displayName(for: subject, parentID: isPreview ? person.id : nil)
+        if isPreview {
+            Text(verbatim: title).font(.subheadline.weight(.semibold))
+                .foregroundStyle(KinTheme.text)
+        } else {
+            KinTitle(text: title, size: KinTitleSize.card)
+                .foregroundStyle(KinTheme.text)
+                .background(KinTheme.surface)
+        }
+    }
+
+    /// Keep each parenthesized age together, moving it below the name when needed.
+    @ViewBuilder private func nameAndAge(_ subject: Person, isPreview: Bool) -> some View {
+        let name = displayName(subject, isPreview: isPreview)
+        if let age = rules.mainListAge(for: subject.birthday, on: today) {
+            let label = Text(verbatim: age)
+                .font(isPreview ? .caption : .subheadline)
+                .foregroundStyle(KinTheme.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: KinSpacing.xs) { name; label }
+                    .fixedSize()
+                VStack(alignment: .leading, spacing: KinSpacing.xxs) { name; label }
+            }
+        } else {
+            name
+            if isPreview {
+                Text(verbatim: rules.displayAge(for: subject.birthday, on: today))
+                    .font(.caption).foregroundStyle(KinTheme.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder private var childPreviews: some View {
+        let all = children
+        let visible = all.prefix(childPreviewLimit)
+        // An unpaired child has the full card width for their name and age.
+        let pairs = visible.prefix(visible.count - visible.count % 2)
+        if !pairs.isEmpty {
+            // Give each name the whole column before switching to a single column.
+            let layout = typeSize == .xxLarge || typeSize == .xxxLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: KinSpacing.xs))
+                : previewRowLayout
+            LazyVGrid(columns: previewColumns, alignment: .leading, spacing: KinSpacing.m) {
+                ForEach(pairs) { childPreview($0, layout: layout) }
+            }
+        }
+        if visible.count > pairs.count, let last = visible.last {
+            // Keep the unpaired preview's accessibility identifier local to its cell.
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading)], alignment: .leading) {
+                childPreview(last, layout: previewRowLayout)
+            }
+        }
+        if all.count > visible.count {
+            Text("+\(all.count - visible.count) more").font(.caption).foregroundStyle(KinTheme.secondary)
+        }
+    }
+
+    private func childPreview(_ child: Person, layout: AnyLayout) -> some View {
+        layout {
+            PersonAvatar(person: child, today: today, size: childSize, colorByGender: true)
+                .frame(width: adultSize)
+            VStack(alignment: .leading, spacing: KinSpacing.xxs) {
+                nameAndAge(child, isPreview: true)
+                if let grade = rules.grade(for: child.birthday, on: today) {
+                    SchoolGradeLabel(grade: grade).font(.caption).foregroundStyle(KinTheme.secondary)
+                }
+            }.fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("child-preview-" + child.id.uuidString)
     }
 
     private var petPreviews: some View {
@@ -381,12 +459,13 @@ struct PersonRow: View {
     let person: Person
     let today: Date
     var showsAge = true
+    var names = PersonNames()
     @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 16))) {
             PersonAvatar(person: person, today: today)
             VStack(alignment: .leading, spacing: 5) {
-                KinTitle(text: person.displayName, size: KinTitleSize.row)
+                KinTitle(text: names.displayName(for: person), size: KinTitleSize.row)
                 if showsAge { Text(AgeRules(calendar: .current).displayAge(for: person.birthday, on: today)).font(.subheadline).foregroundStyle(KinTheme.secondary) }
             }
         }.padding(.vertical, 8)

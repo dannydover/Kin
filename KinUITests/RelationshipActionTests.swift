@@ -131,6 +131,11 @@ final class RelationshipActionTests: XCTestCase {
                         ("Synthetic Alex Example","Step")]
         for (index,fixture) in fixtures.enumerated() {
             let action = app.buttons["Edit relationship with " + fixture.0]
+            // Add actions now live together below every relationship. Returning
+            // from one can leave this next edit row above the viewport.
+            if large && index > 0 {
+                for _ in 0..<5 { app.swipeDown() }
+            }
             for _ in 0..<18 {
                 if action.exists {
                     let frame = action.frame
@@ -193,11 +198,12 @@ final class RelationshipActionTests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Synthetic Source"].waitForExistence(timeout: 5))
         }
         app.navigationBars.buttons["Main list"].tap()
-        app.buttons["people-menu"].tap(); app.buttons["Delete all people"].tap()
-        XCTAssertTrue(app.navigationBars["Delete all people"].waitForExistence(timeout: 5))
+        app.buttons["people-menu"].tap(); app.buttons["Data Management"].tap()
+        XCTAssertTrue(app.navigationBars["Data Management"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["5 people saved in this notebook."].exists,
                       "Opening and canceling relationship edits changes no people, including unlisted records")
         let scope = app.staticTexts.matching(NSPredicate(format: "label == %@","Delete every person saved in this Kin notebook, including people not on the Main list, and all their relationships, notes, photos, and pet records.")).firstMatch
+        for _ in 0..<8 where !scope.exists { app.swipeUp() }
         XCTAssertTrue(scope.exists)
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@","outside your main list")).firstMatch.exists)
         #if targetEnvironment(simulator)
@@ -206,7 +212,7 @@ final class RelationshipActionTests: XCTestCase {
             image.name = "Delete scope sentence case - synthetic"; image.lifetime = .keepAlways; add(image)
         }
         #endif
-        app.navigationBars["Delete all people"].buttons["Cancel"].tap()
+        app.navigationBars["Data Management"].buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Main list"].waitForExistence(timeout: 5))
     }
 }
