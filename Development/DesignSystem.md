@@ -293,6 +293,21 @@ Start a new screen from the closest recipe and the existing screen it names.
 search through `.kinSearch`. Rows are `.kinPanel()` cards or `PersonRow`s.
 Filtered-out results get an empty state with a “Clear search and filters” path.
 
+**Main navigation menu.** Use the native SwiftUI `Menu` with a fixed order.
+The compact `ControlGroup` presents Main List, All People and Family Tree
+with labels and SF Symbols; selection is native, separate from the icon.
+At larger text sizes use vertical menu rows. Separate this group from About
+and Data Management using a native divider. Use title case for menu labels,
+not for the existing screen headings. Never place bulk deletion in the main
+menu.
+
+**Data Management.** Push a native navigation screen with a back button.
+Show a notebook summary, count and local-storage explanation; put the full
+deletion scope and irreversible-action warning before the shared destructive
+`KinFormAction`. Require the existing confirmation and retain its safeguards,
+failure recovery and empty/locked disabled state. No change to notebook
+storage, scope, Contacts or backups.
+
 **Profile** ([PersonDetail](../Kin/Views/PersonDetail.swift)). Start with
 an `.insetGrouped` list and `.kinForm()`. Center `ProfileIdentity` on the
 backdrop. The monogram or eligible photo sits above the full `KinTitle`

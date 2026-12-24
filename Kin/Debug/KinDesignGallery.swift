@@ -77,6 +77,7 @@ struct KinDesignGallery: View {
                 }
                 Section {
                     KinFormAction(title: "Remove relationship", role: .destructive) { showDestructiveAlert = true }
+                    KinFormAction(title: "Delete All People…", role: .destructive, systemImage: "trash") { showDestructiveAlert = true }
                 } header: {
                     KinSectionHeading(text: "Destructive actions")
                 }

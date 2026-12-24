@@ -7,9 +7,9 @@ struct ContentView: View {
     @State private var path = NavigationPath()
     @State private var savedPersonID: UUID?
     @State private var showingAbout = false
-    @State private var deletingAll = false
     @State private var today = Date()
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var hits: [Person] { filter.results(store.people, names: store.names) }
     private var showsCategoryFilter: Bool { filter.hasCategories(store.people) }
     private var isSearching: Bool { filter.isSearching }
@@ -55,12 +55,16 @@ struct ContentView: View {
                 }
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
-                        Button("Main list", systemImage: filter.scope == .yours ? "checkmark" : "person.2") { switchScope(.yours) }
-                        Button("All people", systemImage: filter.scope == .all ? "checkmark" : "person.3") { switchScope(.all) }
-                        Button("Family tree", systemImage: "tree") { path.append(KinRoute.familyTree(center: nil)) }
+                        if typeSize >= .xxLarge {
+                            navigationMenuItems
+                        } else {
+                            ControlGroup { navigationMenuItems }
+                        }
+                        Divider()
                         Button("About", systemImage: "info.circle") { showingAbout = true }
-                        Button("Delete all people", systemImage: "trash", role: .destructive) { deletingAll = true }
+                        Button("Data Management", systemImage: "externaldrive") { path.append(KinRoute.dataManagement) }
                     } label: { Image(systemName: "line.3.horizontal") }
+                    .menuOrder(.fixed)
                     .accessibilityLabel("Navigation menu")
                     .accessibilityHint(filter.scope == .yours ? "Showing Main list" : "Showing All people")
                     .accessibilityIdentifier("people-menu")
@@ -72,6 +76,10 @@ struct ContentView: View {
             }
             .navigationDestination(for: KinRoute.self) { route in
                 switch route {
+                case .dataManagement:
+                    DataManagementView(store: store) {
+                        path = NavigationPath(); filter.switchScope(.yours)
+                    }
                 case .familyTree(let center): FamilyTreeView(store: store, center: center, today: today)
                 case .kinship(let subject, let relative):
                     KinshipExplanationView(store: store, subjectID: subject, relativeID: relative, today: today)
@@ -89,13 +97,6 @@ struct ContentView: View {
                 }
             }) { NavigationStack { PersonEditor(store: store,onPersonSaved: { savedPersonID = $0 }) } }
             .sheet(isPresented: $showingAbout) { AboutKinView() }
-            .sheet(isPresented: $deletingAll) {
-                NavigationStack {
-                    DeleteAllPeopleView(store: store) {
-                        path = NavigationPath(); filter.switchScope(.yours); deletingAll = false
-                    }
-                }
-            }
             .onChange(of: scenePhase) { _, phase in if phase == .active { today = Date() } }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in today = Date() }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in today = Date() }
@@ -128,6 +129,18 @@ struct ContentView: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(KinTheme.secondary)
             .accessibilityHidden(true)
+    }
+
+    /// A native horizontal group at standard text sizes; the menu stays
+    /// vertically legible when the user requests larger Dynamic Type.
+    @ViewBuilder private var navigationMenuItems: some View {
+        Toggle("Main List", systemImage: "list.bullet", isOn: scopeSelection(.yours))
+        Toggle("All People", systemImage: "person.3", isOn: scopeSelection(.all))
+        Button("Family Tree", systemImage: "tree") { path.append(KinRoute.familyTree(center: nil)) }
+    }
+
+    private func scopeSelection(_ scope: PeopleFilterState.Scope) -> Binding<Bool> {
+        Binding(get: { filter.scope == scope }, set: { _ in switchScope(scope) })
     }
 
     private func switchScope(_ selection: PeopleFilterState.Scope) { filter.switchScope(selection) }

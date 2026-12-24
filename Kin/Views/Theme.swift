@@ -314,9 +314,20 @@ struct ConfirmationLabel: View {
     var primary = true
     var fillsWidth = false
     var destructive = false
+    var systemImage: String? = nil
     @Environment(\.colorSchemeContrast) private var contrast
+    @ViewBuilder private var content: some View {
+        if let systemImage {
+            HStack(spacing: KinSpacing.s) {
+                Image(systemName: systemImage).accessibilityHidden(true)
+                Text(title)
+            }
+        } else {
+            Text(title)
+        }
+    }
     var body: some View {
-        Text(title).font((fillsWidth ? Font.subheadline : .body).weight(.semibold))
+        content.font((fillsWidth ? Font.subheadline : .body).weight(.semibold))
             .foregroundStyle(destructive ? KinTheme.destructive : primary ? KinTheme.clayInk : KinTheme.text)
             // Match the native toolbar Cancel's 16-point inset and body-sized label.
             // Full-width form actions keep their existing spacing.
@@ -390,6 +401,7 @@ struct KinFormAction: View {
     var isDisabled = false
     var inFormGroup = false
     var role: ButtonRole?
+    var systemImage: String? = nil
     let action: () -> Void
 
     var body: some View {
@@ -400,7 +412,7 @@ struct KinFormAction: View {
     private var control: some View {
         Button(role: role, action: action) {
             ConfirmationLabel(title: title, primary: primary && role != .destructive,
-                              fillsWidth: true, destructive: role == .destructive)
+                              fillsWidth: true, destructive: role == .destructive, systemImage: systemImage)
                 .multilineTextAlignment(.center)
                 .contentShape(Capsule())
         }

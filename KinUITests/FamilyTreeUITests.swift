@@ -22,7 +22,7 @@ final class FamilyTreeUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@", prefix, label)).firstMatch
     }
     @MainActor private func openTree(_ app: XCUIApplication) {
-        app.buttons["people-menu"].tap(); app.buttons["Family tree"].tap()
+        app.buttons["people-menu"].tap(); app.buttons["Family Tree"].tap()
         XCTAssertTrue(app.navigationBars["Family tree"].waitForExistence(timeout: 5))
     }
 
@@ -134,7 +134,7 @@ final class FamilyTreeUITests: XCTestCase {
 
     @MainActor func testDerivedKinshipIsExplainedAndFollowsLinkEdits() {
         let app = launch(); defer { app.terminate() }
-        app.buttons["people-menu"].tap(); app.buttons["All people"].tap()
+        app.buttons["people-menu"].tap(); app.buttons["All People"].tap()
         app.staticTexts["Synthetic Brother"].tap()
         XCTAssertTrue(app.navigationBars["Synthetic Brother"].waitForExistence(timeout: 5))
         let relation = app.buttons["relationship-to-you"]
@@ -169,7 +169,7 @@ final class FamilyTreeUITests: XCTestCase {
             XCTFail("Could not reveal \(item)")
         }
         app.buttons["people-menu"].tap()
-        app.buttons["All people"].tap()
+        app.buttons["All People"].tap()
         let brother = app.staticTexts["Synthetic Brother"]
         reveal(brother)
         brother.tap()
@@ -202,7 +202,7 @@ final class FamilyTreeUITests: XCTestCase {
         XCTAssertTrue(firstRow.isHittable, "The first generation's people should be on screen")
         capture("Family tree list at largest text", app)
         app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["people-menu"].tap(); app.buttons["All people"].tap()
+        app.buttons["people-menu"].tap(); app.buttons["All People"].tap()
         app.staticTexts["Synthetic Aunt"].tap()
         // "This is me" lives at the bottom of Edit person, not on the profile.
         XCTAssertTrue(app.navigationBars["Synthetic Aunt"].waitForExistence(timeout: 5))
@@ -333,7 +333,7 @@ final class FamilyTreeUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Synthetic Root"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Partner 2"].exists)
-        app.buttons["people-menu"].tap(); app.buttons["All people"].tap()
+        app.buttons["people-menu"].tap(); app.buttons["All People"].tap()
         XCTAssertTrue(app.staticTexts["Partner 2"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.cells.count, 4)
     }

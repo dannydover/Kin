@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Screens reached from the main navigation stack besides a person's entry.
 enum KinRoute: Hashable {
+    case dataManagement
     /// No center opens on the user's own entry, or asks who to center on.
     case familyTree(center: UUID?)
     case kinship(subject: UUID, relative: UUID)

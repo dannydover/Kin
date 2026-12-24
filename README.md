@@ -71,7 +71,7 @@ using **Xcode 27, the Swift 6.4 compiler, and Swift 6 language mode**.
 - Export a saved person to Apple Contacts from their editor after reviewing the
   fields and account. An eligible photo is opt-in; the destination account may
   sync the card. See [supported fields and account rules](Development/ContactsExport.md).
-- Delete all people from the navigation menu, with a scope explanation and separate
+- Open Data Management from the navigation menu to delete all people, with a scope explanation and separate
   destructive confirmation. Includes unlisted people and their relationships, notes,
   pet records, and managed photos; keeps settings, Contacts and external copies/backups. Cancel
   or dismiss before confirmation changes nothing. This action does not export anything and cannot be undone in Kin.

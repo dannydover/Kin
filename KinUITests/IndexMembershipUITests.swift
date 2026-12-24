@@ -37,9 +37,9 @@ final class IndexMembershipUITests: XCTestCase {
         app.navigationBars.buttons["Main list"].tap(); XCTAssertTrue(app.staticTexts[name].exists)
         app.staticTexts[name].tap(); app.navigationBars.buttons["Edit"].tap(); inclusion(app).tap(); app.buttons["Save"].tap()
         app.navigationBars.buttons["Main list"].tap(); XCTAssertTrue(app.staticTexts["Your main list is empty"].exists)
-        app.buttons["people-menu"].tap(); app.buttons["All people"].tap(); XCTAssertEqual(app.cells.count,1)
+        app.buttons["people-menu"].tap(); app.buttons["All People"].tap(); XCTAssertEqual(app.cells.count,1)
         app.staticTexts[name].tap(); app.navigationBars.buttons["Edit"].tap(); inclusion(app).tap(); app.buttons["Save"].tap()
-        app.navigationBars.buttons["All people"].tap(); app.buttons["people-menu"].tap(); app.buttons["Main list"].tap()
+        app.navigationBars.buttons["All people"].tap(); app.buttons["people-menu"].tap(); app.buttons["Main List"].tap()
         XCTAssertEqual(app.cells.count,1); app.terminate()
     }
     @MainActor func testDirectFailedSaveAndCancelDoNotCreatePeopleAndLinkedCreationStaysUnlisted() {
@@ -70,7 +70,7 @@ final class IndexMembershipUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["On the Main list"].exists)
         app.navigationBars.buttons["Synthetic Source"].tap()
         app.navigationBars.buttons["Main list"].tap(); XCTAssertEqual(app.cells.count,1)
-        app.buttons["people-menu"].tap(); app.buttons["All people"].tap(); XCTAssertEqual(app.cells.count,2)
+        app.buttons["people-menu"].tap(); app.buttons["All People"].tap(); XCTAssertEqual(app.cells.count,2)
         app.terminate(); app.launch(); XCTAssertEqual(app.cells.count,1)
         app.terminate()
     }
@@ -203,7 +203,7 @@ final class IndexMembershipUITests: XCTestCase {
         let app = clearSearchFixture(usePreview: usePreview)
         let clear = app.buttons["clear-search-and-filters"]
         let search = app.searchFields.firstMatch
-        app.buttons["people-menu"].tap(); app.buttons["All people"].tap()
+        app.buttons["people-menu"].tap(); app.buttons["All People"].tap()
         XCTAssertTrue(app.navigationBars["All people"].waitForExistence(timeout: 5))
         search.tap()
         // Fixed booleans describe the existing activation immediately after the

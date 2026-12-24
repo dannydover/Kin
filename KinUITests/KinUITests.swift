@@ -720,7 +720,19 @@ final class KinUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Add your first person"].isHittable)
         XCTAssertFalse(app.buttons["All people (including unlisted)"].exists)
         capture(app, "After illustrated empty notebook")
-        app.buttons["people-menu"].tap(); capture(app, "Main list, All people, and About menu")
+        app.buttons["people-menu"].tap()
+        for item in ["Main List", "All People", "Family Tree", "About", "Data Management"] {
+            XCTAssertTrue(app.buttons[item].exists, "Missing navigation menu item: \(item)")
+        }
+        XCTAssertFalse(app.buttons["Delete all people"].exists)
+        let main = app.buttons["Main List"].frame
+        let all = app.buttons["All People"].frame
+        let tree = app.buttons["Family Tree"].frame
+        XCTAssertEqual(main.midY, all.midY, accuracy: 4)
+        XCTAssertEqual(all.midY, tree.midY, accuracy: 4)
+        XCTAssertGreaterThan(all.midX, main.midX)
+        XCTAssertGreaterThan(tree.midX, all.midX)
+        capture(app, "Compact navigation menu")
         app.buttons["About"].tap(); XCTAssertTrue(app.navigationBars["About Kin"].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
         addPerson(app, name: "Synthetic Visible")
@@ -755,7 +767,7 @@ final class KinUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your main list is empty"].waitForExistence(timeout: 5))
         openAllPeople(app)
         XCTAssertTrue(app.staticTexts["Synthetic Named"].waitForExistence(timeout: 5))
-        app.buttons["people-menu"].tap(); app.buttons["Main list"].tap()
+        app.buttons["people-menu"].tap(); app.buttons["Main List"].tap()
         XCTAssertTrue(app.staticTexts["Your main list is empty"].waitForExistence(timeout: 5))
         app.terminate(); app.launch()
         XCTAssertTrue(app.navigationBars["Main list"].waitForExistence(timeout: 5))
@@ -1659,7 +1671,7 @@ final class KinUITests: XCTestCase {
         XCTAssertTrue(app.exists, name)
     }
     @MainActor private func openAllPeople(_ app: XCUIApplication) {
-        app.buttons["people-menu"].tap(); app.buttons["All people"].tap()
+        app.buttons["people-menu"].tap(); app.buttons["All People"].tap()
     }
     @MainActor private func addPerson(_ app: XCUIApplication, name: String) {
         let add = app.buttons.matching(identifier: "Add person")

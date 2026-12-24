@@ -185,7 +185,7 @@ final class DesignFlowTests: XCTestCase {
                 app.launch()
             }
             app.buttons["people-menu"].tap()
-            app.buttons["All people"].tap()
+            app.buttons["All People"].tap()
             XCTAssertTrue(app.navigationBars["All people"].waitForExistence(timeout: 5))
             XCTAssertTrue(app.staticTexts[longName].exists)
             capture(large ? "All people cards - accessibility text" : "All people cards - standard text")
@@ -481,7 +481,7 @@ final class DesignFlowTests: XCTestCase {
             let mainMenu = app.buttons["people-menu"]
             XCTAssertTrue(mainMenu.waitForExistence(timeout: 10))
             mainMenu.tap()
-            let allPeople = app.buttons["All people"]
+            let allPeople = app.buttons["All People"]
             XCTAssertTrue(allPeople.isHittable)
             allPeople.tap()
             let child = app.staticTexts["Synthetic Avery"]
