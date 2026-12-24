@@ -27,6 +27,12 @@ final class DeleteAllPeopleUITests: XCTestCase {
             XCTAssertTrue(bounds.contains(action.frame), "The entire menu action must be visible before tapping")
         }
         XCTAssertTrue(action.isHittable)
+        if app.launchArguments.contains("UICTContentSizeCategoryAccessibilityXXXL") {
+            let menuScreenshot = XCTAttachment(screenshot: app.screenshot())
+            menuScreenshot.name = "Navigation menu - largest text - synthetic"
+            menuScreenshot.lifetime = .keepAlways
+            add(menuScreenshot)
+        }
         action.tap()
         XCTAssertTrue(app.navigationBars["Data Management"].waitForExistence(timeout: 5))
     }

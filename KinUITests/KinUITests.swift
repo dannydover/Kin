@@ -732,6 +732,13 @@ final class KinUITests: XCTestCase {
         XCTAssertEqual(all.midY, tree.midY, accuracy: 4)
         XCTAssertGreaterThan(all.midX, main.midX)
         XCTAssertGreaterThan(tree.midX, all.midX)
+        #if targetEnvironment(simulator)
+        XCTAssertTrue(app.launchArguments.contains("--kin-test-notebook"))
+        let menuScreenshot = XCTAttachment(screenshot: app.screenshot())
+        menuScreenshot.name = "Compact navigation menu - synthetic"
+        menuScreenshot.lifetime = .keepAlways
+        add(menuScreenshot)
+        #endif
         capture(app, "Compact navigation menu")
         app.buttons["About"].tap(); XCTAssertTrue(app.navigationBars["About Kin"].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
