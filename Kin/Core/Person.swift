@@ -78,6 +78,8 @@ struct Person: Identifiable, Codable, Equatable, Sendable {
         self.id = id; self.firstName = firstName; self.lastName = lastName
         self.gender = gender; self.birthday = birthday; self.connections = connections; self.photo = photo
     }
+    /// The recorded name or original notebook fallback when no family context is available.
+    /// Notebook screens use PersonNames so labels can reflect the current links.
     var displayName: String {
         let first = firstName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let last = lastName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -105,6 +107,8 @@ struct ParentLink: Identifiable, Codable, Equatable, Sendable {
     var parentID: UUID
     var childID: UUID
     var parentage: Parentage = .unspecified
+    /// A manual position belongs to this parent alone. Missing means automatic.
+    var childOrder: Int?
 }
 struct PartnerLink: Identifiable, Codable, Equatable, Sendable {
     var id = UUID()
@@ -114,6 +118,7 @@ struct PartnerLink: Identifiable, Codable, Equatable, Sendable {
     func other(than id: UUID) -> UUID { firstID == id ? secondID : firstID }
 }
 enum KinError: LocalizedError, Equatable {
+    case invalidChildOrder
     case invalidName, invalidBirthday, missingPerson, invalidLink, cycle, invalidData, incompatibleStore, photoNotAllowed, photoRemovalRequired, staleEdit
     var errorDescription: String? {
         switch self {
@@ -121,6 +126,7 @@ enum KinError: LocalizedError, Equatable {
         case .invalidBirthday: "Choose a valid date that isn’t in the future. Enter an age between 0 and 120 for an estimate."
         case .missingPerson: "This person is no longer in your notebook. Go back and check your saved people."
         case .invalidLink: "Choose two different people who are already saved. If they’re already linked, edit that relationship instead."
+        case .invalidChildOrder: "Choose an available position for this child or use Automatic."
         case .cycle: "This would make someone their own ancestor. Check the parent and child you selected."
         case .invalidData: "Kin couldn’t read your saved notebook. Your data hasn’t been reset. Try opening it again."
         case .incompatibleStore: "This version of Kin can’t open this notebook’s format. Your data hasn’t been changed. Keep it until you’ve decided whether to use another version or arrange a reset."
@@ -131,11 +137,17 @@ enum KinError: LocalizedError, Equatable {
     }
 }
 enum PeopleIndex {
-    static func results(_ people: [Person], query: String, includeUnlisted: Bool = false, category: Connection? = nil) -> [Person] {
+    static func results(_ people: [Person], query: String, includeUnlisted: Bool = false,
+                        category: Connection? = nil, names: PersonNames = PersonNames()) -> [Person] {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
         return people.filter { person in (includeUnlisted || person.isListed)
             && (category.map { person.connections.contains($0) } ?? true)
-            && (query.isEmpty || person.displayName.localizedStandardContains(query)) }
-            .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+            && (query.isEmpty || names.matches(person, query: query)) }
+            .sorted { first, second in
+                let order = names.displayName(for: first).localizedStandardCompare(names.displayName(for: second))
+                if order != .orderedSame { return order == .orderedAscending }
+                if first.reference != second.reference { return first.reference < second.reference }
+                return first.id.uuidString < second.id.uuidString
+            }
     }
 }

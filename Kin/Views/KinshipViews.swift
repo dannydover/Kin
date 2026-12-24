@@ -64,7 +64,7 @@ struct DerivedKinshipSection: View {
                 AnyLayout(HStackLayout(spacing: KinSpacing.m))) {
                 PersonAvatar(person: person, today: today, size: KinSize.profileColumn).frame(width: KinSize.profileColumn)
                 VStack(alignment: .leading, spacing: KinSpacing.xxs) {
-                    KinTitle(text: person.displayName, size: KinTitleSize.compact)
+                    KinTitle(text: store.names.displayName(for: person), size: KinTitleSize.compact)
                     Text(verbatim: KinshipLabel.titles(findings, gender: person.gender))
                         .font(.caption).foregroundStyle(KinTheme.secondary)
                     if review { Text("Needs review").font(.caption.weight(.semibold)) }
@@ -90,7 +90,9 @@ struct KinshipExplanationView: View {
 
     private struct PersonEditRoute: Identifiable { let id: UUID }
     private func person(_ id: UUID) -> Person? { store.people.first { $0.id == id } }
-    private func name(_ id: UUID) -> String { person(id)?.displayName ?? "Person unavailable" }
+    private func name(_ id: UUID) -> String {
+        person(id).map { store.names.displayName(for: $0) } ?? "Person unavailable"
+    }
 
     var body: some View {
         Group {
@@ -112,7 +114,7 @@ struct KinshipExplanationView: View {
             Group {
                 Section {
                     ForEach([subject, relative]) { person in
-                        NavigationLink(value: person.id) { PersonRow(person: person, today: today, showsAge: false) }
+                        NavigationLink(value: person.id) { PersonRow(person: person, today: today, showsAge: false, names: store.names) }
                     }
                 }
                 if !result.conflicts.isEmpty {
@@ -137,7 +139,7 @@ struct KinshipExplanationView: View {
                 }
                 ForEach(result.findings) { finding in
                     Section {
-                        Text(verbatim: KinshipWording.summary(finding, subject: subject, relative: relative))
+                        Text(verbatim: KinshipWording.summary(finding, subject: subject, relative: relative, names: store.names))
                             .kinTitleFont(KinTitleSize.row).fixedSize(horizontal: false, vertical: true)
                         if let note = KinshipWording.note(finding) {
                             Text(verbatim: note).font(.subheadline).foregroundStyle(KinTheme.secondary)
@@ -157,7 +159,7 @@ struct KinshipExplanationView: View {
                 }
                 if !result.hasRecordedConnection {
                     Section {
-                        Text("No connection is recorded between \(subject.displayName) and \(relative.displayName). They may still be related. Add parent or partner links on their profiles to help Kin work it out.")
+                        Text("No connection is recorded between \(store.names.displayName(for: subject)) and \(store.names.displayName(for: relative)). They may still be related. Add parent or partner links on their profiles to help Kin work it out.")
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -170,13 +172,13 @@ struct KinshipExplanationView: View {
         if let person = person(id) {
             ProfileEditableRow {
                 VStack(alignment: .leading, spacing: KinSpacing.xxs) {
-                    KinTitle(text: person.displayName, size: KinTitleSize.compact)
+                    KinTitle(text: store.names.displayName(for: person), size: KinTitleSize.compact)
                     Text(verbatim: birthdayDescription(person)).font(.subheadline).foregroundStyle(KinTheme.secondary)
                 }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("conflict-birthday-" + id.uuidString)
             } edit: {
                 ProfileRowEditAction(title: "Edit person",
-                                     label: Text("Edit \(person.displayName)’s birthday"),
+                                     label: Text("Edit \(store.names.displayName(for: person))’s birthday"),
                                      hint: Text("Opens their details."), action: { personEdit = PersonEditRoute(id: id) })
             }
         }
@@ -191,7 +193,7 @@ struct KinshipExplanationView: View {
     }
     @ViewBuilder private func parentStep(_ link: ParentLink) -> some View {
         if let parent = person(link.parentID), let child = person(link.childID) {
-            step(Text(verbatim: KinshipWording.step(link, parent: parent, child: child)),
+            step(Text(verbatim: KinshipWording.step(link, parent: parent, child: child, names: store.names)),
                  between: link.parentID, and: link.childID) { parentEdit = link }
         }
     }
@@ -221,15 +223,15 @@ struct PersonChooser: View {
     @State private var query = ""
 
     var body: some View {
-        let choices = ExistingPersonChoices.results(store.people, sourceID: excluding, query: query)
+        let choices = ExistingPersonChoices.results(store.people, sourceID: excluding, query: query, names: store.names)
         List {
             Section {
                 ForEach(choices) { person in
                     Button { onChoose(person.id) } label: {
                         VStack(alignment: .leading, spacing: KinSpacing.xs) {
-                            KinTitle(text: person.displayName + (person.isSelf ? " · You" : ""), size: KinTitleSize.row)
+                            KinTitle(text: store.names.displayName(for: person) + (person.isSelf ? " · You" : ""), size: KinTitleSize.row)
                                 .foregroundStyle(KinTheme.text)
-                            if ExistingPersonChoices.needsReference(for: person, in: choices) {
+                            if ExistingPersonChoices.needsReference(for: person, in: choices, names: store.names) {
                                 Text("Notebook reference \(person.reference)").font(.caption).foregroundStyle(KinTheme.secondary)
                             }
                         }.fixedSize(horizontal: false, vertical: true)

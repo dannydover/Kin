@@ -15,8 +15,8 @@ struct PeopleFilterState: Equatable {
         people.contains { (scope == .all || $0.isListed) && !$0.connections.isEmpty }
     }
 
-    func results(_ people: [Person]) -> [Person] {
-        PeopleIndex.results(people, query: query, includeUnlisted: scope == .all, category: category)
+    func results(_ people: [Person], names: PersonNames = PersonNames()) -> [Person] {
+        PeopleIndex.results(people, query: query, includeUnlisted: scope == .all, category: category, names: names)
     }
 
     /// The navigation menu clears display filters but preserves search presentation.

@@ -3,10 +3,8 @@ import Foundation
 /// This is a value-draft operation, never a store write. Photo access and decoding
 /// both follow the resolved birthday gate, including user-entered import dates.
 @MainActor enum ContactImport {
-    /// Unsaved unnamed drafts have no notebook reference to show. Real names
-    /// remain useful in review; saved unnamed entries retain their stable label.
+    /// The review heading identifies the Kin entry. Only actual draft fields belong in “Current name”.
     static func reviewName(for person: Person) -> String? {
-        if person.reference > 0 { return person.displayName }
         let name = [person.firstName, person.lastName].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }.joined(separator: " ")
         return name.isEmpty ? nil : name

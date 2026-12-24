@@ -268,12 +268,14 @@ struct PetEditor: View {
     }
     private var families: [PetFamilyCandidate] { store.petFamilies(for: personID) }
     private var sharingChoices: [Person] { store.petSharingChoices(for: personID, families: families) }
-    private var ownerName: String { store.people.first(where: { $0.id == personID })?.displayName ?? "This person" }
+    private var ownerName: String {
+        store.people.first(where: { $0.id == personID }).map { store.names.displayName(for: $0) } ?? "This person"
+    }
     private var members: [Person] { store.people.filter { memberIDs.contains($0.id) } }
     private var membershipLabel: String {
         if memberIDs == [personID] { return followsFamilyLinks == true ? "Family" : ownerName }
         if let family = families.first(where: { $0.members == memberIDs }) { return family.title }
-        return members.count == 1 ? members[0].displayName : "Shared"
+        return members.count == 1 ? store.names.displayName(for: members[0]) : "Shared"
     }
 
     @ViewBuilder private var ownership: some View {
@@ -306,7 +308,7 @@ struct PetEditor: View {
                     .font(.footnote).foregroundStyle(KinTheme.secondary)
             }
             if memberIDs != [personID] {
-                Text(members.map(\.displayName).joined(separator: ", "))
+                Text(members.map { store.names.displayName(for: $0) }.joined(separator: ", "))
                     .font(.footnote).foregroundStyle(KinTheme.secondary)
                     .accessibilityIdentifier("pet-sharing-members")
                 if original != nil && memberIDs.count > 1 {
@@ -316,7 +318,7 @@ struct PetEditor: View {
             }
             if choices.count > 1 {
                 NavigationLink("Edit who shares this pet") {
-                    PetSharingPeople(people: choices, selection: Binding(
+                    PetSharingPeople(people: choices, names: store.names, selection: Binding(
                         get: { memberIDs }, set: { chooseMembers($0) }))
                 }.accessibilityIdentifier("pet-edit-sharing")
             }
@@ -367,6 +369,7 @@ struct PetEditor: View {
 
 private struct PetSharingPeople: View {
     let people: [Person]
+    let names: PersonNames
     @Binding var selection: Set<UUID>
 
     var body: some View {
@@ -379,7 +382,7 @@ private struct PetSharingPeople: View {
                         else if next.count > 1 { next.remove(person.id) }
                         selection = next
                     })) {
-                        KinTitle(text: person.displayName, size: KinTitleSize.row)
+                        KinTitle(text: names.displayName(for: person), size: KinTitleSize.row)
                     }
                     .disabled(selection == [person.id])
                     .accessibilityIdentifier("pet-shares-with-" + person.id.uuidString)

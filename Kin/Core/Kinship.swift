@@ -383,11 +383,13 @@ enum KinshipWording {
         default: return nil
         }
     }
-    static func summary(_ finding: KinshipFinding, subject: Person, relative: Person) -> String {
+    static func summary(_ finding: KinshipFinding, subject: Person, relative: Person, names: PersonNames = PersonNames()) -> String {
+        let subjectName = names.displayName(for: subject)
+        let relativeName = names.displayName(for: relative)
         if let pair = pairTerm(finding.kind, subject.gender, relative.gender) {
-            return "\(subject.displayName) and \(relative.displayName) are \(pair)."
+            return "\(subjectName) and \(relativeName) are \(pair)."
         }
-        return "\(subject.displayName) is \(relative.displayName)’s \(term(finding.kind, gender: subject.gender))."
+        return "\(subjectName) is \(relativeName)’s \(term(finding.kind, gender: subject.gender))."
     }
     /// States what the recorded links do and don't establish.
     static func note(_ finding: KinshipFinding) -> String? {
@@ -404,9 +406,9 @@ enum KinshipWording {
         default: return nil
         }
     }
-    static func step(_ link: ParentLink, parent: Person, child: Person) -> String {
+    static func step(_ link: ParentLink, parent: Person, child: Person, names: PersonNames = PersonNames()) -> String {
         let role = link.parentage == .unspecified ? "parent (type unspecified)" : "\(link.parentage.rawValue) parent"
-        return "\(parent.displayName) is \(child.displayName)’s \(role)."
+        return "\(names.displayName(for: parent)) is \(names.displayName(for: child))’s \(role)."
     }
     static func conflict(_ conflict: KinshipConflict, name: (UUID) -> String) -> String {
         switch conflict {

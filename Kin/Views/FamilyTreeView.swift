@@ -28,11 +28,12 @@ struct FamilyTreeNode: View {
     let label: String?
     var isCenter = false
     let today: Date
+    var names = PersonNames()
     static let size = CGSize(width: 118, height: 124)
 
     private var captions: some View {
         VStack(spacing: KinSpacing.xs) {
-            Text(verbatim: person.displayName).kinTitleFont(KinTitleSize.compact, relativeTo: .caption)
+            Text(verbatim: names.displayName(for: person)).kinTitleFont(KinTitleSize.compact, relativeTo: .caption)
                 .foregroundStyle(KinTheme.text)
             if let label {
                 Text(verbatim: label).font(.caption2).foregroundStyle(KinTheme.secondary)
@@ -90,7 +91,9 @@ struct FamilyTreeView: View {
     }
 
     private func person(_ id: UUID) -> Person? { store.people.first { $0.id == id } }
-    private func name(_ id: UUID) -> String { person(id)?.displayName ?? "Person unavailable" }
+    private func name(_ id: UUID) -> String {
+        person(id).map { store.names.displayName(for: $0) } ?? "Person unavailable"
+    }
 
     var body: some View {
         Group {
@@ -182,7 +185,7 @@ struct FamilyTreeView: View {
     private func intro(_ center: Person, _ tree: FamilyTree) -> some View {
                 Group {
                     if tree.nodes.count == 1 {
-                        Text("No parents, partners or children are recorded for \(center.displayName) yet. Add them from their entry.")
+                        Text("No parents, partners or children are recorded for \(store.names.displayName(for: center)) yet. Add them from their entry.")
                     } else if mode == .tree {
                         Text("Lines show parents, children and partners. \(keyLink)")
                             .environment(\.openURL, OpenURLAction { url in
@@ -191,7 +194,7 @@ struct FamilyTreeView: View {
                                 return .handled
                             })
                     } else {
-                        Text("Everyone connected to \(center.displayName) through recorded parent and partner links, by generation.")
+                        Text("Everyone connected to \(store.names.displayName(for: center)) through recorded parent and partner links, by generation.")
                     }
                 }.font(.footnote).foregroundStyle(KinTheme.helperText).fixedSize(horizontal: false, vertical: true)
     }
@@ -212,7 +215,7 @@ struct FamilyTreeView: View {
     }
     /// Quick entry for the person at the center; other people offer the same from their context menu.
     private func addActions(_ center: Person) -> some View {
-        FamilyTreeActionBar(personName: center.displayName, kinds: kinds(for: center)) { kind in
+        FamilyTreeActionBar(personName: store.names.displayName(for: center), kinds: kinds(for: center)) { kind in
             quickAdd = QuickAddRoute(sourceID: center.id, kind: kind)
         }
     }
@@ -275,7 +278,8 @@ struct FamilyTreeView: View {
 
     private func nodeLink(_ person: Person, _ node: FamilyTree.Node, in tree: FamilyTree) -> some View {
         NavigationLink(value: person.id) {
-            FamilyTreeNode(person: person, label: label(for: person, in: tree), isCenter: person.id == tree.centerID, today: today)
+            FamilyTreeNode(person: person, label: label(for: person, in: tree), isCenter: person.id == tree.centerID,
+                           today: today, names: store.names)
         }
         .buttonStyle(.plain)
         .contextMenu { nodeMenu(person, in: tree) }
@@ -302,7 +306,7 @@ struct FamilyTreeView: View {
         return lines
     }
     private func spokenSummary(_ person: Person, _ node: FamilyTree.Node, in tree: FamilyTree) -> String {
-        ([person.displayName] + [label(for: person, in: tree)].compactMap { $0 } + connections(of: person.id, in: tree))
+        ([store.names.displayName(for: person)] + [label(for: person, in: tree)].compactMap { $0 } + connections(of: person.id, in: tree))
             .joined(separator: ". ")
     }
 
@@ -366,7 +370,7 @@ struct FamilyTreeView: View {
                                 HStack(alignment: .top, spacing: 12) {
                                     PersonAvatar(person: person, today: today, size: 38, colorByGender: true)
                                     VStack(alignment: .leading, spacing: 3) {
-                                        KinTitle(text: person.displayName, size: KinTitleSize.section)
+                                        KinTitle(text: store.names.displayName(for: person), size: KinTitleSize.section)
                                         if let label = label(for: person, in: tree) {
                                             Text(verbatim: label).font(.subheadline.weight(.semibold))
                                         }

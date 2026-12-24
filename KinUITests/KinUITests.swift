@@ -393,9 +393,10 @@ final class KinUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Name unknown"].exists)
         XCTAssertEqual(app.textFields["First name (optional)"].value as? String, "First name")
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.staticTexts["Child 2"].waitForExistence(timeout: 5))
-        app.staticTexts["Child 2"].tap()
-        let childBars = app.navigationBars.matching(identifier: "Child 2")
+        let childLabel = "Synthetic Parent’s child"
+        XCTAssertTrue(app.staticTexts[childLabel].waitForExistence(timeout: 5))
+        app.staticTexts[childLabel].tap()
+        let childBars = app.navigationBars.matching(identifier: childLabel)
         XCTAssertEqual(childBars.count, 1)
         let childEdits = childBars.element.buttons.matching(NSPredicate(
             format: "label == %@ AND identifier BEGINSWITH %@ AND identifier != %@",
@@ -416,7 +417,7 @@ final class KinUITests: XCTestCase {
         app.textFields["First name (optional)"].tap()
         app.textFields["First name (optional)"].typeText("Canceled Name")
         app.buttons["Cancel"].tap()
-        XCTAssertTrue(app.navigationBars["Child 2"].exists)
+        XCTAssertTrue(app.navigationBars[childLabel].exists)
         XCTAssertEqual(childBars.count, 1)
         let sameChildEdit = childBars.element.buttons.matching(identifier: childEditID)
         XCTAssertEqual(sameChildEdit.count, 1)
@@ -515,6 +516,43 @@ final class KinUITests: XCTestCase {
         app.staticTexts["Synthetic A"].tap(); app.buttons["Edit relationship with Synthetic B"].tap()
         XCTAssertTrue(app.buttons["Partner status, Former"].exists)
     }
+    @MainActor func testChildOrderCancelSaveAndReturnToAutomatic() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--kin-preview", "relationship-actions"]
+        app.launch()
+        defer { app.terminate() }
+        let parent = app.staticTexts["Synthetic Source"]
+        XCTAssertTrue(parent.waitForExistence(timeout: 10))
+        parent.tap()
+        let add = app.buttons["Add child"]
+        reveal(add, in: app, requireHittable: true)
+        add.tap()
+        app.buttons["Create new person"].tap()
+        let personEditor = app.navigationBars["Add person"]
+        personEditor.buttons["Save"].tap()
+
+        // The fixture already has a named child. Both ages are unknown.
+        let first = "Synthetic Source’s first child"
+        let second = "Synthetic Source’s second child"
+        requireDismissal(personEditor, destination: app.staticTexts[second])
+        func chooseOrder(for label: String, choice: String, save: Bool, expected: String) {
+            let pencil = app.buttons["Edit relationship with " + label]
+            reveal(pencil, in: app, requireHittable: true)
+            pencil.tap()
+            let editor = app.navigationBars["Edit relationship"]
+            XCTAssertTrue(editor.waitForExistence(timeout: 5))
+            let order = app.buttons["child-order"]
+            XCTAssertTrue(order.waitForExistence(timeout: 5))
+            order.tap()
+            app.buttons[choice].tap()
+            editor.buttons[save ? "Save" : "Cancel"].tap()
+            requireDismissal(editor, destination: app.staticTexts[expected])
+            XCTAssertTrue(app.staticTexts["Synthetic Blair Example"].exists)
+        }
+        chooseOrder(for: second, choice: "First", save: false, expected: second)
+        chooseOrder(for: second, choice: "First", save: true, expected: first)
+        chooseOrder(for: first, choice: "Automatic - Second", save: true, expected: second)
+    }
     @MainActor func testSharedChildReuseAndRenameAcrossBothParents() {
         let app = XCUIApplication()
         app.launchArguments = ["--kin-test-notebook", UUID().uuidString, "--kin-ui-fixture", "partner-friends"]
@@ -523,14 +561,25 @@ final class KinUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Synthetic B"].waitForExistence(timeout: 10))
         app.staticTexts["Synthetic A"].tap()
         app.buttons["Add child"].tap(); app.buttons["Create new person"].tap(); app.buttons["Save"].tap()
-        XCTAssertTrue(app.staticTexts["Child 3"].waitForExistence(timeout: 5))
+        let firstLabel = "Synthetic A’s child"
+        XCTAssertTrue(app.staticTexts[firstLabel].waitForExistence(timeout: 5))
+        app.buttons["Edit relationship with " + firstLabel].tap()
+        let order = app.buttons["child-order"]
+        XCTAssertTrue(order.waitForExistence(timeout: 5))
+        XCTAssertTrue(order.label.contains("Child order for Synthetic A"))
+        XCTAssertTrue(order.label.contains("Automatic - First") || (order.value as? String) == "Automatic - First")
+        app.navigationBars["Edit relationship"].buttons["Cancel"].tap()
+        requireDismissal(app.navigationBars["Edit relationship"], destination: app.staticTexts[firstLabel])
         app.navigationBars.buttons["Main list"].tap()
         app.staticTexts["Synthetic B"].tap(); app.buttons["Add child"].tap()
-        chooseExistingPerson(app,name: "Child 3")
+        chooseExistingPerson(app,name: firstLabel)
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.staticTexts["Child 3"].waitForExistence(timeout: 5))
-        app.staticTexts["Child 3"].tap()
-        XCTAssertTrue(app.navigationBars["Child 3"].waitForExistence(timeout: 5))
+        let secondLabel = "Synthetic B’s child"
+        XCTAssertTrue(app.staticTexts[secondLabel].waitForExistence(timeout: 5))
+        app.staticTexts[secondLabel].tap()
+        let sharedLabel = "Child of Synthetic A and Synthetic B"
+        XCTAssertTrue(app.navigationBars[sharedLabel].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["profile-name"].label, sharedLabel)
         XCTAssertTrue(app.staticTexts["Synthetic A"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Synthetic B"].exists)
         XCTAssertTrue(app.buttons["Edit relationship with Synthetic A"].exists)
@@ -1183,7 +1232,8 @@ final class KinUITests: XCTestCase {
         app.buttons["gender-choice"].tap(); app.buttons["Female"].tap()
         XCTAssertEqual(surname.value as? String,"Last name")
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.staticTexts["Child 2"].waitForExistence(timeout: 5))
+        let childLabel = "Synthetic’s child"
+        XCTAssertTrue(app.staticTexts[childLabel].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Child · Biological parentage"].exists)
         XCTAssertFalse(app.staticTexts["Age unknown"].exists)
         app.navigationBars.buttons["Main list"].tap()
@@ -1191,8 +1241,8 @@ final class KinUITests: XCTestCase {
         XCTAssertTrue(unknown.exists)
         XCTAssertLessThan(unknown.frame.height,30)
         app.terminate(); app.launch()
-        app.staticTexts["Synthetic Vale-Smith"].tap(); app.staticTexts["Child 2"].tap()
-        let childProfile = app.navigationBars["Child 2"]
+        app.staticTexts["Synthetic Vale-Smith"].tap(); app.staticTexts[childLabel].tap()
+        let childProfile = app.navigationBars[childLabel]
         XCTAssertTrue(childProfile.waitForExistence(timeout: 5))
         let editChild = childProfile.buttons["Edit"]
         XCTAssertTrue(editChild.waitForExistence(timeout: 5))

@@ -87,6 +87,7 @@ struct KinDesignGallery: View {
                 } header: {
                     KinSectionHeading(text: "Sheet actions")
                 }
+                KinGalleryChildNames()
                 Section {
                     ProfileIdentity(person: Person(firstName: "Jordan", lastName: "Park"), today: Date())
                         .listRowBackground(Color.clear)
@@ -174,6 +175,30 @@ struct KinDesignGallery: View {
     private func finishSheet(_ action: String) {
         lastAction = action
         sheetPresented = false
+    }
+}
+
+private struct KinGalleryChildNames: View {
+    private let parent = Person(firstName: "Katie")
+    private let sibling = Person(firstName: "Riley", birthday: .exact(CivilDate(year: 2014, month: 1, day: 1)))
+    private let child = Person(birthday: .exact(CivilDate(year: 2018, month: 1, day: 1)))
+    @State private var selection: Int?
+
+    var body: some View {
+        let today = CivilDate(year: 2026, month: 3, day: 1).pickerDate
+        let links = [ParentLink(parentID: parent.id, childID: sibling.id),
+                     ParentLink(parentID: parent.id, childID: child.id, childOrder: selection)]
+        let names = PersonNames(people: [parent, sibling, child], parentLinks: links, today: today)
+        Section {
+            PersonRow(person: child, today: today, names: names)
+            FamilyTreeNode(person: child, label: "Child", today: today, names: names)
+            if let order = names.order(for: parent.id) {
+                ChildOrderPicker(parentName: names.parentName(for: parent), childID: child.id,
+                                 order: order, selection: $selection)
+            }
+        } header: {
+            KinSectionHeading(text: "Child without a first name")
+        }
     }
 }
 
