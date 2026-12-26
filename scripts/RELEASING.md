@@ -29,8 +29,36 @@ Keep the Apple API key local. The GitHub draft workflow needs no Apple credentia
 
 ## Prepare the draft
 
-After this change is reviewed and merged into `main`, open **Actions → Draft App
-Store release → Run workflow**. Select **main** and supply:
+**The owner gives standing authorization for routine GitHub releases.**
+Once Apple approval and public App Store distribution of the exact production
+version and build are verified, create the draft, review and revise its notes
+as needed, then publish and verify it without asking for further approval.
+All release checks still apply. This authorization excludes live workflow
+tests, manual exceptions and changes to repository code or workflows.
+
+Follow the [release protocol](../Development/ReleaseProtocol.md) and
+[agent instructions](../AGENTS.md). Use an already authenticated GitHub CLI
+(`gh`) for every GitHub step. Run one command at a time. Stop on errors,
+ambiguous results or missing access. Never open a browser, switch credentials
+or bypass the guard with `gh release create` or a manual tag.
+
+Use the verified production records to set the four inputs below as uppercase
+shell variables (`SOURCE_SHA`, `VERSION`, `BUILD`, `PREVIOUS_TAG`). Set
+`PREVIOUS_TAG=''` only for the first release. Set `TAG` to the canonical tag
+and `COUNTRY` to the intended two-letter storefront code. Never infer the
+shipped SHA from current main or the version number.
+
+```sh
+export GH_HOST=github.com GH_PROMPT_DISABLED=1
+REPO=dannydover/Kin
+gh auth status --hostname github.com
+gh repo view "$REPO" --json nameWithOwner,defaultBranchRef,viewerPermission
+gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha
+```
+
+Confirm the expected maintainer account, repository, push access (needed
+to see drafts) and default branch `main`. Keep authentication output private.
+Record the reviewed main SHA for dispatch separately from `SOURCE_SHA`.
 
 | Input | Value |
 | --- | --- |
@@ -66,19 +94,137 @@ that already exists. Before publishing, verify the target and any existing tag
 again; do not edit release identity or move tags concurrently with this workflow.
 Publication remains a maintainer action.
 
+### Check CI and dispatch
+
+Check the highest run number and latest attempt for the shipped SHA. Set
+`CI_ID` and `ATTEMPT` from that row and inspect its jobs. Require the exact
+workflow path `.github/workflows/ci.yml`, a successful run and exactly one
+`validate` job, completed successfully. Verify distribution on the release Mac.
+
+```sh
+gh api --paginate "repos/$REPO/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=${SOURCE_SHA:?}" \
+  --jq '.workflow_runs[] | {id,run_number,run_attempt,path,head_sha,event,head_branch,status,conclusion}'
+gh api --paginate "repos/$REPO/actions/runs/${CI_ID:?}/attempts/${ATTEMPT:?}/jobs" \
+  --jq '.jobs[] | {name,status,conclusion}'
+python3 scripts/app-store-connect.py store "$VERSION" "$BUILD" --require-distribution "$COUNTRY"
+```
+
+After all checks pass, confirm the reviewed workflow is on main.
+Record the dispatch time in UTC and run [gh workflow run](https://cli.github.com/manual/gh_workflow_run)
+once. Keep the shipped SHA fixed.
+
+```sh
+gh workflow run draft-release.yml -R "$REPO" --ref main \
+  -f source_sha="${SOURCE_SHA:?}" -f version="${VERSION:?}" \
+  -f build="${BUILD:?}" -f previous_tag="${PREVIOUS_TAG?}"
+```
+
+Use the returned run URL if available. Otherwise use the list below to
+match dispatch time and recorded **main** SHA. Set `RUN_ID` to the numeric
+run ID, confirm the actor and dispatch details, then repeat `gh run view`
+until complete. Stop if ambiguous. Never assume the newest run is yours.
+
+```sh
+gh run list -R "$REPO" --workflow draft-release.yml --branch main \
+  --event workflow_dispatch --json databaseId,createdAt,headSha,status,conclusion,url
+gh api "repos/$REPO/actions/runs/${RUN_ID:?}" \
+  --jq '{path,event,head_branch,head_sha,actor:.actor.login,run_attempt,status,conclusion}'
+gh run view "$RUN_ID" -R "$REPO" --json jobs,status,conclusion,url
+```
+
+Require `.github/workflows/draft-release.yml`, `workflow_dispatch`, `main`,
+the recorded main SHA and a completed, successful run and `draft` job.
+Success can mean an existing release was preserved. Check it directly.
+
 ## Review and publish
 
-1. Read the generated notes in the draft. Remove internal implementation detail,
-   incorrect release commitments, or anything unsuitable for public release notes.
-   Confirm the change range and previous tag, and preserve the identity marker.
-2. Confirm the title, version/build, full source SHA, and tag match the shipped
-   App Store build. Attach no signed binaries, credentials, device identifiers,
-   private device evidence, signing files, or real notebook data.
-3. Confirm that **this version is publicly available on the App Store**. When
-   ready, deliberately publish the reviewed draft through GitHub's release UI.
-   This workflow cannot publish it or attest to App Store availability.
-4. Verify the published tag resolves to the shipped SHA. Never repoint a published
-   version to a different commit/build; investigate discrepancies explicitly.
+### Inspect the draft and tag (read-only)
+
+List all pages, including drafts. Require exactly one release for `TAG` and
+no alternate spelling of this version. Set `RELEASE_ID` to that row's numeric
+`id`. Use [gh api](https://cli.github.com/manual/gh_api) with this fixed ID
+through publication, even if GitHub defers creating the tag.
+
+```sh
+gh api --paginate "repos/$REPO/releases" --jq '.[] | {id,tag_name,name,draft,prerelease}'
+gh api "repos/$REPO/releases/${RELEASE_ID:?}" \
+  --jq '{id,tag_name,name,target_commitish,draft,prerelease,assets,body,updated_at,html_url}'
+gh api --paginate "repos/$REPO/git/matching-refs/tags/${TAG%.*}" \
+  --jq '.[] | {ref,object}'
+```
+
+- Match the exact `refs/tags/$TAG` among prefix results. Reject a short alias
+  for a patch-zero version. An absent tag is acceptable only for a draft
+  after a successful lookup. For each annotated layer, set `OBJECT_SHA` to
+  the tag object's SHA and run
+  `gh api "repos/$REPO/git/tags/$OBJECT_SHA" --jq .object`. Require the final
+  `commit` SHA (direct for lightweight tags) to equal `SOURCE_SHA`. Stop on
+  any conflict or unresolved object.
+- Require `Kin VERSION (build BUILD)`, exact `target_commitish == SOURCE_SHA`,
+  `prerelease: false`, empty assets and this exact marker with values
+  substituted (use `none` only for the first release):
+  `<!-- kin-release source=SOURCE_SHA version=VERSION build=BUILD previous=PREVIOUS_TAG -->`.
+  If already published and matching, go straight to verification without
+  editing or publishing. Otherwise require `draft: true`.
+- Review the entire body, visible version/build and SHA, previous stable
+  tag, change range and links. Remove the generated review reminder,
+  internal details, incorrect commitments and anything unsuitable for public
+  notes. Preserve the marker and visible identity. Attach no binaries,
+  credentials, device identifiers, private evidence, logs, signing files or
+  real notebook data.
+
+### Revise notes only if needed
+
+Set `NOTES` to a new private file path outside the checkout. Save the full
+body, edit locally and check the final text against the shipped changes.
+
+```sh
+(umask 077 && set -C && gh api "repos/$REPO/releases/${RELEASE_ID:?}" \
+  --template '{{.body}}' > "${NOTES:?}")
+```
+
+Repeat the draft and tag inspection immediately before writing.
+Require the same ID, `draft: true`, unchanged original body and verified
+tag state. Update only the body, then fetch the draft by ID again and
+confirm the exact text, marker and identity.
+
+```sh
+gh api --method PATCH "repos/$REPO/releases/${RELEASE_ID:?}" -F body=@"${NOTES:?}" \
+  --jq '{id,draft,body}'
+```
+
+### Publish the reviewed draft
+
+The workflow only creates drafts. The maintainer publishes through `gh`
+under the standing authorization above. The workflow cannot attest to
+App Store distribution.
+
+Immediately before publication, repeat the App Store distribution check,
+source CI checks and read-only draft and tag inspection. Compare the full
+body to the reviewed text, confirm the same ID is still a draft and exclude
+concurrent edits. Stop for renewed review on any change or uncertainty.
+When all checks pass, publish the same draft.
+
+```sh
+gh api --method PATCH "repos/$REPO/releases/${RELEASE_ID:?}" -F draft=false \
+  --jq '{id,html_url,published_at}'
+```
+
+### Verify publication (read-only)
+
+```sh
+gh release view "${TAG:?}" -R "$REPO" \
+  --json apiUrl,url,tagName,name,targetCommitish,isDraft,isPrerelease,publishedAt,assets,body
+```
+
+Repeat the release and tag inspection by ID above. Require the same release
+(`apiUrl` ends in `/releases/$RELEASE_ID`), reviewed identity and body, no
+assets, both flags false, a publication timestamp and a public release URL.
+The exact tag **must now exist** and resolve to the shipped commit independently
+of `target_commitish`. Record the URL, UTC publication time, run ID and
+verified SHA privately. On an uncertain write, inspect state before any
+retry. Investigate discrepancies. Never repoint a published version to a
+different commit or build, or delete or overwrite a conflicting release or tag.
 
 ## Failures and limitations
 
